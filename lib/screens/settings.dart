@@ -182,6 +182,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SwitchRow(label: 'تذكير بالصيام', sub: 'الاثنين والخميس والأيام البيض وعرفة وعاشوراء، والسحور والإفطار في رمضان', value: v.fasting, onChanged: (x) => _update((s) => s.fasting = x)),
           SwitchRow(label: 'قيام الليل', sub: 'عند بداية الثلث الأخير من الليل', value: v.qiyam, onChanged: (x) => _update((s) => s.qiyam = x)),
           SwitchRow(label: 'الدعاء لأحبابي', sub: 'كل يوم الساعة ٩ مساءً', value: v.deceased, onChanged: (x) => _update((s) => s.deceased = x)),
+          SwitchRow(label: 'مواسم الطاعات', sub: 'قبل رمضان والعشر والعيدين وعرفة ورأس السنة', value: v.seasons, onChanged: (x) => _update((s) => s.seasons = x)),
+          SwitchRow(label: 'التحديات الإيمانية', sub: 'تذكير مسائي ما دام لديك تحدٍّ', value: v.challenges, onChanged: (x) => _update((s) => s.challenges = x)),
+          SwitchRow(label: 'سلسلة أيامك', sub: 'تذكير مسائي إن لم تسجّل عملًا اليوم', value: v.streak, onChanged: (x) => _update((s) => s.streak = x)),
         ]),
       ),
     ]);

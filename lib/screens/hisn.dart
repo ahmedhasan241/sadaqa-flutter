@@ -1,6 +1,7 @@
-import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/repo.dart';
+import '../services/player.dart';
+import '../services/store.dart';
 import '../routes.dart';
 import '../theme.dart';
 import '../util/ar.dart';
@@ -85,25 +86,30 @@ class HisnChapterScreen extends StatefulWidget {
 }
 
 class _HisnChapterScreenState extends State<HisnChapterScreen> {
-  final player = AudioPlayer();
   int? playing;
+  List<int> favs = [];
 
   @override
-  void dispose() {
-    player.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    Store.get<List>('favDuas', []).then((l) => mounted ? setState(() => favs = [for (final x in l) (x as num).toInt()]) : null);
+  }
+
+  Future<void> _fav(int id) async {
+    favs.contains(id) ? favs.remove(id) : favs.insert(0, id);
+    await Store.set('favDuas', favs);
+    setState(() {});
   }
 
   Future<void> _play(int id, String url) async {
     if (playing == id) {
-      await player.stop();
+      await Player.stop();
       setState(() => playing = null);
       return;
     }
     setState(() => playing = id);
     try {
-      await player.setUrl(url);
-      await player.play();
+      await Player.playOnce(Track(id: 'hisn-$id', title: widget.chapter['title'], subtitle: 'حصن المسلم', url: url));
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّر تشغيل الصوت — تحقق من الاتصال')));
     }
@@ -127,6 +133,7 @@ class _HisnChapterScreenState extends State<HisnChapterScreen> {
                   child: Text('يُكرَّر ${arCount(it['repeat'], timesN)}', style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 12.5)),
                 ),
               const Spacer(),
+              IconButton(onPressed: () => _fav(it['id']), icon: Icon(favs.contains(it['id']) ? Icons.star_rounded : Icons.star_border_rounded, color: C.gold)),
               if (it['audio'] != null)
                 IconButton.filledTonal(
                   onPressed: () => _play(it['id'], it['audio']),

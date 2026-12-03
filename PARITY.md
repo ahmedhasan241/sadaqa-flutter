@@ -51,3 +51,15 @@ Status: ✅ done · 🟡 partial (what's missing is listed) · ⬜ not started
 | `offline.tsx` (downloads) | — | ⬜ |
 | Notifications | `services/notify.dart` | ✅ adhan sticky + «صلّيت» (works with app closed), nudges, spoken adhkar, all reminders |
 | Intro / onboarding, crash reporting, background refresh | — | ⬜ |
+
+## Progress update (2026-12-03, end of session)
+Done since phase 1: mushaf ayah sheet/tafsir mode/bookmarks/font size, Quran search, tafsir index,
+khatma, zakat, reciters (mp3quran + QuranicAudio) + radio + mini player + background audio,
+podcasts (latest/all/following/search/detail) + YouTube player + lessons, hadith books + hadith
+check, hifz (repeat/hide/record), seasons + season detail, Hijri calendar, Ramadan, challenges,
+journey (goals + badges), azkar favourites + search, saved nasiha, challenge/season/streak alerts.
+
+Still left: salawat every-N-minutes alert, home extras (season banner, challenges card, journey
+goals, Ramadan countdown), «ادع للجميع» shared list (server), offline downloads screen,
+intro/onboarding, crash reporting, default reciter in settings, quiz topic rounds,
+live compass for qibla, animated prayer figure; then build APK v2 and test on a phone.

@@ -5,11 +5,17 @@ import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/ui.dart';
 import 'azkar.dart';
+import 'challenges.dart';
+import 'hadith.dart';
+import 'seasons.dart';
+import 'hifz.dart';
 import 'hisn.dart';
 import 'learn.dart';
 import 'listen.dart';
 import 'misc.dart';
+import 'podcasts.dart';
 import 'prayer_guide.dart';
+import 'watch.dart';
 import 'mushaf.dart';
 import 'quran.dart';
 import 'quran_extra.dart';
@@ -43,7 +49,7 @@ class _MoreScreenState extends State<MoreScreen> {
           subtitle: 'اضغط لترى صلواتك وأعمالك اليوم',
           icon: Icons.local_fire_department_rounded,
           stats: [(streak, 'أيام متتالية')],
-          child: AppButton('متابعة العبادات', color: C.gold, onPressed: () => go(context, const TrackerScreen())),
+          child: AppButton('رحلتي', color: C.gold, onPressed: () => go(context, const JourneyScreen())),
         ),
         const SectionTitle('القرآن الكريم'),
         const SizedBox(height: S.sm),
@@ -53,6 +59,7 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(icon: Icons.chrome_reader_mode_rounded, label: 'التفسير', onTap: () => go(context, const TafsirIndexScreen())),
           Tile(icon: Icons.search_rounded, label: 'البحث في القرآن', onTap: () => go(context, const QuranSearchScreen())),
           Tile(icon: Icons.task_alt_rounded, label: 'ختمة القرآن', onTap: () => go(context, const KhatmaScreen())),
+          Tile(icon: Icons.school_rounded, label: 'الحفظ والمراجعة', onTap: () => go(context, const HifzScreen())),
           Tile(icon: Icons.headphones_rounded, label: 'الاستماع', onTap: () => go(context, const ListenScreen())),
           Tile(icon: Icons.radio_rounded, label: 'الإذاعات', onTap: () => go(context, const RadioScreen())),
         ]),
@@ -71,9 +78,22 @@ class _MoreScreenState extends State<MoreScreen> {
         const SizedBox(height: S.sm),
         TileGrid([
           Tile(icon: Icons.local_library_rounded, label: 'المرجع الديني', onTap: () => go(context, const LearnScreen())),
+          Tile(icon: Icons.menu_book_rounded, label: 'كتب الحديث', onTap: () => go(context, const HadithBooksScreen())),
+          Tile(icon: Icons.verified_rounded, label: 'التحقق من حديث', onTap: () => go(context, const HadithCheckScreen())),
           Tile(icon: Icons.lightbulb_rounded, label: 'مواعظ ونصائح', onTap: () => go(context, const NasihaScreen())),
+          Tile(icon: Icons.podcasts_rounded, label: 'البودكاست', onTap: () => go(context, const PodcastsScreen())),
+          Tile(icon: Icons.smart_display_rounded, label: 'دروس ومحاضرات', onTap: () => go(context, const LessonsScreen())),
           Tile(icon: Icons.auto_awesome_rounded, label: 'أسماء الله الحسنى', onTap: () => go(context, const NamesScreen())),
           Tile(icon: Icons.quiz_rounded, label: 'اختبر نفسك', onTap: () => go(context, const QuizScreen())),
+        ]),
+        const SectionTitle('المواسم والهمّة'),
+        const SizedBox(height: S.sm),
+        TileGrid([
+          Tile(icon: Icons.nightlight_round, label: 'مواسم الطاعات', onTap: () => go(context, const SeasonsScreen())),
+          Tile(icon: Icons.mode_night_rounded, label: 'رمضان', onTap: () => go(context, const RamadanScreen())),
+          Tile(icon: Icons.calendar_month_rounded, label: 'التقويم الهجري', onTap: () => go(context, const CalendarScreen())),
+          Tile(icon: Icons.emoji_events_rounded, label: 'تحديات إيمانية', onTap: () => go(context, const ChallengesScreen())),
+          Tile(icon: Icons.local_fire_department_rounded, label: 'رحلتي', onTap: () => go(context, const JourneyScreen())),
         ]),
         const SectionTitle('الإعدادات'),
         const SizedBox(height: S.sm),

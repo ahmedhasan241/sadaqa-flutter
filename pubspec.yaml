@@ -49,6 +49,10 @@ dependencies:
   intl: ^0.20.3
   flutter_localizations:
     sdk: flutter
+  youtube_player_iframe: ^6.0.4
+  just_audio_background: ^0.0.1-beta.17
+  record: ^7.2.0
+  path_provider: ^2.1.6
 
 dev_dependencies:
   flutter_test:

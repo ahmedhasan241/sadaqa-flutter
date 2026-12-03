@@ -25,6 +25,9 @@ class NotifySettings {
   String dhikrSound = 'voice'; // voice | chime | silent
   bool dhikrNight = true;
   int salawatEvery = 0;
+  bool challenges = true;
+  bool streak = true;
+  bool seasons = true;
 
   Map<String, dynamic> toJson() => {
     'prayers': prayers,
@@ -50,6 +53,9 @@ class NotifySettings {
     'dhikrSound': dhikrSound,
     'dhikrNight': dhikrNight,
     'salawatEvery': salawatEvery,
+    'challenges': challenges,
+    'streak': streak,
+    'seasons': seasons,
   };
 
   static NotifySettings fromJson(Map<String, dynamic> j) {
@@ -78,7 +84,10 @@ class NotifySettings {
       ..dhikrEvery = v('dhikrEvery', s.dhikrEvery)
       ..dhikrSound = v('dhikrSound', s.dhikrSound)
       ..dhikrNight = v('dhikrNight', s.dhikrNight)
-      ..salawatEvery = v('salawatEvery', s.salawatEvery);
+      ..salawatEvery = v('salawatEvery', s.salawatEvery)
+      ..challenges = v('challenges', s.challenges)
+      ..streak = v('streak', s.streak)
+      ..seasons = v('seasons', s.seasons);
     return s;
   }
 

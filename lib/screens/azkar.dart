@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/repo.dart';
 import '../routes.dart';
+import '../services/store.dart';
 import '../services/tracker.dart';
 import '../theme.dart';
 import '../util/ar.dart';
@@ -33,6 +34,15 @@ class _AzkarScreenState extends State<AzkarScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('الأذكار')),
       body: ListView(padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 40), children: [
+        GestureDetector(
+          onTap: () => go(context, const AzkarSearchScreen()),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: S.md),
+            padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: 12),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(R.md), border: Border.all(color: C.border)),
+            child: const Row(children: [Icon(Icons.search_rounded, color: C.muted), SizedBox(width: 8), Text('ابحث في الأذكار والأدعية…', style: mutedStyle)]),
+          ),
+        ),
         if (morning != null && evening != null)
           Row(children: [
             Expanded(child: _BigCard(cat: morning, colors: G.gold, icon: Icons.wb_sunny_rounded)),
@@ -43,6 +53,7 @@ class _AzkarScreenState extends State<AzkarScreen> {
         TileGrid([
           for (final c in rest) Tile(icon: iconFor(c['icon']), label: c['title'], onTap: () => go(context, AzkarReader(id: c['id']))),
           Tile(icon: Icons.fingerprint_rounded, label: 'المسبحة', tint: C.gold, bg: C.goldSoft, onTap: () => go(context, const TasbihScreen())),
+          Tile(icon: Icons.star_rounded, label: 'المفضلة', tint: C.gold, bg: C.goldSoft, onTap: () => go(context, const AzkarFavoritesScreen())),
         ]),
         const SectionTitle('حصن المسلم كاملًا'),
         const SizedBox(height: S.sm),
@@ -153,5 +164,105 @@ class _AzkarReaderState extends State<AzkarReader> {
           ),
       ],
     );
+  }
+}
+
+/// «المفضلة»: the Hisn adhkar starred by the person.
+class AzkarFavoritesScreen extends StatefulWidget {
+  const AzkarFavoritesScreen({super.key});
+  @override
+  State<AzkarFavoritesScreen> createState() => _AzkarFavoritesScreenState();
+}
+
+class _AzkarFavoritesScreenState extends State<AzkarFavoritesScreen> {
+  List<(Map, Map)> items = []; // (chapter, item)
+  bool loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final ids = [for (final x in await Store.get<List>('favDuas', [])) (x as num).toInt()];
+    final h = await Repo.hisn();
+    final all = <int, (Map, Map)>{
+      for (final g in h['groups'] as List)
+        for (final c in g['chapters'] as List)
+          for (final it in c['items'] as List) it['id'] as int: (c as Map, it as Map),
+    };
+    if (mounted) setState(() => (items = [for (final id in ids) if (all[id] != null) all[id]!], loaded = true));
+  }
+
+  @override
+  Widget build(BuildContext context) => AppPage(title: 'المفضلة', children: [
+        if (loaded && items.isEmpty) const Text('لا توجد أذكار في المفضلة بعد — اضغط النجمة بجانب أي ذكر في حصن المسلم.', textAlign: TextAlign.center, style: mutedStyle),
+        for (final (c, it) in items)
+          AppCard(
+            onTap: () => go(context, HisnChapterScreen(chapter: c)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(c['title'], style: const TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 12.5)),
+              Text(it['text'], style: serifStyle.copyWith(fontSize: 19)),
+            ]),
+          ),
+      ]);
+}
+
+/// Search every dhikr: the daily collections and the whole Hisn al-Muslim.
+class AzkarSearchScreen extends StatefulWidget {
+  const AzkarSearchScreen({super.key});
+  @override
+  State<AzkarSearchScreen> createState() => _AzkarSearchScreenState();
+}
+
+class _AzkarSearchScreenState extends State<AzkarSearchScreen> {
+  List<(String where, String text, VoidCallback open)> all = [];
+  String q = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final out = <(String, String, VoidCallback)>[];
+    for (final c in await Repo.azkar()) {
+      for (final it in c['items'] as List) {
+        out.add((c['title'], it['text'], () => go(context, AzkarReader(id: c['id']))));
+      }
+    }
+    final h = await Repo.hisn();
+    for (final g in h['groups'] as List) {
+      for (final c in g['chapters'] as List) {
+        for (final it in c['items'] as List) {
+          out.add(('حصن المسلم · ${c['title']}', it['text'], () => go(context, HisnChapterScreen(chapter: c))));
+        }
+      }
+    }
+    if (mounted) setState(() => all = out);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pq = plain(q);
+    final res = q.length < 2 ? <(String, String, VoidCallback)>[] : all.where((x) => plain(x.$2).contains(pq) || plain(x.$1).contains(pq)).take(60).toList();
+    return AppPage(title: 'ابحث في الأذكار', children: [
+      TextField(
+        autofocus: true,
+        onChanged: (v) => setState(() => q = v.trim()),
+        decoration: InputDecoration(hintText: 'ابحث في ${toAr(all.length)} ذكرًا ودعاءً…', prefixIcon: const Icon(Icons.search_rounded), filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md))),
+      ),
+      if (q.length >= 2 && res.isEmpty) const Text('لا توجد نتائج — جرّب كلمة أخرى', textAlign: TextAlign.center, style: mutedStyle),
+      for (final (where, text, open) in res)
+        AppCard(
+          onTap: open,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(where, style: const TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 12.5)),
+            Text(text, maxLines: 4, overflow: TextOverflow.ellipsis, style: serifStyle.copyWith(fontSize: 18)),
+          ]),
+        ),
+    ]);
   }
 }

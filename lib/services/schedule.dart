@@ -26,7 +26,9 @@ class Ctx {
   final List<String> prayedToday;
   final int streak;
   final bool activeToday;
-  const Ctx({this.prayedToday = const [], this.streak = 0, this.activeToday = false});
+  final int challengesActive;
+  final List<String> challengesPendingToday;
+  const Ctx({this.prayedToday = const [], this.streak = 0, this.activeToday = false, this.challengesActive = 0, this.challengesPendingToday = const []});
 }
 
 DateTime _at(DateTime day, String hhmm, [int plus = 0]) {
@@ -103,7 +105,15 @@ List<Planned> buildSchedule(NotifySettings s, List<PrayerDay> days, DateTime now
       final n = nasiha[_dayOfYear(day.date) % nasiha.length];
       add(Planned(_at(day.date, s.nasihaTime), '💡 نصيحة اليوم: ${n['title']}', n['body'] ?? '', Ch.reminders, route: '/nasiha'));
     }
-    if (ctx.streak >= 2) {
+    if (s.challenges && ctx.challengesActive > 0) {
+      final isToday = dk == dateKey(now);
+      if (!isToday || ctx.challengesPendingToday.isNotEmpty) {
+        add(Planned(_at(day.date, '19:30'), '🏆 تحدياتك الإيمانية',
+            isToday ? 'لم تُنجز بعد: ${ctx.challengesPendingToday.join('، ')} — عملٌ قليل تداوم عليه' : 'هل أنجزت تحدي اليوم؟ «أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ»',
+            Ch.reminders, route: '/challenges'));
+      }
+    }
+    if (s.streak && ctx.streak >= 2) {
       final isToday = dk == dateKey(now);
       if (!isToday || !ctx.activeToday) {
         add(Planned(_at(day.date, '20:45'), '🔥 حافظ على سلسلة أيامك',
@@ -124,6 +134,23 @@ List<Planned> buildSchedule(NotifySettings s, List<PrayerDay> days, DateTime now
       if (isFriday) {
         add(Planned(_at(day.date, '09:00'), '📖 سورة الكهف', 'يوم الجمعة — اقرأ سورة الكهف', Ch.reminders, route: '/quran'));
         add(Planned(t['Maghrib']!.subtract(const Duration(minutes: 60)), '🤲 ساعة الاستجابة', 'آخر ساعة من يوم الجمعة — أكثر من الدعاء', Ch.reminders));
+      }
+    }
+
+    if (s.seasons && next != null) {
+      final nm = next.hijriMonth, nd = next.hijriDay, tm = day.hijriMonth, td = day.hijriDay;
+      final heads = [
+        (tm == 8 && td == 23, '🌙 رمضان بعد أسبوع', 'اللهم بلّغنا رمضان — جهّز خطة الختمة وعزمك على الطاعة', '/ramadan'),
+        (nm == 9 && nd == 1, '🌙 رمضان يبدأ غدًا بإذن الله', 'انوِ الصيام، وتسحّر فإن في السحور بركة — رمضان كريم', '/ramadan'),
+        (nm == 9 && nd == 21, '✨ العشر الأواخر تبدأ الليلة', 'تحرَّ ليلة القدر، وأكثر من: اللهم إنك عفو تحب العفو فاعفُ عني', '/seasons'),
+        (nm == 10 && nd == 1, '🎉 عيد الفطر غدًا بإذن الله', 'أخرج زكاة الفطر قبل صلاة العيد، وكبّر الله من الليلة', '/seasons'),
+        (nm == 10 && nd == 2, '📅 صيام ست من شوال', 'من الغد تبدأ أيام صيام الست من شوال', '/seasons'),
+        (nm == 12 && nd == 1, '✨ العشر من ذي الحجة تبدأ غدًا', 'أفضل أيام الدنيا: أكثر من التكبير والتهليل والعمل الصالح', '/seasons'),
+        (nm == 12 && nd == 10, '🎉 عيد الأضحى غدًا بإذن الله', 'كبّر الله، والأضحية بعد صلاة العيد — تقبّل الله منا ومنكم', '/seasons'),
+        (nm == 1 && nd == 1, '📅 بداية عام هجري جديد', 'شهر الله المحرم: أفضل الصيام بعد رمضان', '/seasons'),
+      ];
+      for (final (hit, title, body, route) in heads) {
+        if (hit) add(Planned(t['Asr']!.add(const Duration(minutes: 30)), title, body, Ch.reminders, route: route));
       }
     }
 

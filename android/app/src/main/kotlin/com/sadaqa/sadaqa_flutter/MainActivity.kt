@@ -1,5 +1,6 @@
 package com.sadaqa.sadaqa_flutter
 
-import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceActivity
 
-class MainActivity : FlutterActivity()
+// AudioServiceActivity keeps surahs, radio and podcasts playing in the background with media controls.
+class MainActivity : AudioServiceActivity()

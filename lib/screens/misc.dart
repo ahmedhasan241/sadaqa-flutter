@@ -83,6 +83,7 @@ class NasihaDetail extends StatelessWidget {
     return AppPage(
       title: 'نصيحة',
       actions: [
+        _SaveNasiha(id: item['id']),
         IconButton(
           onPressed: () => SharePlus.instance.share(ShareParams(text: '${item['title']}\n\n${item['body']}\n\n${q is Map ? '«${q['text']}» ${q['source'] ?? ''}' : ''}\n\n— من تطبيق «صدقة جارية»')),
           icon: const Icon(Icons.share_rounded),
@@ -182,6 +183,7 @@ class _QuizScreenState extends State<QuizScreen> {
       }
     });
     Store.set('quizPoints', points);
+    if (right) Store.get<num>('quizCorrect', 0).then((n) => Store.set('quizCorrect', n + 1));
   }
 
   @override
@@ -262,4 +264,33 @@ class _QiblaScreenState extends State<QiblaScreen> {
       const Text('ضع الهاتف مستويًا ووجّه أعلاه نحو الشمال (بالبوصلة)، ثم اتجه حيث يشير المسجد.', textAlign: TextAlign.center, style: mutedStyle),
     ]);
   }
+}
+
+/// Star to keep a nasiha in «المحفوظة» (also counts toward the «جامع الحكمة» badge).
+class _SaveNasiha extends StatefulWidget {
+  final String id;
+  const _SaveNasiha({required this.id});
+  @override
+  State<_SaveNasiha> createState() => _SaveNasihaState();
+}
+
+class _SaveNasihaState extends State<_SaveNasiha> {
+  bool saved = false;
+  @override
+  void initState() {
+    super.initState();
+    Store.get<List>('savedNasiha', []).then((l) => mounted ? setState(() => saved = l.contains(widget.id)) : null);
+  }
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: saved ? 'إزالة من المحفوظة' : 'حفظ',
+        onPressed: () async {
+          final l = List<String>.from(await Store.get<List>('savedNasiha', []));
+          saved ? l.remove(widget.id) : l.insert(0, widget.id);
+          await Store.set('savedNasiha', l);
+          setState(() => saved = !saved);
+        },
+        icon: Icon(saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, color: C.gold),
+      );
 }

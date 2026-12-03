@@ -1,10 +1,10 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
-import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import '../data/repo.dart';
 import '../routes.dart';
+import '../services/player.dart';
 import '../services/quran_tools.dart';
 import '../services/store.dart';
 import '../theme.dart';
@@ -28,7 +28,6 @@ class _MushafScreenState extends State<MushafScreen> {
   int page = 1;
   late bool tafsirMode = widget.tafsirMode;
   String edition = 'ar.muyassar';
-  final player = AudioPlayer();
   String? playing; // "s:a"
   double fontSize = 22;
 
@@ -52,21 +51,20 @@ class _MushafScreenState extends State<MushafScreen> {
   @override
   void dispose() {
     ctl?.dispose();
-    player.dispose();
     super.dispose();
   }
 
   Future<void> _play(int s, int a) async {
     final key = '$s:$a';
     if (playing == key) {
-      await player.stop();
+      await Player.stop();
       setState(() => playing = null);
       return;
     }
     setState(() => playing = key);
     try {
-      await player.setUrl(await QuranTools.ayahAudioUrl(s, a));
-      await player.play();
+      final name = (q!['surahs'] as List)[s - 1]['name'];
+      await Player.playOnce(Track(id: 'ayah-$s-$a', title: '$name · آية ${toAr(a)}', subtitle: 'مشاري العفاسي', url: await QuranTools.ayahAudioUrl(s, a)));
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّر تشغيل التلاوة — تحقق من الاتصال')));
     }

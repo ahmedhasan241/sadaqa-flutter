@@ -16,6 +16,7 @@ final navKey = GlobalKey<NavigatorState>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Notify.init();
+  await Player.init();
   Player.wire();
   runApp(const SadaqaApp());
   // Plan the reminders once the first screen is up.

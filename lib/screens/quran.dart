@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/ui.dart';
 import 'mushaf.dart';
+import 'hifz.dart';
 import 'listen.dart';
 import 'quran_extra.dart';
 
@@ -60,6 +61,7 @@ class _QuranScreenState extends State<QuranScreen> {
         ),
         const SizedBox(height: S.md),
         TileGrid(columns: 3, [
+          Tile(icon: Icons.school_rounded, label: 'الحفظ', onTap: () => go(context, const HifzScreen())),
           Tile(icon: Icons.search_rounded, label: 'البحث', onTap: () => go(context, const QuranSearchScreen())),
           Tile(icon: Icons.chrome_reader_mode_rounded, label: 'التفسير', onTap: () => go(context, const TafsirIndexScreen())),
           Tile(icon: Icons.task_alt_rounded, label: 'الختمة', onTap: () => go(context, const KhatmaScreen())),

@@ -6,6 +6,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import '../data/repo.dart';
 import '../util/ar.dart';
+import 'challenges.dart';
 import 'prayer.dart';
 import 'schedule.dart';
 import 'settings.dart';
@@ -189,7 +190,15 @@ class Notify {
       final days = await Prayer.days(_daysAhead);
       final act = await Tracker.activity();
       final slots = dhikrSlots(s.dhikrEvery, s.dhikrNight, voiced.length, DateTime.now().difference(DateTime(DateTime.now().year)).inDays);
-      var plan = buildSchedule(s, days, DateTime.now(), Ctx(prayedToday: await Tracker.prayedOn(dateKey()), streak: act.$1, activeToday: act.$2),
+      final chList = await Repo.challenges();
+      final chStore = await Challenges.store();
+      final tracker = await Tracker.all();
+      final active = chList.where((c) => chStore[c['id']] != null).toList();
+      final pending = active.where((c) {
+        final p = Challenges.progress(c, chStore[c['id']], tracker);
+        return !p.finished && p.todayCounts && !p.todayDone;
+      }).map((c) => c['title'] as String).toList();
+      var plan = buildSchedule(s, days, DateTime.now(), Ctx(prayedToday: await Tracker.prayedOn(dateKey()), streak: s.streak ? act.$1 : 0, activeToday: act.$2, challengesActive: active.length, challengesPendingToday: pending),
           reminders: await Repo.reminders(), nasiha: await Repo.nasiha());
       final room = (_budget - slots.length).clamp(0, _datedMax);
       if (plan.length > room) plan = plan.sublist(0, room);
