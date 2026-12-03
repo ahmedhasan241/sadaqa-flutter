@@ -3,12 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import '../data/repo.dart';
 import '../routes.dart';
 import '../services/notify.dart';
+import '../services/challenges.dart';
 import '../services/prayer.dart';
+import '../services/seasons.dart';
 import '../services/tracker.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/ui.dart';
 import 'azkar.dart';
+import 'challenges.dart';
+import 'seasons.dart';
 import 'learn.dart';
 import 'misc.dart';
 import 'prayer_guide.dart';
@@ -29,6 +33,11 @@ class _HomeScreenState extends State<HomeScreen> {
   Timer? timer;
   Map<String, dynamic>? ayah; // {s, a, text, surah}
   Map<String, dynamic>? nasiha;
+  int goalsDone = 0;
+  SeasonStatus? season;
+  Map? seasonContent;
+  int challengesActive = 0;
+  ({bool during, int day, DateTime start, int startsIn, bool eid, int hijriYear})? ramadan;
 
   @override
   void initState() {
@@ -60,6 +69,14 @@ class _HomeScreenState extends State<HomeScreen> {
       if (text != null) break;
     }
     final n = await Repo.nasiha();
+    final rec = await Tracker.day(dateKey());
+    final hb = rec['habits'] as Map;
+    final goals = (p.length == 5 ? 1 : 0) + (hb['morningAzkar'] == true ? 1 : 0) + (hb['eveningAzkar'] == true ? 1 : 0) + (hb['quran'] == true ? 1 : 0);
+    final off = await Prayer.hijriOffset();
+    final seasonsData = (await Repo.load('seasons'))['SEASONS'];
+    final now0 = allSeasons(off).where((x) => x.active).firstOrNull;
+    final chs = (await Challenges.store()).length;
+    final ram = ramadanInfo(off);
     if (!mounted) return;
     setState(() {
       city = c;
@@ -67,6 +84,11 @@ class _HomeScreenState extends State<HomeScreen> {
       prayed = p;
       ayah = {'s': pick[0], 'a': pick[1], 'text': text ?? '', 'surah': (q['surahs'] as List)[pick[0] - 1]['name']};
       nasiha = n[doy % n.length];
+      goalsDone = goals;
+      season = now0;
+      seasonContent = seasonsData;
+      challengesActive = chs;
+      ramadan = ram;
     });
   }
 
@@ -157,6 +179,51 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             if (d != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('اضغط على الصلاة بعد أدائها لتسجيلها', textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 12))),
             const SizedBox(height: S.sm),
+            AppCard(
+              onTap: () async {
+                await go(context, const JourneyScreen());
+                _load();
+              },
+              child: Row(children: [
+                SizedBox(
+                  width: 52,
+                  height: 52,
+                  child: Stack(alignment: Alignment.center, children: [
+                    CircularProgressIndicator(value: goalsDone / 4, strokeWidth: 5, color: C.gold, backgroundColor: C.goldSoft),
+                    Text('${toAr(goalsDone)}/٤', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                  ]),
+                ),
+                const SizedBox(width: S.md),
+                const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('رحلتك اليوم', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)), Text('الصلوات، الأذكار، وورد القرآن', style: mutedStyle)])),
+                const Icon(Icons.chevron_left_rounded, color: C.muted),
+              ]),
+            ),
+            if (season != null && seasonContent != null) ...[
+              const SizedBox(height: S.md),
+              GestureDetector(
+                onTap: () => go(context, SeasonScreen(id: season!.id)),
+                child: HeroBanner(
+                  kicker: 'موسم طاعة الآن',
+                  title: seasonContent![season!.id]['title'],
+                  subtitle: season!.length > 1 ? 'اليوم ${toAr(season!.day)} من ${toAr(season!.length)}' : 'اليوم',
+                  icon: Icons.nightlight_round,
+                  colors: G.night,
+                ),
+              ),
+            ],
+            if (ramadan != null && !ramadan!.during && ramadan!.startsIn <= 60) ...[
+              const SizedBox(height: S.md),
+              AppCard(
+                onTap: () => go(context, const RamadanScreen()),
+                child: Row(children: [
+                  const IconCircle(Icons.mode_night_rounded, bg: C.goldSoft),
+                  const SizedBox(width: S.md),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('اقترب رمضان', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)), Text('بعد ${arCount(ramadan!.startsIn, daysN)} — استعد بخطة ختمة', style: mutedStyle)])),
+                  const Icon(Icons.chevron_left_rounded, color: C.muted),
+                ]),
+              ),
+            ],
+            const SizedBox(height: S.sm),
             const SectionTitle('ابدأ يومك'),
             const SizedBox(height: S.sm),
             TileGrid(columns: 4, [
@@ -191,6 +258,20 @@ class _HomeScreenState extends State<HomeScreen> {
                 ]),
               ),
             ],
+            const SizedBox(height: S.sm),
+            AppCard(
+              color: C.goldSoft,
+              onTap: () async {
+                await go(context, const ChallengesScreen());
+                _load();
+              },
+              child: Row(children: [
+                const IconCircle(Icons.emoji_events_rounded, bg: Colors.white, color: C.gold),
+                const SizedBox(width: S.md),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('تحديات إيمانية', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)), Text(challengesActive > 0 ? 'لديك ${toAr(challengesActive)} من التحديات الجارية' : 'عمل قليل تداوم عليه: صلاة، ذكر، صدقة…', style: mutedStyle)])),
+                const Icon(Icons.chevron_left_rounded, color: C.muted),
+              ]),
+            ),
             const SizedBox(height: S.sm),
             TileGrid(columns: 2, [
               Tile(icon: Icons.accessibility_new_rounded, label: 'دليل الصلاة العملي', onTap: () => go(context, const PrayerGuideScreen())),

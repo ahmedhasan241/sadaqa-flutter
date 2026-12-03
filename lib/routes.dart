@@ -10,6 +10,7 @@ import 'screens/listen.dart';
 import 'screens/misc.dart';
 import 'screens/podcasts.dart';
 import 'screens/prayer_guide.dart';
+import 'screens/quiz.dart';
 import 'screens/watch.dart';
 import 'screens/mushaf.dart';
 import 'screens/quran_extra.dart';

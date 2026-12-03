@@ -15,6 +15,7 @@ import 'listen.dart';
 import 'misc.dart';
 import 'podcasts.dart';
 import 'prayer_guide.dart';
+import 'quiz.dart';
 import 'watch.dart';
 import 'mushaf.dart';
 import 'quran.dart';

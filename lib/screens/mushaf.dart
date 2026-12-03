@@ -6,6 +6,7 @@ import '../data/repo.dart';
 import '../routes.dart';
 import '../services/player.dart';
 import '../services/quran_tools.dart';
+import '../services/reciters.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
@@ -152,6 +153,18 @@ class _MushafScreenState extends State<MushafScreen> {
           Text('صفحة ${toAr(page)} · الجزء ${toAr(juzOf(page))}', style: const TextStyle(fontSize: 11.5, color: C.onPrimaryMuted)),
         ]),
         actions: [
+          IconButton(
+            tooltip: 'استمع للسورة',
+            onPressed: () async {
+              final r = await Reciters.choice();
+              final s = first[0] as int;
+              final tracks = [
+                for (var n = s; n <= 114; n++) Track(id: 'mushaf-$n', title: surahs[n - 1]['name'], subtitle: r['name'], url: surahUrl(r['server'], n)),
+              ];
+              await Player.play(tracks.first, queue: tracks);
+            },
+            icon: const Icon(Icons.play_circle_outline_rounded),
+          ),
           IconButton(tooltip: 'البحث', onPressed: () => go(context, const QuranSearchScreen()), icon: const Icon(Icons.search_rounded)),
           IconButton(
             tooltip: 'العلامات',

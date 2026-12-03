@@ -7,7 +7,9 @@ import 'screens/home.dart';
 import 'screens/more.dart';
 import 'screens/quran.dart';
 import 'screens/listen.dart';
+import 'services/crash.dart';
 import 'services/notify.dart';
+import 'widgets/intro.dart';
 import 'services/player.dart';
 import 'theme.dart';
 
@@ -15,6 +17,7 @@ final navKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  Crash.install();
   await Notify.init();
   await Player.init();
   Player.wire();
@@ -41,7 +44,7 @@ class SadaqaApp extends StatelessWidget {
       ],
       // The mini player sits under every screen while a surah, radio or podcast plays.
       builder: (context, child) => Column(children: [Expanded(child: child!), const MiniPlayer()]),
-      home: const Shell(),
+      home: const IntroOverlay(child: Shell()),
     );
   }
 }

@@ -218,6 +218,19 @@ class Notify {
           payload: isPrayer ? 'prayer|${p.prayerDay}|${p.prayerKey}' : 'route|${p.route ?? '/'}',
         );
       }
+      // «صلِّ على النبي ﷺ» every N minutes: one repeating alert, outside the schedule budget.
+      if (s.salawatEvery > 0) {
+        final sound = s.reminderSound;
+        await _plugin.periodicallyShowWithDuration(
+          id: 3999999,
+          repeatDurationInterval: Duration(minutes: s.salawatEvery < 1 ? 1 : s.salawatEvery),
+          notificationDetails: NotificationDetails(android: _details('reminders_$sound')),
+          androidScheduleMode: mode,
+          title: 'صلِّ على النبي ﷺ',
+          body: 'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى نَبِيِّنَا مُحَمَّدٍ',
+          payload: 'route|/tasbih',
+        );
+      }
       // Varied adhkar: each time of day repeats daily, so they keep coming even if the app stays closed.
       final now = tz.TZDateTime.now(tz.local);
       for (var i = 0; i < slots.length; i++) {
@@ -238,7 +251,7 @@ class Notify {
         );
       }
       await Store.set('notifySyncedAt', DateTime.now().toIso8601String());
-      return plan.length + slots.length;
+      return plan.length + slots.length + (s.salawatEvery > 0 ? 1 : 0);
     } catch (e) {
       debugPrint('notify sync failed: $e');
       return 0;

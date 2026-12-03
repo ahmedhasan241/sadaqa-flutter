@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../services/notify.dart';
+import '../services/reciters.dart';
+import 'listen.dart';
 import '../services/prayer.dart';
 import '../services/settings.dart';
 import '../services/store.dart';
@@ -20,6 +22,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   int? count;
   bool exact = true;
   int hijriOffset = 0;
+  String reciter = '';
   String? msg;
   Timer? _debounce;
 
@@ -35,6 +38,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final n = await Notify.pendingCount();
     final e = await Notify.canExact();
     final h = await Prayer.hijriOffset();
+    reciter = (await Reciters.choice())['name'] ?? '';
     if (mounted) setState(() => (s = v, city = c, count = n, exact = e, hijriOffset = h));
   }
 
@@ -162,6 +166,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
             gap,
             AppButton('اسمع ذكرًا الآن', outline: true, icon: Icons.volume_up_rounded, onPressed: () => _test('dhikr')),
           ],
+        ]),
+      ),
+      const SectionTitle('الصلاة على النبي ﷺ'),
+      AppCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _choice<int>('تذكير بالصلاة على النبي ﷺ', v.salawatEvery, const [(0, 'إيقاف'), (5, 'كل ٥ دقائق'), (10, '١٠ دقائق'), (15, '١٥ دقيقة'), (30, '٣٠ دقيقة'), (60, 'كل ساعة')], (x) => _update((s) => s.salawatEvery = x)),
+          if (v.salawatEvery > 0) const Text('يعمل طوال اليوم والليل بصوت الأذكار المختار. الصلاة على النبي ﷺ موجودة أيضًا ضمن «أذكار متنوعة».', style: mutedStyle),
+        ]),
+      ),
+      const SectionTitle('القارئ الافتراضي'),
+      AppCard(
+        onTap: () async {
+          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ListenScreen()));
+          _load();
+        },
+        child: Row(children: [
+          const IconCircle(Icons.mic_rounded),
+          const SizedBox(width: S.md),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(reciter, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)), const Text('لتشغيل السور من المصحف — افتح أي قارئ واضغط «اجعله القارئ الافتراضي»', style: mutedStyle)])),
+          const Icon(Icons.chevron_left_rounded, color: C.muted),
         ]),
       ),
       const SectionTitle('الأذكار والتذكيرات'),

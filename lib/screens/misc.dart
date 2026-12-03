@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+import 'package:flutter_compass/flutter_compass.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import '../data/repo.dart';
@@ -147,80 +147,9 @@ class _NamesScreenState extends State<NamesScreen> {
       ]);
 }
 
-// ---------------- Quiz ----------------
-
-class QuizScreen extends StatefulWidget {
-  const QuizScreen({super.key});
-  @override
-  State<QuizScreen> createState() => _QuizScreenState();
-}
-
-class _QuizScreenState extends State<QuizScreen> {
-  List<dynamic> round = [];
-  int i = 0, score = 0, points = 0;
-  int? picked;
-
-  @override
-  void initState() {
-    super.initState();
-    _start();
-  }
-
-  Future<void> _start() async {
-    final all = List.of(await Repo.quiz())..shuffle();
-    final p = (await Store.get<num>('quizPoints', 0)).toInt();
-    if (mounted) setState(() => (round = all.take(10).toList(), i = 0, score = 0, picked = null, points = p));
-  }
-
-  void _pick(int k) {
-    if (picked != null) return;
-    final right = k == round[i]['answer'];
-    setState(() {
-      picked = k;
-      if (right) {
-        score++;
-        points += 10;
-      }
-    });
-    Store.set('quizPoints', points);
-    if (right) Store.get<num>('quizCorrect', 0).then((n) => Store.set('quizCorrect', n + 1));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (round.isEmpty) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    if (i >= round.length) {
-      return AppPage(title: 'اختبر نفسك', children: [
-        HeroBanner(title: 'أجبت ${toAr(score)} من ${toAr(round.length)}', subtitle: 'رصيدك: ${arCount(points, pointsN)}', icon: Icons.emoji_events_rounded),
-        AppButton('جولة جديدة', icon: Icons.refresh_rounded, onPressed: _start),
-      ]);
-    }
-    final q = round[i];
-    final opts = q['options'] as List;
-    return AppPage(title: 'اختبر نفسك', children: [
-      Text('السؤال ${toAr(i + 1)} من ${toAr(round.length)} · ${arCount(points, pointsN)}', style: mutedStyle),
-      AppCard(child: Text(q['q'], style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18, height: 1.7))),
-      for (var k = 0; k < opts.length; k++)
-        AppCard(
-          onTap: () => _pick(k),
-          color: picked == null ? C.card : (k == q['answer'] ? C.primarySoft : (k == picked ? C.roseSoft : C.card)),
-          padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: S.md),
-          child: Row(children: [
-            Expanded(child: Text(opts[k], style: const TextStyle(fontSize: 16))),
-            if (picked != null && k == q['answer']) const Icon(Icons.check_circle_rounded, color: C.primary),
-            if (picked == k && k != q['answer']) const Icon(Icons.cancel_rounded, color: C.rose),
-          ]),
-        ),
-      if (picked != null) ...[
-        if (q['explain'] != null) AppCard(color: C.goldSoft, child: Text(q['explain'], style: bodyStyle.copyWith(fontSize: 14.5))),
-        AppButton(i == round.length - 1 ? 'النتيجة' : 'التالي', onPressed: () => setState(() => (i++, picked = null))),
-      ],
-    ]);
-  }
-}
-
 // ---------------- Qibla ----------------
 
+/// Live qibla compass: the dial turns with the phone, the mosque points to the Kaaba.
 class QiblaScreen extends StatefulWidget {
   const QiblaScreen({super.key});
   @override
@@ -239,30 +168,57 @@ class _QiblaScreenState extends State<QiblaScreen> {
   Widget build(BuildContext context) {
     final c = city;
     if (c == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    final deg = Prayer.qibla(c);
-    return AppPage(title: 'اتجاه القبلة', children: [
-      HeroBanner(kicker: c.name, title: '${toAr(deg.round())}° من الشمال', subtitle: 'اتجاه الكعبة المشرفة بالنسبة للشمال الجغرافي، باتجاه عقارب الساعة', icon: Icons.explore_rounded),
-      Center(
-        child: SizedBox(
-          width: 260,
-          height: 260,
-          child: Stack(alignment: Alignment.center, children: [
-            Container(decoration: BoxDecoration(shape: BoxShape.circle, color: C.card, boxShadow: cardShadow, border: Border.all(color: C.border, width: 2))),
-            const Positioned(top: 10, child: Text('ش', style: TextStyle(fontWeight: FontWeight.w700, color: C.rose, fontSize: 18))),
-            Transform.rotate(
-              angle: deg * math.pi / 180,
-              child: const Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.mosque_rounded, color: C.primary, size: 34),
-                SizedBox(height: 4, width: 4),
-                SizedBox(height: 80, child: VerticalDivider(color: C.gold, thickness: 4)),
-                SizedBox(height: 90),
+    final qibla = Prayer.qibla(c);
+    return StreamBuilder<CompassEvent>(
+      stream: FlutterCompass.events,
+      builder: (_, snap) {
+        final heading = snap.data?.heading;
+        final live = heading != null;
+        final turn = live ? (qibla - heading) : qibla; // angle of the Kaaba relative to the top of the phone
+        final facing = live && ((turn % 360 + 360) % 360 < 5 || (turn % 360 + 360) % 360 > 355);
+        return AppPage(title: 'اتجاه القبلة', children: [
+          HeroBanner(
+            kicker: c.name,
+            title: '${toAr(qibla.round())}° من الشمال',
+            subtitle: live ? (facing ? '✓ أنت متجه إلى القبلة' : 'أدر الهاتف حتى يصل المسجد إلى الأعلى') : 'البوصلة غير متاحة في هذا الهاتف — استخدم الزاوية من الشمال',
+            icon: Icons.explore_rounded,
+            colors: facing ? G.gold : G.primary,
+          ),
+          Center(
+            child: SizedBox(
+              width: 280,
+              height: 280,
+              child: Stack(alignment: Alignment.center, children: [
+                AnimatedRotation(
+                  turns: live ? -heading / 360 : 0,
+                  duration: const Duration(milliseconds: 250),
+                  child: Container(
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: C.card, boxShadow: cardShadow, border: Border.all(color: facing ? C.gold : C.border, width: 3)),
+                    child: const Stack(children: [
+                      Align(alignment: Alignment.topCenter, child: Padding(padding: EdgeInsets.only(top: 8), child: Text('ش', style: TextStyle(fontWeight: FontWeight.w700, color: C.rose, fontSize: 18)))),
+                      Align(alignment: Alignment.bottomCenter, child: Padding(padding: EdgeInsets.only(bottom: 8), child: Text('ج', style: mutedStyle))),
+                      Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(left: 10), child: Text('غ', style: mutedStyle))),
+                      Align(alignment: Alignment.centerRight, child: Padding(padding: EdgeInsets.only(right: 10), child: Text('ق', style: mutedStyle))),
+                    ]),
+                  ),
+                ),
+                AnimatedRotation(
+                  turns: turn / 360,
+                  duration: const Duration(milliseconds: 250),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.mosque_rounded, color: facing ? C.gold : C.primary, size: 38),
+                    Container(width: 4, height: 90, color: C.gold),
+                    const SizedBox(height: 100),
+                  ]),
+                ),
+                Container(width: 14, height: 14, decoration: const BoxDecoration(color: C.primary, shape: BoxShape.circle)),
               ]),
             ),
-          ]),
-        ),
-      ),
-      const Text('ضع الهاتف مستويًا ووجّه أعلاه نحو الشمال (بالبوصلة)، ثم اتجه حيث يشير المسجد.', textAlign: TextAlign.center, style: mutedStyle),
-    ]);
+          ),
+          const Text('ضع الهاتف مستويًا بعيدًا عن المعادن والمغناطيس، وحرّك الهاتف على شكل ٨ إن بدت البوصلة غير دقيقة.', textAlign: TextAlign.center, style: mutedStyle),
+        ]);
+      },
+    );
   }
 }
 
