@@ -10,6 +10,7 @@ import '../services/reciters.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
 import 'quran_extra.dart';
 
@@ -102,7 +103,11 @@ class _MushafScreenState extends State<MushafScreen> {
               Clipboard.setData(ClipboardData(text: '$text ﴿${toAr(a)}﴾ [${surahs[s - 1]['name']}]'));
               Navigator.pop(ctx);
             }),
-            _act(Icons.share_rounded, 'مشاركة', () => SharePlus.instance.share(ShareParams(text: '﴿$text﴾ [${surahs[s - 1]['name']}: ${toAr(a)}]\n\n— من تطبيق «صدقة جارية»'))),
+            _act(Icons.ios_share_rounded, 'صورة', () {
+              Navigator.pop(ctx);
+              shareCard(context, ShareContent(label: 'آية قرآنية', text: '﴿$text﴾', source: '${surahs[s - 1]['name']} · آية ${toAr(a)}', font: CardFont.quran));
+            }),
+            _act(Icons.share_rounded, 'نص', () => SharePlus.instance.share(ShareParams(text: '﴿$text﴾ [${surahs[s - 1]['name']}: ${toAr(a)}]\n\n— من تطبيق «صدقة جارية» · $appLink'))),
           ]),
           const SizedBox(height: S.md),
           ChipBar<String>(items: [for (final t in tafsirs) (t.$1, t.$2)], value: edition, onChanged: (v) {

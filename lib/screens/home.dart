@@ -9,6 +9,7 @@ import '../services/seasons.dart';
 import '../services/tracker.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
 import 'azkar.dart';
 import 'challenges.dart';
@@ -240,7 +241,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Text('${ayah!['text']} ﴿${toAr(ayah!['a'])}﴾', textAlign: TextAlign.center, style: quranStyle),
                   const SizedBox(height: 4),
-                  Text('${ayah!['surah']}', textAlign: TextAlign.center, style: mutedStyle),
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Text('${ayah!['surah']}', textAlign: TextAlign.center, style: mutedStyle),
+                    ShareCardButton(ShareContent(label: 'آية اليوم', text: '﴿${ayah!['text']}﴾', source: '${ayah!['surah']} · آية ${toAr(ayah!['a'])}', font: CardFont.quran), color: C.gold),
+                  ]),
                 ]),
               ),
             ],
@@ -254,7 +258,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 4),
                   Text(nasiha!['body'], maxLines: 4, overflow: TextOverflow.ellipsis, style: bodyStyle),
                   const SizedBox(height: 6),
-                  const Text('اقرأ المزيد ←', style: TextStyle(color: C.primary, fontWeight: FontWeight.w700)),
+                  Row(children: [
+                    const Expanded(child: Text('اقرأ المزيد ←', style: TextStyle(color: C.primary, fontWeight: FontWeight.w700))),
+                    ShareCardButton(ShareContent(label: 'نصيحة اليوم', text: nasiha!['body'], source: nasiha!['title']), color: C.gold),
+                  ]),
                 ]),
               ),
             ],

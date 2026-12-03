@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 import '../data/repo.dart';
 import '../routes.dart';
 import '../services/api.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
 
 /// «صدقة جارية» tab: your own list (أحبابي) and the shared list everyone prays for (ادع للجميع).
@@ -304,7 +304,7 @@ class _DuaScreenState extends State<DuaScreen> {
               if (source != null) Text(source, style: mutedStyle),
               Align(
                 alignment: AlignmentDirectional.centerEnd,
-                child: IconButton(onPressed: () => SharePlus.instance.share(ShareParams(text: '$text\n\n— من تطبيق «صدقة جارية»')), icon: const Icon(Icons.share_rounded, color: C.muted)),
+                child: ShareCardButton(ShareContent(label: 'دعاء للميت', text: text, source: source ?? '')),
               ),
             ]),
           ),

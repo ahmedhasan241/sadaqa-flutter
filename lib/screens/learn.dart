@@ -5,6 +5,7 @@ import '../routes.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
 import 'prayer_guide.dart';
 
@@ -262,7 +263,15 @@ class _TopicScreenState extends State<TopicScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(b['text'], style: serifStyle.copyWith(fontSize: 20)),
             const SizedBox(height: 4),
-            Text(b['source'] ?? '', style: mutedStyle.copyWith(color: C.gold)),
+            Row(children: [
+              Expanded(child: Text(b['source'] ?? '', style: mutedStyle.copyWith(color: C.gold))),
+              ShareCardButton(ShareContent(
+                label: (b['text'] as String).startsWith('﴿') ? 'آية قرآنية' : 'من المرجع الديني',
+                text: b['text'],
+                source: b['source'] ?? '',
+                font: (b['text'] as String).startsWith('﴿') ? CardFont.quran : CardFont.serif,
+              )),
+            ]),
           ]),
         );
       case 'note':

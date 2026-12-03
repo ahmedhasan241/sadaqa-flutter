@@ -7,6 +7,7 @@ import '../services/tracker.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/ui.dart';
+import '../widgets/share_card.dart';
 import 'hisn.dart';
 import 'tasbih.dart';
 
@@ -148,6 +149,7 @@ class _AzkarReaderState extends State<AzkarReader> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(items[i]['text'], style: serifStyle),
               if (items[i]['note'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(items[i]['note'], style: mutedStyle)),
+              Align(alignment: AlignmentDirectional.centerEnd, child: ShareCardButton(ShareContent(label: c['title'], text: items[i]['text'], source: items[i]['note'] ?? ''))),
               const SizedBox(height: S.sm),
               Row(children: [
                 if (items[i]['fadl'] != null) Expanded(child: Text(items[i]['fadl'], style: mutedStyle.copyWith(color: C.gold))) else const Spacer(),

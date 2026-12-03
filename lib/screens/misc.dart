@@ -1,12 +1,12 @@
 import 'package:flutter_compass/flutter_compass.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 import '../data/repo.dart';
 import '../routes.dart';
 import '../services/prayer.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
 
 // ---------------- Nasiha ----------------
@@ -85,8 +85,14 @@ class NasihaDetail extends StatelessWidget {
       actions: [
         _SaveNasiha(id: item['id']),
         IconButton(
-          onPressed: () => SharePlus.instance.share(ShareParams(text: '${item['title']}\n\n${item['body']}\n\n${q is Map ? '«${q['text']}» ${q['source'] ?? ''}' : ''}\n\n— من تطبيق «صدقة جارية»')),
-          icon: const Icon(Icons.share_rounded),
+          tooltip: 'مشاركة كصورة',
+          onPressed: () => shareCard(
+            context,
+            q is Map && (q['text'] as String?)?.isNotEmpty == true
+                ? ShareContent(label: item['title'], text: q['text'], source: q['source'] ?? '', font: (q['text'] as String).startsWith('﴿') ? CardFont.quran : CardFont.serif)
+                : ShareContent(label: 'نصيحة', text: item['body'], source: item['title']),
+          ),
+          icon: const Icon(Icons.ios_share_rounded),
         ),
       ],
       children: [

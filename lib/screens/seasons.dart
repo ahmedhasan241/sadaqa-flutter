@@ -6,6 +6,7 @@ import '../services/prayer.dart';
 import '../services/seasons.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
 
 String _when(SeasonStatus s) => s.active
@@ -163,7 +164,7 @@ class _SeasonScreenState extends State<SeasonScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(d['title'], style: const TextStyle(color: C.gold, fontWeight: FontWeight.w700)),
               Text(d['text'], style: serifStyle.copyWith(fontSize: 20)),
-              Text(d['source'], style: mutedStyle),
+              Row(children: [Expanded(child: Text(d['source'], style: mutedStyle)), ShareCardButton(ShareContent(label: d['title'], text: d['text'], source: d['source']))]),
             ]),
           ),
       ],

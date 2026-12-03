@@ -6,6 +6,7 @@ import '../routes.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/ui.dart';
+import '../widgets/share_card.dart';
 
 /// Hisn al-Muslim: groups → chapters → adhkar, each with its recording.
 class HisnScreen extends StatefulWidget {
@@ -133,6 +134,7 @@ class _HisnChapterScreenState extends State<HisnChapterScreen> {
                   child: Text('يُكرَّر ${arCount(it['repeat'], timesN)}', style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 12.5)),
                 ),
               const Spacer(),
+              ShareCardButton(ShareContent(label: widget.chapter['title'], text: it['text'], source: 'حصن المسلم')),
               IconButton(onPressed: () => _fav(it['id']), icon: Icon(favs.contains(it['id']) ? Icons.star_rounded : Icons.star_border_rounded, color: C.gold)),
               if (it['audio'] != null)
                 IconButton.filledTonal(

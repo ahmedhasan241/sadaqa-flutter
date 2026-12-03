@@ -1,13 +1,13 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 import '../data/repo.dart';
 import '../routes.dart';
 import '../services/api.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
 
 const hadithBooks = [
@@ -198,8 +198,8 @@ class _HadithBookScreenState extends State<HadithBookScreen> {
                               const Spacer(),
                               IconButton(
                                 visualDensity: VisualDensity.compact,
-                                onPressed: () => SharePlus.instance.share(ShareParams(text: '${h['text']}\n\n${widget.name} (${toAr(h['number'])})\n— من تطبيق «صدقة جارية»')),
-                                icon: const Icon(Icons.share_rounded, size: 20, color: C.muted),
+                                onPressed: () => shareCard(context, ShareContent(label: 'حديث شريف', text: h['text'], source: '${widget.name} (${toAr(h['number'])})${h['grade'] != null ? ' · ${h['grade']}' : ''}')),
+                                icon: const Icon(Icons.ios_share_rounded, size: 20, color: C.muted),
                               ),
                             ]),
                             Text(h['text'], style: serifStyle.copyWith(fontSize: 19)),
@@ -277,6 +277,11 @@ class _HadithCheckScreenState extends State<HadithCheckScreen> {
               ]),
               const SizedBox(height: 6),
               Text(h['text'], maxLines: isOpen ? null : 4, overflow: isOpen ? null : TextOverflow.ellipsis, style: serifStyle.copyWith(fontSize: 18)),
+              if (h['grade'] != null && !RegExp('ضعيف|موضوع|منكر').hasMatch(h['grade']))
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: ShareCardButton(ShareContent(label: 'حديث شريف', text: h['text'], source: '${h['bookName']} (${toAr(h['number'])}) · ${h['grade']}')),
+                ),
             ]),
           );
         }),
