@@ -25,6 +25,11 @@ const _icons = {
   'lugha': Icons.school_rounded,
 };
 
+const _ordinals = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر', 'الحادي عشر', 'الثاني عشر', 'الثالث عشر', 'الرابع عشر', 'الخامس عشر'];
+
+/// «القرن الثالث» for 3 (Hijri century of the author's death); unknown dates get their own group.
+String centuryName(int c) => c <= 0 ? 'غير محدد العصر' : c <= _ordinals.length ? 'القرن ${_ordinals[c - 1]}' : 'القرن ${toAr(c)}';
+
 String _death(Map b) => (b['d'] ?? 0) > 0 ? 'ت ${toAr(b['d'])}هـ' : '';
 
 Future<List<Map<String, dynamic>>> _recent() async => [for (final x in await Store.get<List>('libRecent', [])) Map<String, dynamic>.from(x)];
@@ -182,6 +187,8 @@ class _LibraryListScreenState extends State<LibraryListScreen> {
   List items = [];
   int total = 0;
   bool loading = false;
+  List eras = [];
+  int? era; // Hijri century of the author's death; null = all
   late String q = widget.q ?? '';
   late final ctl = TextEditingController(text: q);
   Timer? t;
@@ -190,14 +197,34 @@ class _LibraryListScreenState extends State<LibraryListScreen> {
   void initState() {
     super.initState();
     _fetch();
+    if (widget.cat != null) {
+      Api.call('/api/books/eras?cat=${widget.cat}').then((r) {
+        if (mounted) setState(() => eras = r['eras'] as List);
+      }).catchError((_) {});
+    }
   }
+
+  int _c(Map b) => ((b['d'] ?? 0) as num) > 0 ? (((b['d'] as num).toInt() + 99) ~/ 100) : 0;
+
+  Widget _eraHeader(int c) => Padding(
+        padding: const EdgeInsets.only(top: S.sm, bottom: S.sm),
+        child: Row(children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+            decoration: BoxDecoration(gradient: const LinearGradient(colors: G.primary), borderRadius: BorderRadius.circular(99)),
+            child: Text(c > 0 ? '${centuryName(c)} الهجري' : centuryName(c), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+          ),
+          const SizedBox(width: S.sm),
+          const Expanded(child: Divider(color: C.border, thickness: 1.2)),
+        ]),
+      );
 
   Future<void> _fetch({bool more = false}) async {
     if (loading) return;
     setState(() => loading = true);
     try {
       final r = await Api.call(
-          '/api/books?limit=30&offset=${more ? items.length : 0}${widget.cat != null ? '&cat=${widget.cat}' : ''}${q.length >= 2 ? '&q=${Uri.encodeComponent(q)}' : ''}',
+          '/api/books?limit=30&offset=${more ? items.length : 0}${widget.cat != null ? '&cat=${widget.cat}' : ''}${q.length >= 2 ? '&q=${Uri.encodeComponent(q)}' : ''}${era != null ? '&era=$era' : ''}',
           cache: false);
       if (mounted) setState(() => (items = more ? [...items, ...r['items']] : r['items'], total = r['total']));
     } catch (e) {
@@ -225,10 +252,22 @@ class _LibraryListScreenState extends State<LibraryListScreen> {
             },
             decoration: InputDecoration(hintText: 'ابحث باسم الكتاب أو المؤلف', prefixIcon: const Icon(Icons.search_rounded), filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md))),
           ),
+          if (eras.length > 1) ...[
+            const SizedBox(height: S.sm),
+            ChipBar<int?>(
+              items: [(null, 'كل العصور'), for (final e in eras) (e['century'] as int, '${centuryName(e['century'] as int)} (${toAr(e['count'])})')],
+              value: era,
+              onChanged: (v) {
+                era = v;
+                _fetch();
+              },
+            ),
+          ],
           const SizedBox(height: S.sm),
           if (!loading) Text(total > 0 ? '${toAr(total)} كتابًا' : 'لا توجد نتائج — جرّب كلمة أخرى', style: mutedStyle),
           const SizedBox(height: S.sm),
-          for (final b in items) ...[
+          for (final (i, b) in items.indexed) ...[
+            if (q.length < 2 && era == null && widget.cat != null && (i == 0 || _c(items[i - 1]) != _c(b))) _eraHeader(_c(b)),
             AppCard(
               padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.md),
               onTap: () => go(context, BookScreen(book: b)),

@@ -235,7 +235,7 @@ class _CardFace extends StatelessWidget {
               ),
               Container(width: 46, height: 2, color: t.accent, margin: const EdgeInsets.only(bottom: S.sm)),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                ClipOval(child: Image.asset('assets/images/icon.png', width: 32, height: 32)),
+                ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.asset('assets/images/logo.png', width: 32, height: 32)),
                 const SizedBox(width: 8),
                 Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   Text('صدقة جارية', style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 17, color: t.text, height: 1.4)),

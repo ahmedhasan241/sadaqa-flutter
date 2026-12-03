@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F3D58C"/>
+      <stop offset="0.55" stop-color="#D9A955"/>
+      <stop offset="1" stop-color="#B07A28"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#CFF1DD"/>
+      <stop offset="1" stop-color="#7CC7A0"/>
+    </linearGradient>
+    <linearGradient id="leafGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7E2A8"/>
+      <stop offset="1" stop-color="#D9A955"/>
+    </linearGradient>
+    <mask id="moon">
+      <rect width="1024" height="1024" fill="#fff"/>
+      <circle cx="650" cy="318" r="74" fill="#000"/>
+    </mask>
+    <path id="lf" d="M0 0 C 26 -30 78 -34 116 -6 C 84 26 30 30 0 0 Z"/>
+  </defs>
+
+  <!-- Rub el Hizb frame -->
+  <g fill="none" stroke="#F3D58C" stroke-opacity="0.28" stroke-width="10" stroke-linejoin="round">
+    <rect x="262" y="262" width="500" height="500" rx="18"/>
+    <rect x="262" y="262" width="500" height="500" rx="18" transform="rotate(45 512 512)"/>
+  </g>
+  <circle cx="512" cy="512" r="196" fill="#0A4A40" fill-opacity="0.35"/>
+
+  <!-- Crescent and star -->
+  <circle cx="612" cy="342" r="86" fill="url(#gold)" mask="url(#moon)"/>
+  <path d="M700 402 l9 20 22 3 -16 15 4 22 -19 -11 -19 11 4 -22 -16 -15 22 -3z" fill="#F3D58C"/>
+
+  <!-- Tree growing from the book -->
+  <path d="M512 640 C 506 580 520 520 508 460 C 502 430 510 405 512 388" fill="none" stroke="url(#gold)" stroke-width="16" stroke-linecap="round"/>
+  <g>
+    <use href="#lf" fill="url(#leaf)" transform="translate(514 590) rotate(-28) scale(0.95)"/>
+    <use href="#lf" fill="url(#leafGold)" transform="translate(512 600) rotate(208) scale(0.95)"/>
+    <use href="#lf" fill="url(#leafGold)" transform="translate(512 525) rotate(-36) scale(0.85)"/>
+    <use href="#lf" fill="url(#leaf)" transform="translate(510 535) rotate(212) scale(0.85)"/>
+    <use href="#lf" fill="url(#leaf)" transform="translate(508 462) rotate(-44) scale(0.72)"/>
+    <use href="#lf" fill="url(#leafGold)" transform="translate(508 470) rotate(218) scale(0.72)"/>
+    <use href="#lf" fill="url(#leaf)" transform="translate(512 392) rotate(-90) scale(0.62)"/>
+  </g>
+
+  <!-- Open book (mushaf) -->
+  <g>
+    <path d="M512 668 C 448 628 372 622 300 640 L 300 724 C 372 708 448 712 512 750 Z" fill="url(#gold)"/>
+    <path d="M512 668 C 576 628 652 622 724 640 L 724 724 C 652 708 576 712 512 750 Z" fill="url(#gold)"/>
+    <path d="M512 680 C 456 648 392 644 330 656 M512 702 C 456 672 392 668 330 680 M512 724 C 456 696 392 692 330 702" fill="none" stroke="#8A5A16" stroke-opacity="0.45" stroke-width="5" stroke-linecap="round"/>
+    <path d="M512 680 C 568 648 632 644 694 656 M512 702 C 568 672 632 668 694 680 M512 724 C 568 696 632 692 694 702" fill="none" stroke="#8A5A16" stroke-opacity="0.45" stroke-width="5" stroke-linecap="round"/>
+    <path d="M512 668 L 512 750" stroke="#8A5A16" stroke-opacity="0.6" stroke-width="6"/>
+  </g>
+</svg>

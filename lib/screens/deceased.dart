@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/repo.dart';
 import '../routes.dart';
@@ -7,6 +8,7 @@ import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/share_card.dart';
+import '../widgets/motion.dart';
 import '../widgets/ui.dart';
 
 /// «صدقة جارية» tab: your own list (أحبابي) and the shared list everyone prays for (ادع للجميع).
@@ -90,6 +92,7 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
     final name = TextEditingController();
     var g = 'm';
     var publish = true;
+    String? relation;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -98,7 +101,16 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(controller: name, autofocus: true, decoration: const InputDecoration(hintText: 'الاسم، مثل: أبي محمد')),
             const SizedBox(height: 12),
-            ChipBar<String>(items: const [('m', 'ذكر'), ('f', 'أنثى')], value: g, onChanged: (v) => set(() => g = v)),
+            ChipBar<String>(items: const [('m', 'ذكر'), ('f', 'أنثى')], value: g, onChanged: (v) => set(() => (g = v, relation = null))),
+            const SizedBox(height: 8),
+            const Align(alignment: AlignmentDirectional.centerStart, child: Text('صلة القرابة (اختياري)', style: mutedStyle)),
+            ChipBar<String?>(
+              items: [
+                for (final r in g == 'm' ? const ['أبي', 'جدي', 'أخي', 'ابني', 'زوجي', 'عمي', 'خالي', 'صديقي'] : const ['أمي', 'جدتي', 'أختي', 'ابنتي', 'زوجتي', 'عمتي', 'خالتي', 'صديقتي']) (r, r),
+              ],
+              value: relation,
+              onChanged: (v) => set(() => relation = relation == v ? null : v),
+            ),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               value: publish,
@@ -115,7 +127,7 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
       ),
     );
     if (ok == true && name.text.trim().isNotEmpty) {
-      final d = {'id': DateTime.now().millisecondsSinceEpoch.toString(), 'name': name.text.trim(), 'gender': g, 'prayers': 0};
+      final d = {'id': DateTime.now().millisecondsSinceEpoch.toString(), 'name': name.text.trim(), 'gender': g, 'prayers': 0, 'relation': ?relation};
       people.add(d);
       await Store.set('deceased', people);
       setState(() {});
@@ -174,7 +186,7 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(p['name'], style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
-                      Text('${p['gender'] == 'm' ? 'رحمه الله' : 'رحمها الله'} · دُعي ${p['gender'] == 'm' ? 'له' : 'لها'} ${arCount(((p['prayers'] ?? 0) as num).toInt(), timesN)}', style: mutedStyle),
+                      Text('${p['relation'] != null ? '${p['relation']} · ' : ''}${p['gender'] == 'm' ? 'رحمه الله' : 'رحمها الله'} · دُعي ${p['gender'] == 'm' ? 'له' : 'لها'} ${arCount(((p['prayers'] ?? 0) as num).toInt(), timesN)}', style: mutedStyle),
                       _status(p),
                     ]),
                   ),
@@ -245,6 +257,21 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
   }
 }
 
+/// The duas for the deceased, loaded once from assets (same file as the web app).
+Future<Map<String, dynamic>> deceasedDuas() async => (await Repo.load('deceased_duas')) as Map<String, dynamic>;
+
+String fillDua(Map d, String name, bool male) => ((male ? d['m'] : d['f']) as String).replaceAll('{n}', name);
+
+const _sectionIcons = {
+  'sunnah': Icons.nightlight_round,
+  'quran': Icons.menu_book_rounded,
+  'general': Icons.favorite_rounded,
+  'graves': Icons.eco_rounded,
+  'deeds': Icons.volunteer_activism_rounded,
+};
+
+/// One name: every dua grouped by source, tap «آمين» on each as you read it; a guided
+/// one-by-one mode; deeds that reach the deceased; and sharing a call to pray for them.
 class DuaScreen extends StatefulWidget {
   final Map<String, dynamic> person;
   const DuaScreen({super.key, required this.person});
@@ -253,63 +280,364 @@ class DuaScreen extends StatefulWidget {
 }
 
 class _DuaScreenState extends State<DuaScreen> {
-  Future<void> _prayed() async {
+  Map<String, dynamic>? data;
+  String section = 'sunnah';
+  final said = <String>{}; // "section:index" read in this sitting
+  bool counted = false;
+
+  String get name => widget.person['name'] as String;
+  bool get male => widget.person['gender'] == 'm';
+  String h(String m, String f) => male ? m : f;
+
+  @override
+  void initState() {
+    super.initState();
+    deceasedDuas().then((d) => mounted ? setState(() => data = d) : null);
+  }
+
+  List get sections => data!['sections'] as List;
+  int get totalDuas => sections.fold<int>(0, (n, s) => n + (s['duas'] as List).length);
+
+  Future<void> _prayed({bool pop = false}) async {
+    if (counted) {
+      if (pop && mounted) Navigator.pop(context);
+      return;
+    }
+    counted = true;
     // Shared names (and own published ones) are counted on the server too.
     if (widget.person['serverId'] != null) Api.pray(widget.person['serverId']).catchError((_) => <String, dynamic>{});
     final all = [for (final x in await Store.get<List>('deceased', [])) Map<String, dynamic>.from(x)];
     for (final x in all) {
-      if (x['id'] == widget.person['id']) x['prayers'] = ((x['prayers'] ?? 0) as num) + 1;
+      if (x['id'] == widget.person['id']) {
+        x['prayers'] = ((x['prayers'] ?? 0) as num) + 1;
+        x['lastPrayed'] = DateTime.now().millisecondsSinceEpoch;
+      }
     }
     await Store.set('deceased', all);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تقبّل الله دعاءك 🤍')));
-      Navigator.pop(context);
-    }
+    if (!mounted) return;
+    setState(() {});
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.volunteer_activism_rounded, color: C.gold, size: 48),
+        title: const Text('تقبّل الله دعاءك', textAlign: TextAlign.center),
+        content: Text('جعله الله نورًا ${h('له', 'لها')} في قبره، وفي ميزان حسناتك.\nادعُ ${h('له', 'لها')} كل يوم ولو بدعوة واحدة 🤍', textAlign: TextAlign.center, style: bodyStyle),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              _shareCall();
+            },
+            child: const Text('ادعُ غيرك يدعو معك'),
+          ),
+          FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('آمين')),
+        ],
+      ),
+    );
+    if (pop && mounted) Navigator.pop(context);
   }
 
+  void _shareCall() => shareCard(
+        context,
+        ShareContent(
+          label: 'ادعوا ${h('له', 'لها')} بالرحمة',
+          text: 'اللَّهُمَّ اغْفِرْ لِـ$name وَارْحَمْ${h('هُ', 'هَا')}، وَأَسْكِنْ${h('هُ', 'هَا')} الْفِرْدَوْسَ الْأَعْلَى مِنَ الْجَنَّةِ',
+          source: 'لا تنسوا ${h('أخانا', 'أختنا')} $name من صالح دعائكم',
+        ),
+      );
+
   Future<void> _remove() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('حذف «$name» من قائمتك؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: C.danger), onPressed: () => Navigator.pop(ctx, true), child: const Text('حذف')),
+        ],
+      ),
+    );
+    if (ok != true) return;
     final all = [for (final x in await Store.get<List>('deceased', [])) Map<String, dynamic>.from(x)]..removeWhere((x) => x['id'] == widget.person['id']);
     await Store.set('deceased', all);
     if (mounted) Navigator.pop(context);
   }
 
+  void _guided() {
+    final all = [
+      for (final s in sections)
+        for (final d in s['duas'] as List) (s['title'] as String, d as Map),
+    ];
+    Navigator.of(context).push(MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => _GuidedDuas(name: name, male: male, duas: all, onDone: () => _prayed()),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final n = widget.person['name'] as String;
-    final m = widget.person['gender'] == 'm';
-    String h(String male, String female) => m ? male : female;
-    final duas = [
-      ('دعاء صلاة الجنازة', 'رواه مسلم',
-          m
-              ? 'اللَّهُمَّ اغْفِرْ لَهُ وَارْحَمْهُ، وَعَافِهِ وَاعْفُ عَنْهُ، وَأَكْرِمْ نُزُلَهُ، وَوَسِّعْ مُدْخَلَهُ، وَاغْسِلْهُ بِالْمَاءِ وَالثَّلْجِ وَالْبَرَدِ، وَنَقِّهِ مِنَ الْخَطَايَا كَمَا نَقَّيْتَ الثَّوْبَ الْأَبْيَضَ مِنَ الدَّنَسِ، وَأَبْدِلْهُ دَارًا خَيْرًا مِنْ دَارِهِ، وَأَهْلًا خَيْرًا مِنْ أَهْلِهِ، وَزَوْجًا خَيْرًا مِنْ زَوْجِهِ، وَأَدْخِلْهُ الْجَنَّةَ، وَأَعِذْهُ مِنْ عَذَابِ الْقَبْرِ وَمِنْ عَذَابِ النَّارِ'
-              : 'اللَّهُمَّ اغْفِرْ لَهَا وَارْحَمْهَا، وَعَافِهَا وَاعْفُ عَنْهَا، وَأَكْرِمْ نُزُلَهَا، وَوَسِّعْ مُدْخَلَهَا، وَاغْسِلْهَا بِالْمَاءِ وَالثَّلْجِ وَالْبَرَدِ، وَنَقِّهَا مِنَ الْخَطَايَا كَمَا نَقَّيْتَ الثَّوْبَ الْأَبْيَضَ مِنَ الدَّنَسِ، وَأَبْدِلْهَا دَارًا خَيْرًا مِنْ دَارِهَا، وَأَهْلًا خَيْرًا مِنْ أَهْلِهَا، وَأَدْخِلْهَا الْجَنَّةَ، وَأَعِذْهَا مِنْ عَذَابِ الْقَبْرِ وَمِنْ عَذَابِ النَّارِ'),
-      ('في ذمتك وحبل جوارك', 'رواه أبو داود',
-          'اللَّهُمَّ إِنَّ $n فِي ذِمَّتِكَ وَحَبْلِ جِوَارِكَ، ${h('فَقِهِ', 'فَقِهَا')} مِنْ فِتْنَةِ الْقَبْرِ وَعَذَابِ النَّارِ، وَأَنْتَ أَهْلُ الْوَفَاءِ وَالْحَقِّ، فَاغْفِرْ ${h('لَهُ وَارْحَمْهُ', 'لَهَا وَارْحَمْهَا')}، إِنَّكَ أَنْتَ الْغَفُورُ الرَّحِيمُ'),
-      ('ارفع درجته في المهديين', 'رواه مسلم',
-          'اللَّهُمَّ اغْفِرْ لِـ$n، وَارْفَعْ ${h('دَرَجَتَهُ', 'دَرَجَتَهَا')} فِي الْمَهْدِيِّينَ، وَاخْلُفْ${h('هُ فِي عَقِبِهِ', 'هَا فِي عَقِبِهَا')} فِي الْغَابِرِينَ، وَاغْفِرْ لَنَا ${h('وَلَهُ', 'وَلَهَا')} يَا رَبَّ الْعَالَمِينَ، وَافْسَحْ ${h('لَهُ فِي قَبْرِهِ', 'لَهَا فِي قَبْرِهَا')}، وَنَوِّرْ ${h('لَهُ', 'لَهَا')} فِيهِ'),
-      ('دعاء عام', null,
-          'اللَّهُمَّ اجْعَلْ ${h('قَبْرَهُ', 'قَبْرَهَا')} رَوْضَةً مِنْ رِيَاضِ الْجَنَّةِ، وَلَا تَجْعَلْهُ حُفْرَةً مِنْ حُفَرِ النَّارِ، اللَّهُمَّ ${h('ثَبِّتْهُ', 'ثَبِّتْهَا')} عِنْدَ السُّؤَالِ، وَآنِسْ ${h('وَحْشَتَهُ', 'وَحْشَتَهَا')}، وَاجْمَعْنَا ${h('بِهِ', 'بِهَا')} فِي الْفِرْدَوْسِ الْأَعْلَى'),
+    final d = data;
+    final p = widget.person;
+    final prayers = ((p['publicPrayers'] ?? p['prayers'] ?? 0) as num).toInt();
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(name),
+        actions: [
+          IconButton(tooltip: 'شارك ليدعو الناس', onPressed: _shareCall, icon: const Icon(Icons.share_rounded)),
+          if (p['public'] != true) IconButton(tooltip: 'حذف', onPressed: _remove, icon: const Icon(Icons.delete_outline_rounded)),
+        ],
+      ),
+      body: d == null
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 120), children: [
+              _header(prayers),
+              const SizedBox(height: S.md),
+              AppButton('ابدأ الدعاء ${h('له', 'لها')} دعوةً دعوة', icon: Icons.play_arrow_rounded, color: C.gold, onPressed: _guided),
+              const SizedBox(height: S.md),
+              ChipBar<String>(
+                items: [
+                  for (final s in sections) (s['id'] as String, s['title'] as String),
+                  ('deeds', 'أعمال تنفعه${male ? '' : 'ا'}'),
+                ],
+                value: section,
+                onChanged: (v) => setState(() => section = v),
+              ),
+              const SizedBox(height: S.sm),
+              if (section == 'deeds') ..._deeds() else ..._duas(),
+            ]),
+      bottomNavigationBar: d == null
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, S.sm),
+                child: AppButton(counted ? 'تقبّل الله — دعوتَ ${h('له', 'لها')} اليوم ✓' : '🤲 دعوتُ ${h('له', 'لها')}', outline: counted, onPressed: () => _prayed(pop: true)),
+              ),
+            ),
+    );
+  }
+
+  Widget _header(int prayers) {
+    final rel = widget.person['relation'] as String?;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: G.night, begin: Alignment.topRight, end: Alignment.bottomLeft),
+        borderRadius: BorderRadius.circular(R.xl),
+        boxShadow: raisedShadow,
+      ),
+      child: Stack(children: [
+        Positioned.fill(child: CustomPaint(painter: StarPattern(Colors.white.withValues(alpha: 0.06)))),
+        const PositionedDirectional(end: 14, top: 10, child: Icon(Icons.nightlight_round, color: C.gold, size: 34)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(S.xl, S.xl, S.xl, S.lg),
+          child: Column(children: [
+            Text(name, textAlign: TextAlign.center, style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, color: Colors.white, fontSize: 32, height: 1.5)),
+            Text([if (rel != null && rel.isNotEmpty) rel, h('رحمه الله', 'رحمها الله')].join(' · '), style: const TextStyle(color: C.goldSoft, fontSize: 15)),
+            const SizedBox(height: S.md),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              _pill(toAr(prayers), 'دعوة ${h('له', 'لها')}'),
+              const SizedBox(width: S.sm),
+              _pill('${toAr(said.length)}/${toAr(totalDuas)}', 'قرأتها الآن'),
+            ]),
+            const SizedBox(height: S.sm),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: LinearProgressIndicator(value: totalDuas == 0 ? 0 : said.length / totalDuas, minHeight: 6, color: C.gold, backgroundColor: Colors.white.withValues(alpha: 0.15)),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _pill(String v, String l) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(99)),
+        child: Text.rich(TextSpan(children: [
+          TextSpan(text: '$v ', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+          TextSpan(text: l, style: const TextStyle(color: C.onPrimaryMuted, fontSize: 12)),
+        ])),
+      );
+
+  List<Widget> _duas() {
+    final s = sections.firstWhere((x) => x['id'] == section);
+    final quran = section == 'quran';
+    return [
+      Row(children: [
+        IconCircle(_sectionIcons[section] ?? Icons.favorite_rounded, size: 34, bg: C.goldSoft, color: C.gold),
+        const SizedBox(width: S.sm),
+        Expanded(child: Text(s['sub'] ?? '', style: mutedStyle)),
+      ]),
+      const SizedBox(height: S.sm),
+      for (final (i, d) in (s['duas'] as List).indexed) ...[
+        _duaCard(d as Map, '$section:$i', quran),
+        const SizedBox(height: S.sm),
+      ],
     ];
-    return AppPage(
-      title: n,
-      actions: [if (widget.person['public'] != true) IconButton(onPressed: _remove, icon: const Icon(Icons.delete_outline_rounded))],
-      children: [
-        Text('${h('رحمه الله', 'رحمها الله')} — ادعُ ${h('له', 'لها')} الآن', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18, color: C.primary)),
-        for (final (title, source, text) in duas)
+  }
+
+  Widget _duaCard(Map d, String key, bool quran) {
+    final text = fillDua(d, name, male);
+    final done = said.contains(key);
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      decoration: BoxDecoration(
+        color: done ? const Color(0xFFF3F8F5) : C.paper,
+        borderRadius: BorderRadius.circular(R.md),
+        border: Border.all(color: done ? C.primary.withValues(alpha: 0.5) : C.border),
+        boxShadow: cardShadow,
+      ),
+      padding: const EdgeInsets.fromLTRB(S.lg, S.md, S.lg, S.sm),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Container(width: 4, height: 18, decoration: BoxDecoration(color: C.gold, borderRadius: BorderRadius.circular(2))),
+          const SizedBox(width: S.sm),
+          Expanded(child: Text(d['title'], style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 15))),
+        ]),
+        const SizedBox(height: S.sm),
+        Text(quran ? '﴿$text﴾' : text, textAlign: TextAlign.center, style: quran ? quranStyle.copyWith(fontSize: 22) : serifStyle.copyWith(fontSize: 20.5, height: 2)),
+        if (d['source'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(d['source'], textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 12))),
+        const Divider(color: C.border, height: S.lg),
+        Row(children: [
+          IconButton(
+            tooltip: 'نسخ',
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: text));
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('نُسخ الدعاء')));
+            },
+            icon: const Icon(Icons.copy_rounded, color: C.muted, size: 20),
+          ),
+          ShareCardButton(ShareContent(label: 'دعاء للميت', text: text, source: d['source'] ?? '', font: quran ? CardFont.quran : CardFont.serif)),
+          const Spacer(),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: done ? C.primary : C.gold, visualDensity: VisualDensity.compact),
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              setState(() => done ? said.remove(key) : said.add(key));
+            },
+            icon: Icon(done ? Icons.check_circle_rounded : Icons.front_hand_rounded, size: 18),
+            label: Text(done ? 'آمين ✓' : 'آمين'),
+          ),
+        ]),
+      ]),
+    );
+  }
+
+  List<Widget> _deeds() => [
+        Text('أعمال يصل ثوابها إلى ${h('الميت', 'الميتة')} بإذن الله، ثابتة بالسنة:', style: mutedStyle),
+        const SizedBox(height: S.sm),
+        for (final (i, x) in (data!['deeds'] as List).indexed) ...[
           AppCard(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(title, style: const TextStyle(color: C.gold, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 4),
-              Text(text, style: serifStyle.copyWith(fontSize: 20)),
-              if (source != null) Text(source, style: mutedStyle),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: ShareCardButton(ShareContent(label: 'دعاء للميت', text: text, source: source ?? '')),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(
+                width: 30,
+                height: 30,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(gradient: LinearGradient(colors: G.gold), shape: BoxShape.circle),
+                child: Text(toAr(i + 1), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+              ),
+              const SizedBox(width: S.md),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(x['title'], style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                  Text(x['text'], style: serifStyle.copyWith(fontSize: 17, height: 1.8)),
+                  Text(x['source'], style: mutedStyle.copyWith(fontSize: 12)),
+                ]),
               ),
             ]),
           ),
-        AppButton('🤲 دعوتُ ${h('له', 'لها')}', onPressed: _prayed),
-      ],
+          const SizedBox(height: S.sm),
+        ],
+      ];
+}
+
+/// Full-screen, one dua at a time, with «آمين» moving to the next — then the prayer is counted.
+class _GuidedDuas extends StatefulWidget {
+  final String name;
+  final bool male;
+  final List<(String, Map)> duas;
+  final VoidCallback onDone;
+  const _GuidedDuas({required this.name, required this.male, required this.duas, required this.onDone});
+  @override
+  State<_GuidedDuas> createState() => _GuidedDuasState();
+}
+
+class _GuidedDuasState extends State<_GuidedDuas> {
+  final ctl = PageController();
+  int i = 0;
+
+  void _next() {
+    HapticFeedback.lightImpact();
+    if (i + 1 >= widget.duas.length) {
+      Navigator.pop(context);
+      widget.onDone();
+      return;
+    }
+    ctl.nextPage(duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final n = widget.duas.length;
+    return Scaffold(
+      backgroundColor: const Color(0xFF12273D),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        title: Text('الدعاء لـ${widget.name}', style: const TextStyle(color: Colors.white)),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(6),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: (i + 1) / n),
+            duration: const Duration(milliseconds: 300),
+            builder: (_, v, _) => LinearProgressIndicator(value: v, color: C.gold, backgroundColor: Colors.white12, minHeight: 4),
+          ),
+        ),
+      ),
+      body: Stack(children: [
+        Positioned.fill(child: CustomPaint(painter: StarPattern(Colors.white.withValues(alpha: 0.05)))),
+        PageView.builder(
+          controller: ctl,
+          itemCount: n,
+          onPageChanged: (v) => setState(() => i = v),
+          itemBuilder: (_, k) {
+            final (section, d) = widget.duas[k];
+            final text = fillDua(d, widget.name, widget.male);
+            final quran = section.contains('القرآن');
+            return Padding(
+              padding: const EdgeInsets.all(S.xl),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text('${toAr(k + 1)} من ${toAr(n)} · $section', style: const TextStyle(color: C.gold, fontWeight: FontWeight.w700)),
+                const SizedBox(height: S.xs),
+                Text(d['title'], textAlign: TextAlign.center, style: const TextStyle(color: C.onPrimaryMuted, fontSize: 15)),
+                const SizedBox(height: S.lg),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Text(quran ? '﴿$text﴾' : text,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontFamily: quran ? F.quran : F.serif, color: Colors.white, fontSize: 25, height: 2.1)),
+                  ),
+                ),
+                if (d['source'] != null) Padding(padding: const EdgeInsets.only(top: S.md), child: Text(d['source'], textAlign: TextAlign.center, style: const TextStyle(color: Colors.white54, fontSize: 12.5))),
+              ]),
+            );
+          },
+        ),
+      ]),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(S.lg),
+          child: SizedBox(
+            height: 56,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: C.gold, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md))),
+              onPressed: _next,
+              icon: const Icon(Icons.front_hand_rounded),
+              label: Text(i + 1 >= n ? 'آمين — انتهيت' : 'آمين — التالي', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -28,6 +28,7 @@ class G {
   static const night = [Color(0xFF24486B), Color(0xFF12273D)];
   static const rose = [Color(0xFFC4685E), Color(0xFF8C3B33)];
   static const sky = [Color(0xFF3A86A8), Color(0xFF1F4F68)];
+  static const dusk = [Color(0xFF1B5E55), Color(0xFF123E39)];
 }
 
 class F {

@@ -80,7 +80,7 @@ class _IntroOverlayState extends State<IntroOverlay> with TickerProviderStateMix
                               scale: 0.6 + 0.4 * enter,
                               child: Opacity(
                                 opacity: enter.clamp(0, 1),
-                                child: ClipOval(child: Image.asset('assets/images/icon.png', width: 104, height: 104, fit: BoxFit.cover)),
+                                child: ClipRRect(borderRadius: BorderRadius.circular(26), child: Image.asset('assets/images/logo.png', width: 104, height: 104, fit: BoxFit.cover)),
                               ),
                             ),
                           ]),

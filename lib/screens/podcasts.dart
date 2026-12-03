@@ -28,6 +28,78 @@ String formatDuration(num? sec) {
   return h > 0 ? '${toAr(h)} س ${toAr(m)} د' : '${toAr(m)} د';
 }
 
+/// Look of each podcast section (same sections as the server): icon and gradient, in display order.
+const podcastSections = <String, (IconData, List<Color>)>{
+  'دروس ومواعظ': (Icons.mic_rounded, G.primary),
+  'القرآن والتجويد': (Icons.menu_book_rounded, G.dusk),
+  'التفسير والخواطر': (Icons.chrome_reader_mode_rounded, G.sky),
+  'السيرة وقصص الأنبياء': (Icons.nightlight_round, G.night),
+  'العقيدة والأذكار': (Icons.auto_awesome_rounded, G.gold),
+  'الحديث والفقه': (Icons.local_library_rounded, G.sky),
+  'رمضان والحج': (Icons.star_rounded, G.gold),
+  'بودكاست عربي مميز': (Icons.coffee_rounded, G.rose),
+  'للأطفال والأسرة': (Icons.child_care_rounded, G.rose),
+  'بالإنجليزية': (Icons.language_rounded, G.night),
+};
+(IconData, List<Color>) sectionLook(String name) => podcastSections[name] ?? (Icons.podcasts_rounded, G.dusk);
+
+/// Podcasts grouped by section, sections in the order above (unknown ones last).
+List<(String, List)> groupPodcasts(List ps) {
+  final m = <String, List>{};
+  for (final p in ps) {
+    m.putIfAbsent(p['category'] as String, () => []).add(p);
+  }
+  final order = podcastSections.keys.toList();
+  int rank(String c) => order.contains(c) ? order.indexOf(c) : order.length;
+  final keys = m.keys.toList()..sort((a, b) => rank(a).compareTo(rank(b)));
+  return [for (final k in keys) (k, m[k]!)];
+}
+
+/// Square cover with a soft placeholder and a «فيديو» badge for YouTube channels.
+class PodcastCover extends StatelessWidget {
+  final Map p;
+  final double size;
+  final bool followed;
+  const PodcastCover(this.p, {super.key, this.size = 120, this.followed = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final look = sectionLook(p['category'] ?? '');
+    final ph = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(gradient: LinearGradient(colors: look.$2, begin: Alignment.topRight, end: Alignment.bottomLeft)),
+      child: Icon(look.$1, color: Colors.white.withValues(alpha: 0.7), size: size * 0.4),
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: Stack(children: [
+        p['image'] != null ? Image.network(p['image'], width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, _, _) => ph) : ph,
+        if (p['video'] == 1 || p['video'] == true)
+          PositionedDirectional(
+            top: 6,
+            start: 6,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+              decoration: BoxDecoration(color: C.rose, borderRadius: BorderRadius.circular(8)),
+              child: const Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.smart_display_rounded, color: Colors.white, size: 12), SizedBox(width: 3), Text('فيديو', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700))]),
+            ),
+          ),
+        if (followed)
+          PositionedDirectional(
+            top: 6,
+            end: 6,
+            child: Container(
+              padding: const EdgeInsets.all(3),
+              decoration: const BoxDecoration(color: C.gold, shape: BoxShape.circle),
+              child: const Icon(Icons.notifications_active_rounded, color: Colors.white, size: 12),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
 Future<List<int>> getFollows() async => [for (final x in await Store.get<List>('podcastFollows', [])) (x as num).toInt()];
 
 void playEpisode(BuildContext context, Map e) {
@@ -94,26 +166,105 @@ class EpisodeRow extends StatelessWidget {
   Widget _ph() => Container(width: 64, height: 64, color: C.primarySoft, child: const Icon(Icons.podcasts_rounded, color: C.primary));
 }
 
-/// Podcasts & YouTube channels from the server: latest episodes, all sources by category, following.
+/// All podcasts of one section: sortable grid of covers.
+class PodcastCategoryScreen extends StatefulWidget {
+  final String category;
+  final List podcasts;
+  const PodcastCategoryScreen({super.key, required this.category, required this.podcasts});
+  @override
+  State<PodcastCategoryScreen> createState() => _PodcastCategoryScreenState();
+}
+
+class _PodcastCategoryScreenState extends State<PodcastCategoryScreen> {
+  String sort = 'latest';
+  String kind = 'all';
+  List<int> follows = [];
+
+  @override
+  void initState() {
+    super.initState();
+    getFollows().then((f) => mounted ? setState(() => follows = f) : null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final look = sectionLook(widget.category);
+    final hasVideo = widget.podcasts.any((p) => p['video'] == 1 || p['video'] == true);
+    final list = widget.podcasts.where((p) {
+      final v = p['video'] == 1 || p['video'] == true;
+      return kind == 'all' || (kind == 'video') == v;
+    }).toList()
+      ..sort((a, b) => switch (sort) {
+            'episodes' => ((b['episodeCount'] ?? 0) as num).compareTo((a['episodeCount'] ?? 0) as num),
+            'name' => ((a['title'] ?? '') as String).compareTo((b['title'] ?? '') as String),
+            _ => ((b['latestAt'] ?? '') as String).compareTo((a['latestAt'] ?? '') as String),
+          });
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.category)),
+      body: ListView(padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 100), children: [
+        HeroBanner(
+          kicker: 'قسم من البودكاست',
+          title: widget.category,
+          icon: look.$1,
+          colors: look.$2,
+          stats: [(widget.podcasts.length, 'بودكاست وقناة')],
+        ),
+        const SizedBox(height: S.md),
+        ChipBar<String>(items: const [('latest', 'الأحدث نشاطًا'), ('episodes', 'الأكثر حلقات'), ('name', 'أبجديًا')], value: sort, onChanged: (v) => setState(() => sort = v)),
+        if (hasVideo) ...[
+          const SizedBox(height: S.sm),
+          ChipBar<String>(items: const [('all', 'الكل'), ('audio', 'صوتي'), ('video', 'فيديو')], value: kind, onChanged: (v) => setState(() => kind = v)),
+        ],
+        const SizedBox(height: S.md),
+        LayoutBuilder(builder: (_, cs) {
+          final cols = cs.maxWidth > 600 ? 4 : 2;
+          final w = (cs.maxWidth - S.md * (cols - 1)) / cols;
+          return Wrap(spacing: S.md, runSpacing: S.md, children: [
+            for (final p in list)
+              SizedBox(
+                width: w,
+                child: GestureDetector(
+                  onTap: () async {
+                    await go(context, PodcastScreen(id: p['id']));
+                    final f = await getFollows();
+                    if (mounted) setState(() => follows = f);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(S.sm),
+                    decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(R.md), boxShadow: cardShadow),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      PodcastCover(p, size: w - S.sm * 2, followed: follows.contains(p['id'])),
+                      const SizedBox(height: 6),
+                      Text(p['title'] ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.5)),
+                      Text(arCount(((p['episodeCount'] ?? 0) as num).toInt(), _episodesN), style: mutedStyle.copyWith(fontSize: 11.5)),
+                    ]),
+                  ),
+                ),
+              ),
+          ]);
+        }),
+      ]),
+    );
+  }
+}
+
+/// Podcasts & YouTube channels from the server: sections, latest episodes, following.
 class PodcastsScreen extends StatefulWidget {
-  final String? category;
-  const PodcastsScreen({super.key, this.category});
+  const PodcastsScreen({super.key});
   @override
   State<PodcastsScreen> createState() => _PodcastsScreenState();
 }
 
 class _PodcastsScreenState extends State<PodcastsScreen> {
-  late String tab = widget.category != null ? 'all' : 'latest';
+  String tab = 'all';
   List? podcasts, latest;
   List<int> follows = [];
   String? lastSeen;
   Object? error;
-  String? category;
 
   @override
   void initState() {
     super.initState();
-    category = widget.category;
     _load();
   }
 
@@ -137,8 +288,7 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
     }
     final ps = podcasts;
     if (ps == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    final cats = <String>{for (final p in ps) p['category'] as String}.toList();
-    final shownPodcasts = category == null ? ps : ps.where((p) => p['category'] == category).toList();
+    final groups = groupPodcasts(ps);
     final followed = ps.where((p) => follows.contains(p['id'])).toList();
     return Scaffold(
       appBar: AppBar(title: const Text('البودكاست'), actions: [IconButton(onPressed: () => go(context, const PodcastSearchScreen()), icon: const Icon(Icons.search_rounded))]),
@@ -161,7 +311,7 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
             ),
           ),
           const SizedBox(height: S.md),
-          ChipBar<String>(items: const [('latest', 'أحدث الحلقات'), ('all', 'كل البودكاست'), ('following', 'متابعاتي')], value: tab, onChanged: (v) => setState(() => tab = v)),
+          ChipBar<String>(items: const [('all', 'الأقسام'), ('latest', 'أحدث الحلقات'), ('following', 'متابعاتي')], value: tab, onChanged: (v) => setState(() => tab = v)),
           const SizedBox(height: S.md),
           if (tab == 'latest')
             for (final e in latest ?? []) ...[
@@ -173,9 +323,17 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
               const SizedBox(height: S.sm),
             ],
           if (tab == 'all') ...[
-            ChipBar<String?>(items: [(null, 'كل الأقسام'), for (final c in cats) (c, c)], value: category, onChanged: (v) => setState(() => category = v)),
-            const SizedBox(height: S.md),
-            for (final p in shownPodcasts) ...[_podcastCard(p), const SizedBox(height: S.sm)],
+            // Quick jump: one gradient tile per section.
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: S.sm,
+              crossAxisSpacing: S.sm,
+              childAspectRatio: 2.6,
+              children: [for (final (c, items) in groups) _sectionTile(c, items.length)],
+            ),
+            for (final (c, items) in groups) _shelf(c, items),
           ],
           if (tab == 'following') ...[
             if (followed.isEmpty) ...[
@@ -187,6 +345,91 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
           ],
         ]),
       ),
+    );
+  }
+
+  Future<void> _openSection(String c) async {
+    await go(context, PodcastCategoryScreen(category: c, podcasts: podcasts!.where((p) => p['category'] == c).toList()));
+    final f = await getFollows();
+    if (mounted) setState(() => follows = f);
+  }
+
+  Widget _sectionTile(String c, int count) {
+    final look = sectionLook(c);
+    return Material(
+      borderRadius: BorderRadius.circular(R.md),
+      clipBehavior: Clip.antiAlias,
+      child: Ink(
+        decoration: BoxDecoration(gradient: LinearGradient(colors: look.$2, begin: Alignment.topRight, end: Alignment.bottomLeft)),
+        child: InkWell(
+          onTap: () => _openSection(c),
+          child: Stack(children: [
+            PositionedDirectional(end: -8, bottom: -10, child: Icon(look.$1, size: 54, color: Colors.white.withValues(alpha: 0.14))),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: 6),
+              child: Row(children: [
+                Icon(look.$1, color: Colors.white, size: 20),
+                const SizedBox(width: S.sm),
+                Expanded(
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(c, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5)),
+                    Text('${toAr(count)} بودكاست', style: const TextStyle(color: C.onPrimaryMuted, fontSize: 11.5)),
+                  ]),
+                ),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  /// One section: heading with «عرض الكل» and a horizontal row of covers.
+  Widget _shelf(String c, List items) {
+    final look = sectionLook(c);
+    final sorted = [...items]..sort((a, b) => ((b['latestAt'] ?? '') as String).compareTo((a['latestAt'] ?? '') as String));
+    return Padding(
+      padding: const EdgeInsets.only(top: S.lg),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(gradient: LinearGradient(colors: look.$2), borderRadius: BorderRadius.circular(9)),
+            child: Icon(look.$1, color: Colors.white, size: 17),
+          ),
+          const SizedBox(width: S.sm),
+          Expanded(child: Text(c, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17))),
+          TextButton(onPressed: () => _openSection(c), child: Text('عرض الكل (${toAr(items.length)})', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
+        ]),
+        const SizedBox(height: S.xs),
+        SizedBox(
+          height: 186,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: sorted.length.clamp(0, 12),
+            separatorBuilder: (_, _) => const SizedBox(width: S.sm),
+            itemBuilder: (_, i) {
+              final p = sorted[i];
+              return SizedBox(
+                width: 124,
+                child: GestureDetector(
+                  onTap: () async {
+                    await go(context, PodcastScreen(id: p['id']));
+                    final f = await getFollows();
+                    if (mounted) setState(() => follows = f);
+                  },
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    PodcastCover(p, size: 124, followed: follows.contains(p['id'])),
+                    const SizedBox(height: 4),
+                    Text(p['title'] ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, height: 1.45)),
+                  ]),
+                ),
+              );
+            },
+          ),
+        ),
+      ]),
     );
   }
 

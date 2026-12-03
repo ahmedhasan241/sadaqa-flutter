@@ -1,8 +1,7 @@
-import 'package:flutter_compass/flutter_compass.dart';
+export 'qibla.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/repo.dart';
 import '../routes.dart';
-import '../services/prayer.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
@@ -153,80 +152,6 @@ class _NamesScreenState extends State<NamesScreen> {
       ]);
 }
 
-// ---------------- Qibla ----------------
-
-/// Live qibla compass: the dial turns with the phone, the mosque points to the Kaaba.
-class QiblaScreen extends StatefulWidget {
-  const QiblaScreen({super.key});
-  @override
-  State<QiblaScreen> createState() => _QiblaScreenState();
-}
-
-class _QiblaScreenState extends State<QiblaScreen> {
-  City? city;
-  @override
-  void initState() {
-    super.initState();
-    Prayer.city().then((c) => mounted ? setState(() => city = c) : null);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = city;
-    if (c == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    final qibla = Prayer.qibla(c);
-    return StreamBuilder<CompassEvent>(
-      stream: FlutterCompass.events,
-      builder: (_, snap) {
-        final heading = snap.data?.heading;
-        final live = heading != null;
-        final turn = live ? (qibla - heading) : qibla; // angle of the Kaaba relative to the top of the phone
-        final facing = live && ((turn % 360 + 360) % 360 < 5 || (turn % 360 + 360) % 360 > 355);
-        return AppPage(title: 'اتجاه القبلة', children: [
-          HeroBanner(
-            kicker: c.name,
-            title: '${toAr(qibla.round())}° من الشمال',
-            subtitle: live ? (facing ? '✓ أنت متجه إلى القبلة' : 'أدر الهاتف حتى يصل المسجد إلى الأعلى') : 'البوصلة غير متاحة في هذا الهاتف — استخدم الزاوية من الشمال',
-            icon: Icons.explore_rounded,
-            colors: facing ? G.gold : G.primary,
-          ),
-          Center(
-            child: SizedBox(
-              width: 280,
-              height: 280,
-              child: Stack(alignment: Alignment.center, children: [
-                AnimatedRotation(
-                  turns: live ? -heading / 360 : 0,
-                  duration: const Duration(milliseconds: 250),
-                  child: Container(
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: C.card, boxShadow: cardShadow, border: Border.all(color: facing ? C.gold : C.border, width: 3)),
-                    child: const Stack(children: [
-                      Align(alignment: Alignment.topCenter, child: Padding(padding: EdgeInsets.only(top: 8), child: Text('ش', style: TextStyle(fontWeight: FontWeight.w700, color: C.rose, fontSize: 18)))),
-                      Align(alignment: Alignment.bottomCenter, child: Padding(padding: EdgeInsets.only(bottom: 8), child: Text('ج', style: mutedStyle))),
-                      Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(left: 10), child: Text('غ', style: mutedStyle))),
-                      Align(alignment: Alignment.centerRight, child: Padding(padding: EdgeInsets.only(right: 10), child: Text('ق', style: mutedStyle))),
-                    ]),
-                  ),
-                ),
-                AnimatedRotation(
-                  turns: turn / 360,
-                  duration: const Duration(milliseconds: 250),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.mosque_rounded, color: facing ? C.gold : C.primary, size: 38),
-                    Container(width: 4, height: 90, color: C.gold),
-                    const SizedBox(height: 100),
-                  ]),
-                ),
-                Container(width: 14, height: 14, decoration: const BoxDecoration(color: C.primary, shape: BoxShape.circle)),
-              ]),
-            ),
-          ),
-          const Text('ضع الهاتف مستويًا بعيدًا عن المعادن والمغناطيس، وحرّك الهاتف على شكل ٨ إن بدت البوصلة غير دقيقة.', textAlign: TextAlign.center, style: mutedStyle),
-        ]);
-      },
-    );
-  }
-}
 
 /// Star to keep a nasiha in «المحفوظة» (also counts toward the «جامع الحكمة» badge).
 class _SaveNasiha extends StatefulWidget {
