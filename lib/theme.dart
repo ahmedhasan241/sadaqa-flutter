@@ -59,6 +59,10 @@ ThemeData buildTheme() {
     scaffoldBackgroundColor: C.bg,
   );
   return base.copyWith(
+    // Pages slide and fade forward smoothly (Android 15 style), instead of the default zoom.
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.android: FadeForwardsPageTransitionsBuilder(backgroundColor: C.bg),
+    }),
     appBarTheme: const AppBarTheme(
       backgroundColor: C.bg,
       foregroundColor: C.text,

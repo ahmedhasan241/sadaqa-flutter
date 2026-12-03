@@ -65,7 +65,15 @@ class _TasbihScreenState extends State<TasbihScreen> {
                 decoration: const BoxDecoration(gradient: LinearGradient(colors: G.primary), shape: BoxShape.circle, boxShadow: raisedShadow),
                 alignment: Alignment.center,
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(toAr(count), style: const TextStyle(color: Colors.white, fontSize: 56, fontWeight: FontWeight.w700)),
+                  // Each tap bumps the number (and a full round pops bigger).
+                  TweenAnimationBuilder<double>(
+                    key: ValueKey(count),
+                    tween: Tween(begin: count > 0 && count % target == 0 ? 1.35 : 1.15, end: 1),
+                    duration: const Duration(milliseconds: 260),
+                    curve: Curves.easeOutBack,
+                    builder: (_, s, child) => Transform.scale(scale: s, child: child),
+                    child: Text(toAr(count), style: const TextStyle(color: Colors.white, fontSize: 56, fontWeight: FontWeight.w700)),
+                  ),
                   Text('اضغط للتسبيح', style: const TextStyle(color: C.onPrimaryMuted, fontSize: 13)),
                 ]),
               ),

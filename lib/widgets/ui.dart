@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import 'motion.dart';
 
 /// Scrolling page with the standard padding and spacing between children (same as RN `Screen`).
 class AppPage extends StatelessWidget {
@@ -20,7 +21,8 @@ class AppPage extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 48),
             itemCount: children.length,
             separatorBuilder: (_, _) => const SizedBox(height: S.md),
-            itemBuilder: (_, i) => children[i],
+            // Every screen opens with the same gentle, staggered entrance as the RN app.
+            itemBuilder: (_, i) => FadeIn(index: i, child: children[i]),
           ),
     );
   }
@@ -36,7 +38,8 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final box = AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
       decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(R.lg), boxShadow: cardShadow),
       child: Material(
         color: Colors.transparent,
@@ -44,10 +47,14 @@ class AppCard extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(R.lg),
           onTap: onTap,
+          splashColor: C.primary.withValues(alpha: 0.06),
+          highlightColor: C.primary.withValues(alpha: 0.03),
           child: Padding(padding: padding, child: child),
         ),
       ),
     );
+    // Pressable cards shrink a touch under the finger, like PressableScale in the RN app.
+    return onTap == null ? box : PressScale(scale: 0.985, child: box);
   }
 }
 
@@ -92,7 +99,21 @@ class HeroBanner extends StatelessWidget {
         boxShadow: raisedShadow,
       ),
       child: Stack(children: [
-        if (icon != null) PositionedDirectional(end: 12, top: 12, child: Icon(icon, size: 64, color: Colors.white.withValues(alpha: 0.22))),
+        Positioned.fill(child: CustomPaint(painter: StarPattern(Colors.white.withValues(alpha: 0.07)))),
+        // A soft light blob, like the RN banners' Blobs.
+        PositionedDirectional(start: -40, bottom: -50, child: Container(width: 160, height: 160, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.06)))),
+        if (icon != null)
+          PositionedDirectional(
+            end: 12,
+            top: 12,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0.7, end: 1),
+              duration: const Duration(milliseconds: 600),
+              curve: Curves.elasticOut,
+              builder: (_, s, child) => Transform.scale(scale: s, child: child),
+              child: Icon(icon, size: 64, color: Colors.white.withValues(alpha: 0.22)),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(S.xl, S.lg + 2, S.xl, S.lg + 2),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
