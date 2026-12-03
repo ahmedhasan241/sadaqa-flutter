@@ -1,0 +1,100 @@
+import 'package:material_ui/material_ui.dart';
+import '../routes.dart';
+import '../services/tracker.dart';
+import '../theme.dart';
+import '../util/ar.dart';
+import '../widgets/ui.dart';
+import 'azkar.dart';
+import 'hisn.dart';
+import 'learn.dart';
+import 'listen.dart';
+import 'misc.dart';
+import 'prayer_guide.dart';
+import 'mushaf.dart';
+import 'quran.dart';
+import 'quran_extra.dart';
+import 'settings.dart';
+import 'tasbih.dart';
+import 'tracker.dart';
+
+/// «المزيد»: every section of the app, grouped.
+class MoreScreen extends StatefulWidget {
+  const MoreScreen({super.key});
+  @override
+  State<MoreScreen> createState() => _MoreScreenState();
+}
+
+class _MoreScreenState extends State<MoreScreen> {
+  int streak = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    Tracker.activity().then((a) => mounted ? setState(() => streak = a.$1) : null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('المزيد')),
+      body: ListView(padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 40), children: [
+        HeroBanner(
+          title: 'رحلتك مع صدقة جارية',
+          subtitle: 'اضغط لترى صلواتك وأعمالك اليوم',
+          icon: Icons.local_fire_department_rounded,
+          stats: [(streak, 'أيام متتالية')],
+          child: AppButton('متابعة العبادات', color: C.gold, onPressed: () => go(context, const TrackerScreen())),
+        ),
+        const SectionTitle('القرآن الكريم'),
+        const SizedBox(height: S.sm),
+        TileGrid([
+          Tile(icon: Icons.menu_book_rounded, label: 'المصحف', onTap: () => go(context, const MushafScreen())),
+          Tile(icon: Icons.format_list_numbered_rounded, label: 'السور والأجزاء', onTap: () => go(context, const QuranScreen())),
+          Tile(icon: Icons.chrome_reader_mode_rounded, label: 'التفسير', onTap: () => go(context, const TafsirIndexScreen())),
+          Tile(icon: Icons.search_rounded, label: 'البحث في القرآن', onTap: () => go(context, const QuranSearchScreen())),
+          Tile(icon: Icons.task_alt_rounded, label: 'ختمة القرآن', onTap: () => go(context, const KhatmaScreen())),
+          Tile(icon: Icons.headphones_rounded, label: 'الاستماع', onTap: () => go(context, const ListenScreen())),
+          Tile(icon: Icons.radio_rounded, label: 'الإذاعات', onTap: () => go(context, const RadioScreen())),
+        ]),
+        const SectionTitle('العبادات والأذكار'),
+        const SizedBox(height: S.sm),
+        TileGrid([
+          Tile(icon: Icons.accessibility_new_rounded, label: 'دليل الصلاة', onTap: () => go(context, const PrayerGuideScreen())),
+          Tile(icon: Icons.checklist_rounded, label: 'متابعة العبادات', onTap: () => go(context, const TrackerScreen())),
+          Tile(icon: Icons.fingerprint_rounded, label: 'المسبحة', onTap: () => go(context, const TasbihScreen())),
+          Tile(icon: Icons.shield_rounded, label: 'حصن المسلم', onTap: () => go(context, const HisnScreen())),
+          Tile(icon: Icons.wb_sunny_rounded, label: 'أذكار الصباح', onTap: () => go(context, const AzkarReader(id: 'morning'))),
+          Tile(icon: Icons.explore_rounded, label: 'القبلة', onTap: () => go(context, const QiblaScreen())),
+          Tile(icon: Icons.calculate_rounded, label: 'حاسبة الزكاة', onTap: () => go(context, const ZakatScreen())),
+        ]),
+        const SectionTitle('العلم والمعرفة'),
+        const SizedBox(height: S.sm),
+        TileGrid([
+          Tile(icon: Icons.local_library_rounded, label: 'المرجع الديني', onTap: () => go(context, const LearnScreen())),
+          Tile(icon: Icons.lightbulb_rounded, label: 'مواعظ ونصائح', onTap: () => go(context, const NasihaScreen())),
+          Tile(icon: Icons.auto_awesome_rounded, label: 'أسماء الله الحسنى', onTap: () => go(context, const NamesScreen())),
+          Tile(icon: Icons.quiz_rounded, label: 'اختبر نفسك', onTap: () => go(context, const QuizScreen())),
+        ]),
+        const SectionTitle('الإعدادات'),
+        const SizedBox(height: S.sm),
+        AppCard(
+          onTap: () => go(context, const SettingsScreen()),
+          child: Row(children: [
+            const IconCircle(Icons.notifications_active_rounded),
+            const SizedBox(width: S.md),
+            const Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('الإعدادات والتنبيهات', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                Text('الأذان، الأذكار بالصوت، المدينة، التذكيرات', style: mutedStyle),
+              ]),
+            ),
+            Text(toAr(''), style: mutedStyle),
+            const Icon(Icons.chevron_left_rounded, color: C.muted),
+          ]),
+        ),
+        const SizedBox(height: S.lg),
+        const Text('صدقة جارية · نسخة Flutter ١.٠', textAlign: TextAlign.center, style: mutedStyle),
+      ]),
+    );
+  }
+}

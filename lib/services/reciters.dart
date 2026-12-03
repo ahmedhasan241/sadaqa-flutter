@@ -1,0 +1,148 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'store.dart';
+
+class Moshaf {
+  final int id;
+  final String name, server, surahList;
+  final int? qa; // QuranicAudio qari id
+  Moshaf(this.id, this.name, this.server, this.surahList, {this.qa});
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'server': server, 'surah_list': surahList, if (qa != null) 'qa': qa};
+  static Moshaf fromJson(Map j) => Moshaf(j['id'], j['name'], j['server'], j['surah_list'] ?? '', qa: j['qa']);
+  List<int> get surahs => surahList.split(',').map((x) => int.tryParse(x) ?? 0).where((x) => x > 0).toList();
+}
+
+class Reciter {
+  final String id, name, source;
+  final List<Moshaf> moshaf;
+  Reciter(this.id, this.name, this.source, this.moshaf);
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'source': source, 'moshaf': [for (final m in moshaf) m.toJson()]};
+  static Reciter fromJson(Map j) => Reciter(j['id'], j['name'], j['source'], [for (final m in j['moshaf']) Moshaf.fromJson(m)]);
+}
+
+const styles = [
+  ('all', 'الكل'),
+  ('fav', 'المفضّلون'),
+  ('murattal', 'مرتّل'),
+  ('mujawwad', 'مجوّد'),
+  ('muallim', 'معلّم للأطفال'),
+  ('other', 'روايات أخرى'),
+  ('taraweeh', 'تراويح الحرمين'),
+  ('translation', 'مع ترجمة'),
+];
+
+String styleOf(Moshaf m) {
+  final n = m.name;
+  if (n.contains('تراويح')) return 'taraweeh';
+  if (n.contains('ترجمة')) return 'translation';
+  if (n.contains('المعلم')) return 'muallim';
+  if (n.contains('المجود') || n.contains('مجود')) return 'mujawwad';
+  return 'murattal';
+}
+
+String riwayaOf(Moshaf m) {
+  final head = m.name.split(' - ').first.replaceAll(RegExp(r'\s+'), ' ').replaceFirst(RegExp(r'^برواية '), '').trim();
+  return RegExp('عن|رواية|قراءة').hasMatch(head) ? head : 'حفص عن عاصم';
+}
+
+bool isHafs(Moshaf m) => riwayaOf(m).startsWith('حفص');
+
+String surahUrl(String server, int n) => '${server.endsWith('/') ? server : '$server/'}${n.toString().padLeft(3, '0')}.mp3';
+
+const _api = 'https://www.mp3quran.net/api/v3';
+const _qa = 'https://quranicaudio.com/api';
+const _qaFiles = 'https://download.quranicaudio.com/quran/';
+const _week = Duration(days: 7);
+
+String _plainName(String s) => s
+    .replaceAll(RegExp(r'[ً-ْٰـ]'), '')
+    .replaceAll(RegExp('[أإآ]'), 'ا')
+    .replaceAll('ة', 'ه')
+    .replaceAll('ى', 'ي')
+    .replaceAll(RegExp(r'\s+'), '')
+    .replaceFirst(RegExp('^ال'), '');
+
+/// Fetches JSON, keeps it a week, and falls back to the saved copy when offline.
+Future<dynamic> _cached(String key, String url) async {
+  final c = await Store.get<Map?>(key, null);
+  if (c != null && DateTime.now().millisecondsSinceEpoch - (c['at'] as num) < _week.inMilliseconds) return c['data'];
+  try {
+    final r = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 25));
+    final data = jsonDecode(utf8.decode(r.bodyBytes));
+    await Store.set(key, {'at': DateTime.now().millisecondsSinceEpoch, 'data': data});
+    return data;
+  } catch (e) {
+    if (c != null) return c['data'];
+    rethrow;
+  }
+}
+
+class Reciters {
+  static List<Reciter>? _all;
+
+  /// Every reciter from mp3quran and QuranicAudio (Haramain taraweeh, other riwayat, translations).
+  static Future<List<Reciter>> all() async {
+    if (_all != null) return _all!;
+    final mp3j = await _cached('reciters-mp3', '$_api/reciters?language=ar');
+    final mp3 = [
+      for (final r in mp3j['reciters'])
+        Reciter('${r['id']}', (r['name'] as String).trim(), 'mp3quran', [for (final m in r['moshaf']) Moshaf(m['id'], m['name'], m['server'], m['surah_list'] ?? '')]),
+    ];
+    List qa = [];
+    try {
+      qa = await _cached('reciters-qa', '$_qa/qaris') as List;
+    } catch (_) {}
+    final known = {for (final r in mp3) _plainName(r.name)};
+    final all114 = List.generate(114, (i) => i + 1).join(',');
+    final extra = <Reciter>[];
+    for (final q in qa) {
+      final arabic = ((q['arabic_name'] as String?)?.isNotEmpty == true ? q['arabic_name'] : q['name']) as String;
+      final parts = arabic.split(' - ').map((x) => x.trim()).toList();
+      final base = parts.first, variant = parts.length > 1 ? parts[1] : null;
+      final section = q['section_id'];
+      if (section == 1 && known.contains(_plainName(base))) continue;
+      final label = switch (section) {
+        2 => 'تراويح الحرمين - مرتل',
+        3 => '${variant != null ? 'رواية $variant' : 'رواية أخرى'} - مرتل',
+        4 => 'مع ترجمة معاني القرآن - مرتل',
+        _ => 'حفص عن عاصم - مرتل',
+      };
+      extra.add(Reciter(
+        'qa${q['id']}',
+        section == 3 && variant != null ? '$base ($variant)' : (section == 4 ? base.replaceAll(RegExp(r' - .*'), '') : arabic),
+        'quranicaudio',
+        [Moshaf(900000 + (q['id'] as int), label, _qaFiles + q['relative_path'], all114, qa: q['id'])],
+      ));
+    }
+    return _all = [...mp3, ...extra]..sort((a, b) => a.name.compareTo(b.name));
+  }
+
+  /// Surahs actually available for a QuranicAudio qari.
+  static Future<List<int>> qaSurahs(int qari) async {
+    final j = await _cached('qa-files-$qari', '$_qa/qaris/$qari/audio_files/mp3') as List;
+    final s = {for (final f in j) int.tryParse('${f['surah_id']}') ?? 0}..removeWhere((n) => n < 1 || n > 114);
+    return s.toList()..sort();
+  }
+
+  static Future<List<String>> favs() async => List<String>.from(await Store.get<List>('favReciters', []));
+  static Future<List<String>> toggleFav(String id) async {
+    final f = await favs();
+    f.contains(id) ? f.remove(id) : f.insert(0, id);
+    await Store.set('favReciters', f);
+    return f;
+  }
+
+  static Future<List<Map<String, dynamic>>> radios() async {
+    final j = await _cached('radios', '$_api/radios?language=ar');
+    return [for (final r in j['radios']) {'id': r['id'], 'name': (r['name'] as String).trim(), 'url': r['url']}];
+  }
+
+  /// Default reciter for the mushaf player.
+  static Future<Map<String, dynamic>> choice() async => Map<String, dynamic>.from(await Store.get<Map>('reciterChoice', {
+        'reciterId': '123',
+        'moshafId': 123,
+        'name': 'مشاري العفاسي',
+        'server': 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/',
+      }));
+  static Future<void> setChoice(Reciter r, Moshaf m) => Store.set('reciterChoice', {'reciterId': r.id, 'moshafId': m.id, 'name': r.name, 'server': m.server});
+}

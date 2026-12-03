@@ -1,0 +1,319 @@
+import 'package:material_ui/material_ui.dart';
+import '../theme.dart';
+import '../util/ar.dart';
+
+/// Scrolling page with the standard padding and spacing between children (same as RN `Screen`).
+class AppPage extends StatelessWidget {
+  final String title;
+  final List<Widget> children;
+  final List<Widget>? actions;
+  final bool scroll;
+  final Widget? body;
+  const AppPage({super.key, required this.title, this.children = const [], this.actions, this.scroll = true, this.body});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title), actions: actions),
+      body: body ??
+          ListView.separated(
+            padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 48),
+            itemCount: children.length,
+            separatorBuilder: (_, _) => const SizedBox(height: S.md),
+            itemBuilder: (_, i) => children[i],
+          ),
+    );
+  }
+}
+
+/// White surface with a soft shadow; pressable when [onTap] is set.
+class AppCard extends StatelessWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
+  final Color color;
+  const AppCard({super.key, required this.child, this.onTap, this.padding = const EdgeInsets.all(S.lg), this.color = C.card});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(R.lg), boxShadow: cardShadow),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(R.lg),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(R.lg),
+          onTap: onTap,
+          child: Padding(padding: padding, child: child),
+        ),
+      ),
+    );
+  }
+}
+
+/// Section heading with a small brass star; optional action on the other side.
+class SectionTitle extends StatelessWidget {
+  final String text;
+  final String? action;
+  final VoidCallback? onAction;
+  const SectionTitle(this.text, {super.key, this.action, this.onAction});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: S.sm),
+      child: Row(children: [
+        const Icon(Icons.star_rounded, color: C.gold, size: 20),
+        const SizedBox(width: S.sm),
+        Expanded(child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18))),
+        if (action != null) GestureDetector(onTap: onAction, child: Text(action!, style: const TextStyle(color: C.primary, fontWeight: FontWeight.w600, fontSize: 13))),
+      ]),
+    );
+  }
+}
+
+/// Gradient banner at the top of a section: kicker, title, subtitle and stat pills.
+class HeroBanner extends StatelessWidget {
+  final String title;
+  final String? kicker, subtitle;
+  final IconData? icon;
+  final List<(int, String)> stats;
+  final List<Color> colors;
+  final Widget? child;
+  const HeroBanner({super.key, required this.title, this.kicker, this.subtitle, this.icon, this.stats = const [], this.colors = G.primary, this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(colors: colors, begin: Alignment.topRight, end: Alignment.bottomLeft),
+        borderRadius: BorderRadius.circular(R.xl),
+        boxShadow: raisedShadow,
+      ),
+      child: Stack(children: [
+        if (icon != null) PositionedDirectional(end: 12, top: 12, child: Icon(icon, size: 64, color: Colors.white.withValues(alpha: 0.22))),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(S.xl, S.lg + 2, S.xl, S.lg + 2),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (kicker != null) Text(kicker!, style: const TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 12.5)),
+            Padding(
+              padding: EdgeInsetsDirectional.only(end: icon != null ? 70 : 0),
+              child: Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 22, height: 1.5)),
+            ),
+            if (subtitle != null)
+              Padding(
+                padding: EdgeInsetsDirectional.only(end: icon != null ? 70 : 0, top: 2),
+                child: Text(subtitle!, style: const TextStyle(color: C.onPrimaryMuted, fontSize: 13.5, height: 1.6)),
+              ),
+            if (stats.isNotEmpty) ...[
+              const SizedBox(height: S.sm),
+              Wrap(spacing: 5, runSpacing: 5, children: [
+                for (final s in stats)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 1),
+                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(99)),
+                    child: Text.rich(TextSpan(children: [
+                      TextSpan(text: '${toAr(s.$1)} ', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+                      TextSpan(text: s.$2, style: const TextStyle(color: C.onPrimaryMuted, fontSize: 11.5)),
+                    ])),
+                  ),
+              ]),
+            ],
+            if (child != null) ...[const SizedBox(height: S.md), child!],
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Round, softly tinted icon holder.
+class IconCircle extends StatelessWidget {
+  final IconData icon;
+  final double size;
+  final Color color, bg;
+  const IconCircle(this.icon, {super.key, this.size = 44, this.color = C.primary, this.bg = C.primarySoft});
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+        child: Icon(icon, size: size * 0.5, color: color),
+      );
+}
+
+/// Square shortcut: icon + short label (3 per row on phones).
+class Tile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color tint, bg;
+  const Tile({super.key, required this.icon, required this.label, required this.onTap, this.tint = C.primary, this.bg = C.primarySoft});
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(vertical: S.lg, horizontal: S.xs),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        IconCircle(icon, color: tint, bg: bg),
+        const SizedBox(height: S.sm),
+        Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, height: 1.5)),
+      ]),
+    );
+  }
+}
+
+/// Grid of [Tile]s, 3 per row.
+class TileGrid extends StatelessWidget {
+  final List<Widget> tiles;
+  final int columns;
+  const TileGrid(this.tiles, {super.key, this.columns = 3});
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, c) {
+      const gap = S.sm;
+      final w = (c.maxWidth - gap * (columns - 1)) / columns;
+      return Wrap(spacing: gap, runSpacing: gap, children: [for (final t in tiles) SizedBox(width: w, child: t)]);
+    });
+  }
+}
+
+/// Pills on one line that scrolls sideways (never wraps), like the RN ChipBar.
+class ChipBar<T> extends StatelessWidget {
+  final List<(T, String)> items;
+  final T? value;
+  final ValueChanged<T> onChanged;
+  final Color fill;
+  const ChipBar({super.key, required this.items, required this.value, required this.onChanged, this.fill = C.card});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 38,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 6),
+        itemBuilder: (_, i) {
+          final (v, label) = items[i];
+          final on = v == value;
+          return GestureDetector(
+            onTap: () => onChanged(v),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: on ? C.primary : fill,
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(color: on ? C.primary : C.border),
+              ),
+              child: Text(label, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: on ? Colors.white : C.text)),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// A row in a settings card: label + optional subtitle + switch.
+class SwitchRow extends StatelessWidget {
+  final String label;
+  final String? sub;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  const SwitchRow({super.key, required this.label, this.sub, required this.value, required this.onChanged});
+  @override
+  Widget build(BuildContext context) {
+    return Row(children: [
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+          if (sub != null) Text(sub!, style: const TextStyle(color: C.muted, fontSize: 12.5, height: 1.6)),
+        ]),
+      ),
+      Switch(value: value, onChanged: onChanged),
+    ]);
+  }
+}
+
+/// Primary / outline buttons.
+class AppButton extends StatelessWidget {
+  final String title;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final bool outline;
+  final Color color;
+  const AppButton(this.title, {super.key, this.onPressed, this.icon, this.outline = false, this.color = C.primary});
+  @override
+  Widget build(BuildContext context) {
+    final style = outline
+        ? OutlinedButton.styleFrom(
+            foregroundColor: color,
+            side: const BorderSide(color: C.border),
+            backgroundColor: C.card,
+            minimumSize: const Size.fromHeight(46),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
+            textStyle: const TextStyle(fontFamily: F.ui, fontWeight: FontWeight.w700, fontSize: 15),
+          )
+        : FilledButton.styleFrom(
+            backgroundColor: color,
+            minimumSize: const Size.fromHeight(46),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
+            textStyle: const TextStyle(fontFamily: F.ui, fontWeight: FontWeight.w700, fontSize: 15),
+          );
+    final child = icon == null ? Text(title) : Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 18), const SizedBox(width: 8), Text(title)]);
+    return outline ? OutlinedButton(onPressed: onPressed, style: style, child: child) : FilledButton(onPressed: onPressed, style: style, child: child);
+  }
+}
+
+const mutedStyle = TextStyle(color: C.muted, fontSize: 13, height: 1.6);
+const bodyStyle = TextStyle(fontSize: 15.5, height: 1.8);
+const serifStyle = TextStyle(fontFamily: F.serif, fontSize: 21, height: 1.9, color: C.text);
+const quranStyle = TextStyle(fontFamily: F.quran, fontSize: 23, height: 2.1, color: Color(0xFF1B1B1B));
+
+/// Ionicons names used in the data → Material icons.
+IconData iconFor(String? name) => switch (name) {
+      'sunny' || 'sunny-outline' => Icons.wb_sunny_rounded,
+      'moon' || 'moon-outline' => Icons.nightlight_round,
+      'bed' => Icons.bed_rounded,
+      'book' || 'book-outline' => Icons.menu_book_rounded,
+      'water' => Icons.water_drop_rounded,
+      'heart' => Icons.favorite_rounded,
+      'people' => Icons.people_alt_rounded,
+      'home' => Icons.home_rounded,
+      'star' => Icons.star_rounded,
+      'shield-checkmark' || 'shield' => Icons.shield_rounded,
+      'time' => Icons.schedule_rounded,
+      'restaurant' => Icons.restaurant_rounded,
+      'airplane' => Icons.flight_rounded,
+      'medkit' => Icons.medical_services_rounded,
+      'leaf' => Icons.eco_rounded,
+      'cash' || 'wallet' => Icons.payments_rounded,
+      'school' => Icons.school_rounded,
+      'library' => Icons.local_library_rounded,
+      'sparkles' => Icons.auto_awesome_rounded,
+      'hand-left' => Icons.back_hand_rounded,
+      'globe' => Icons.public_rounded,
+      'calendar' => Icons.calendar_month_rounded,
+      'paw' => Icons.pets_rounded,
+      'rainy' || 'thunderstorm' || 'cloud' => Icons.cloud_rounded,
+      'car' => Icons.directions_car_rounded,
+      'chatbubbles' => Icons.forum_rounded,
+      'person' => Icons.person_rounded,
+      'flower' => Icons.local_florist_rounded,
+      'compass' => Icons.explore_rounded,
+      'refresh' || 'repeat' => Icons.refresh_rounded,
+      'bulb' => Icons.lightbulb_rounded,
+      'ribbon' => Icons.workspace_premium_rounded,
+      'scale' => Icons.balance_rounded,
+      'key' => Icons.key_rounded,
+      'reader' => Icons.chrome_reader_mode_rounded,
+      'trophy' => Icons.emoji_events_rounded,
+      'flame' => Icons.local_fire_department_rounded,
+      'partly-sunny' => Icons.wb_twilight_rounded,
+      _ => Icons.auto_stories_rounded,
+    };

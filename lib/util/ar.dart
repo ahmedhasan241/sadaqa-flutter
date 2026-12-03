@@ -1,0 +1,52 @@
+/// Arabic digits and counted nouns with correct grammar (same rules as the RN app).
+const _digits = '٠١٢٣٤٥٦٧٨٩';
+
+String toAr(Object n) => n.toString().replaceAllMapped(RegExp(r'\d'), (m) => _digits[int.parse(m[0]!)]);
+
+class Noun {
+  final String one, two, few, many;
+  const Noun(this.one, this.two, this.few, this.many);
+}
+
+/// 0 → «٠ أيام», 1 → «يوم واحد», 2 → «يومين», 3–10 → «٥ أيام», 11+ → «١٥ يومًا».
+String arCount(int n, Noun w) {
+  if (n == 0) return '${toAr(0)} ${w.few}';
+  if (n == 1) return w.one;
+  if (n == 2) return w.two;
+  final tail = n % 100;
+  return '${toAr(n)} ${tail >= 3 && tail <= 10 ? w.few : w.many}';
+}
+
+const topicsN = Noun('موضوع واحد', 'موضوعان', 'مواضيع', 'موضوعًا');
+const dhikrsN = Noun('ذكر واحد', 'ذكران', 'أذكار', 'ذكرًا');
+const chaptersN = Noun('باب واحد', 'بابان', 'أبواب', 'بابًا');
+const ayahsN = Noun('آية واحدة', 'آيتان', 'آيات', 'آية');
+const daysN = Noun('يوم واحد', 'يومين', 'أيام', 'يومًا');
+const pagesN = Noun('صفحة واحدة', 'صفحتين', 'صفحات', 'صفحة');
+const timesN = Noun('مرة واحدة', 'مرتين', 'مرات', 'مرة');
+const pointsN = Noun('نقطة واحدة', 'نقطتان', 'نقاط', 'نقطة');
+const rakahsN = Noun('ركعة واحدة', 'ركعتان', 'ركعات', 'ركعة');
+const scheduledN = Noun('تنبيه واحد مجدول', 'تنبيهان مجدولان', 'تنبيهات مجدولة', 'تنبيهًا مجدولًا');
+const advicesN = Noun('نصيحة واحدة', 'نصيحتان', 'نصائح', 'نصيحة');
+const namesN = Noun('اسم واحد', 'اسمان', 'أسماء', 'اسمًا');
+
+String two(int n) => n.toString().padLeft(2, '0');
+
+/// "2026-12-03"
+String dateKey([DateTime? d]) {
+  final x = d ?? DateTime.now();
+  return '${x.year}-${two(x.month)}-${two(x.day)}';
+}
+
+/// 12-hour clock in Arabic digits, e.g. «٤:٥٥ ص».
+String clock(DateTime t) {
+  final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+  return '${toAr(h)}:${toAr(two(t.minute))} ${t.hour < 12 ? 'ص' : 'م'}';
+}
+
+/// Removes Arabic diacritics so searches match with or without tashkeel.
+String plain(String s) => s
+    .replaceAll(RegExp(r'[ً-ْٰـۖ-ۭ]'), '')
+    .replaceAll(RegExp('[أإآٱ]'), 'ا')
+    .replaceAll('ة', 'ه')
+    .replaceAll('ى', 'ي');

@@ -1,0 +1,211 @@
+import 'dart:async';
+import 'package:material_ui/material_ui.dart';
+import '../services/notify.dart';
+import '../services/prayer.dart';
+import '../services/settings.dart';
+import '../services/store.dart';
+import '../theme.dart';
+import '../util/ar.dart';
+import '../widgets/ui.dart';
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  NotifySettings? s;
+  City? city;
+  int? count;
+  bool exact = true;
+  int hijriOffset = 0;
+  String? msg;
+  Timer? _debounce;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final v = await NotifySettings.load();
+    final c = await Prayer.city();
+    final n = await Notify.pendingCount();
+    final e = await Notify.canExact();
+    final h = await Prayer.hijriOffset();
+    if (mounted) setState(() => (s = v, city = c, count = n, exact = e, hijriOffset = h));
+  }
+
+  void _update(void Function(NotifySettings) f) {
+    setState(() => f(s!));
+    s!.save();
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 700), () async {
+      final n = await Notify.sync();
+      if (mounted) setState(() => count = n);
+    });
+  }
+
+  Future<void> _test(String kind) async {
+    final ok = await Notify.test(kind);
+    setState(() => msg = ok ? 'سيصلك تنبيه تجريبي خلال ٥ ثوانٍ — اسمع الصوت' : 'لم يتم السماح بالتنبيهات من إعدادات الهاتف');
+  }
+
+  Widget _choice<T>(String label, T value, List<(T, String)> items, ValueChanged<T> on) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+        const SizedBox(height: 6),
+        ChipBar<T>(items: items, value: value, onChanged: on, fill: C.bg),
+      ]);
+
+  static const _sounds = [('chime', '🔔 نغمة هادئة'), ('default', '📱 صوت الهاتف'), ('silent', '🔕 صامت')];
+
+  @override
+  Widget build(BuildContext context) {
+    final v = s;
+    if (v == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    const gap = SizedBox(height: 14);
+    return AppPage(title: 'الإعدادات والتنبيهات', children: [
+      AppCard(
+        color: C.primary,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(count == null ? '…' : '${arCount(count!, scheduledN)} للأيام القادمة', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17)),
+          const Text('تُحدَّث تلقائيًا حسب مواقيت مدينتك كلما فتحت التطبيق.', style: TextStyle(color: C.goldSoft, fontSize: 13)),
+          const SizedBox(height: S.sm),
+          AppButton('إرسال تنبيه تجريبي', color: C.gold, onPressed: () => _test('reminders')),
+          if (msg != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(msg!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white))),
+        ]),
+      ),
+      if (!exact)
+        AppCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('⏰ الأذان في وقته بالضبط', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            const Text('الهاتف قد يؤخّر التنبيهات لتوفير البطارية. فعّل «المنبّهات والتذكيرات» لصدقة جارية ليصلك الأذان في موعده تمامًا.', style: mutedStyle),
+            const SizedBox(height: S.sm),
+            AppButton('تفعيل المنبّهات والتذكيرات', outline: true, icon: Icons.alarm_rounded, onPressed: () async {
+              await Notify.requestExact();
+              await Future.delayed(const Duration(seconds: 1));
+              _load();
+            }),
+          ]),
+        ),
+      const SectionTitle('المدينة ومواقيت الصلاة'),
+      AppCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('حسب موقعك الحالي: ${city?.name ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: S.sm),
+          Row(children: [
+            Expanded(
+              child: AppButton('موقعي', outline: true, icon: Icons.my_location_rounded, onPressed: () async {
+                final c = await Prayer.detect();
+                if (c == null && context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لم يتم السماح بالموقع')));
+                await Notify.sync();
+                _load();
+              }),
+            ),
+            const SizedBox(width: S.sm),
+            Expanded(
+              child: AppButton('ابحث عن مدينة', outline: true, icon: Icons.search_rounded, onPressed: () async {
+                final c = await showSearch<City?>(context: context, delegate: _CitySearch());
+                if (c != null) {
+                  await Prayer.setCity(c);
+                  await Notify.sync();
+                  _load();
+                }
+              }),
+            ),
+          ]),
+          gap,
+          _choice<int>('ضبط التاريخ الهجري', hijriOffset, const [(-1, 'يوم قبل'), (0, 'كما هو'), (1, 'يوم بعد')], (x) async {
+            await Store.set('hijriOffset', x);
+            setState(() => hijriOffset = x);
+            Notify.sync();
+          }),
+        ]),
+      ),
+      const SectionTitle('الصلاة'),
+      AppCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SwitchRow(label: 'تنبيه عند دخول وقت كل صلاة', sub: 'الفجر، الظهر (الجمعة يوم الجمعة)، العصر، المغرب، العشاء', value: v.prayers, onChanged: (x) => _update((s) => s.prayers = x)),
+          if (v.prayers) ...[
+            gap,
+            SwitchRow(
+              label: 'التنبيه يبقى حتى تصلي',
+              sub: 'لا يختفي إلا بزر «صلّيت» أو «إغلاق»، وزر «صلّيت» يسجّل الصلاة في المتابعة دون فتح التطبيق',
+              value: v.prayerSticky,
+              onChanged: (x) => _update((s) => s.prayerSticky = x),
+            ),
+            gap,
+            _choice<int>('إن لم تسجّل الصلاة ذكّرني بعد', v.prayerNag, const [(0, 'بدون'), (10, '١٠ د'), (15, '١٥ د'), (20, '٢٠ د'), (30, '٣٠ د')], (x) => _update((s) => s.prayerNag = x)),
+            if (v.prayerNag > 0) const Text('تذكيران بعد الأذان — «هل صلّيت؟» ثم «لا تؤخّر صلاتك» — ويتوقفان فور تسجيل الصلاة.', style: mutedStyle),
+            gap,
+            _choice<String>('صوت تنبيه الصلاة', v.prayerSound, [('adhan', '🕌 الأذان'), ..._sounds], (x) => _update((s) => s.prayerSound = x)),
+            gap,
+            _choice<int>('تنبيه قبل الأذان', v.preReminder, const [(0, 'بدون'), (5, '٥ د'), (10, '١٠ د'), (15, '١٥ د'), (30, '٣٠ د')], (x) => _update((s) => s.preReminder = x)),
+            gap,
+            AppButton('جرّب تنبيه الصلاة (بالأزرار)', outline: true, icon: Icons.notifications_active_rounded, onPressed: () => _test('prayer')),
+          ],
+        ]),
+      ),
+      const SectionTitle('أذكار متنوعة طوال اليوم'),
+      AppCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('تسبيح واستغفار وصلاة على النبي ﷺ وتهليل… ذكرٌ مختلف كل مرة، يُقرأ بصوت مسجَّل من حصن المسلم.', style: mutedStyle),
+          gap,
+          _choice<int>('كل', v.dhikrEvery, const [(0, 'إيقاف'), (5, '٥ دقائق'), (10, '١٠ دقائق'), (15, '١٥ دقيقة'), (30, '٣٠ دقيقة'), (60, 'ساعة')], (x) => _update((s) => s.dhikrEvery = x)),
+          if (v.dhikrEvery > 0) ...[
+            gap,
+            _choice<String>('الصوت', v.dhikrSound, const [('voice', '🗣️ الذكر بصوت'), ('chime', '🔔 نغمة'), ('silent', '🔕 صامت')], (x) => _update((s) => s.dhikrSound = x)),
+            gap,
+            SwitchRow(label: 'أثناء الليل أيضًا', sub: 'من ١١ مساءً إلى ٦ صباحًا — أوقفه لو أزعجك وقت النوم', value: v.dhikrNight, onChanged: (x) => _update((s) => s.dhikrNight = x)),
+            gap,
+            AppButton('اسمع ذكرًا الآن', outline: true, icon: Icons.volume_up_rounded, onPressed: () => _test('dhikr')),
+          ],
+        ]),
+      ),
+      const SectionTitle('الأذكار والتذكيرات'),
+      AppCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _choice<String>('صوت الأذكار والتذكيرات', v.reminderSound, _sounds, (x) => _update((s) => s.reminderSound = x)),
+          gap,
+          SwitchRow(label: 'أذكار الصباح', sub: 'بعد الفجر بعشرين دقيقة', value: v.morningAzkar, onChanged: (x) => _update((s) => s.morningAzkar = x)),
+          SwitchRow(label: 'أذكار المساء', sub: 'بعد العصر بعشرين دقيقة', value: v.eveningAzkar, onChanged: (x) => _update((s) => s.eveningAzkar = x)),
+          SwitchRow(label: 'أذكار النوم', value: v.sleepAzkar, onChanged: (x) => _update((s) => s.sleepAzkar = x)),
+          if (v.sleepAzkar) _choice<String>('موعد أذكار النوم', v.sleepTime, const [('21:30', '٩:٣٠'), ('22:00', '١٠:٠٠'), ('22:30', '١٠:٣٠'), ('23:00', '١١:٠٠'), ('23:30', '١١:٣٠')], (x) => _update((s) => s.sleepTime = x)),
+          gap,
+          _choice<int>('آية أو حديث أو ذكر خلال اليوم', v.remindersPerDay, const [(0, 'بدون'), (2, 'مرتان'), (3, '٣ مرات'), (5, '٥ مرات'), (8, '٨ مرات')], (x) => _update((s) => s.remindersPerDay = x)),
+          gap,
+          SwitchRow(label: 'الورد اليومي من القرآن', value: v.wird, onChanged: (x) => _update((s) => s.wird = x)),
+          SwitchRow(label: 'نصيحة اليوم', value: v.nasiha, onChanged: (x) => _update((s) => s.nasiha = x)),
+          SwitchRow(label: 'تذكيرات الجمعة', sub: 'ليلة الجمعة، سورة الكهف، ساعة الاستجابة', value: v.friday, onChanged: (x) => _update((s) => s.friday = x)),
+          SwitchRow(label: 'تذكير بالصيام', sub: 'الاثنين والخميس والأيام البيض وعرفة وعاشوراء، والسحور والإفطار في رمضان', value: v.fasting, onChanged: (x) => _update((s) => s.fasting = x)),
+          SwitchRow(label: 'قيام الليل', sub: 'عند بداية الثلث الأخير من الليل', value: v.qiyam, onChanged: (x) => _update((s) => s.qiyam = x)),
+          SwitchRow(label: 'الدعاء لأحبابي', sub: 'كل يوم الساعة ٩ مساءً', value: v.deceased, onChanged: (x) => _update((s) => s.deceased = x)),
+        ]),
+      ),
+    ]);
+  }
+}
+
+class _CitySearch extends SearchDelegate<City?> {
+  _CitySearch() : super(searchFieldLabel: 'اكتب اسم المدينة');
+
+  @override
+  List<Widget> buildActions(BuildContext context) => [IconButton(onPressed: () => query = '', icon: const Icon(Icons.clear))];
+  @override
+  Widget buildLeading(BuildContext context) => IconButton(onPressed: () => close(context, null), icon: const Icon(Icons.arrow_forward));
+  @override
+  Widget buildSuggestions(BuildContext context) => query.trim().length < 2 ? const SizedBox() : buildResults(context);
+  @override
+  Widget buildResults(BuildContext context) => FutureBuilder<List<City>>(
+        future: Prayer.search(query.trim()),
+        builder: (_, snap) {
+          if (snap.hasError) return const Center(child: Text('تعذّر البحث — تحقق من الاتصال'));
+          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          return ListView(children: [
+            for (final c in snap.data!) ListTile(title: Text(c.name), subtitle: Text(c.country), onTap: () => close(context, c)),
+          ]);
+        },
+      );
+}
