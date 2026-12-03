@@ -1,0 +1,434 @@
+import 'dart:async';
+import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
+import '../routes.dart';
+import '../services/api.dart';
+import '../services/store.dart';
+import '../services/tracker.dart';
+import '../theme.dart';
+import '../util/ar.dart';
+import '../widgets/share_card.dart';
+import '../widgets/ui.dart';
+
+/// «المكتبة الإسلامية»: 4,000+ classical books (OpenITI, CC BY-NC-SA 4.0) served chapter by chapter.
+const libraryCredit =
+    'النصوص من مشروع OpenITI (نصوص التراث الإسلامي المقروءة آليًا)، الإصدار 2025.1.9، برخصة المشاع الإبداعي CC BY-NC-SA 4.0 — للاستخدام غير التجاري مع نسبة المصدر.';
+const _featured = ['صحيح البخاري', 'رياض الصالحين', 'تفسير الطبري', 'الموطأ', 'إحياء علوم الدين', 'سير أعلام النبلاء', 'البداية والنهاية', 'زاد المعاد'];
+const _icons = {
+  'quran': Icons.menu_book_rounded,
+  'hadith': Icons.local_library_rounded,
+  'aqeedah': Icons.auto_awesome_rounded,
+  'fiqh': Icons.balance_rounded,
+  'seerah': Icons.people_alt_rounded,
+  'raqaiq': Icons.favorite_rounded,
+  'history': Icons.schedule_rounded,
+  'lugha': Icons.school_rounded,
+};
+
+String _death(Map b) => (b['d'] ?? 0) > 0 ? 'ت ${toAr(b['d'])}هـ' : '';
+
+Future<List<Map<String, dynamic>>> _recent() async => [for (final x in await Store.get<List>('libRecent', [])) Map<String, dynamic>.from(x)];
+
+Future<void> _remember(Map book, int part) async {
+  final l = (await _recent()).where((x) => x['book']['id'] != book['id']).toList();
+  await Store.set('libRecent', [
+    {'book': book, 'part': part, 'at': DateTime.now().millisecondsSinceEpoch},
+    ...l,
+  ].take(30).toList());
+}
+
+class LibraryScreen extends StatefulWidget {
+  const LibraryScreen({super.key});
+  @override
+  State<LibraryScreen> createState() => _LibraryScreenState();
+}
+
+class _LibraryScreenState extends State<LibraryScreen> {
+  Map? cats;
+  List featured = [];
+  List<Map<String, dynamic>> recent = [];
+  Object? error;
+  final q = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final c = await Api.call('/api/books/categories');
+      if (mounted) setState(() => (cats = c, error = null));
+    } catch (e) {
+      if (mounted) setState(() => error = e);
+    }
+    final f = await Future.wait(_featured.map((t) => Api.call('/api/books?q=${Uri.encodeComponent(t)}').then((r) => (r['items'] as List).firstOrNull).catchError((_) => null)));
+    final r = await _recent();
+    if (mounted) setState(() => (featured = f.whereType<Map>().toList(), recent = r));
+  }
+
+  void _search() {
+    if (q.text.trim().length >= 2) go(context, LibraryListScreen(q: q.text.trim()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = cats;
+    return AppPage(title: 'المكتبة الإسلامية', children: [
+      HeroBanner(
+        kicker: 'كتب التراث على مرّ العصور',
+        title: 'المكتبة الإسلامية',
+        subtitle: 'التفسير والحديث والعقيدة والفقه والسيرة والرقائق والتاريخ — اقرأها كاملة',
+        icon: Icons.auto_stories_rounded,
+        stats: c == null ? [] : [((c['total'] as num).toInt(), 'كتابًا'), ((c['categories'] as List).length, 'قسمًا')],
+        child: TextField(
+          controller: q,
+          onSubmitted: (_) => _search(),
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            hintText: 'ابحث باسم الكتاب أو المؤلف…',
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: IconButton(onPressed: _search, icon: const Icon(Icons.arrow_back_rounded, color: C.primary)),
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(vertical: 6),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(99), borderSide: BorderSide.none),
+          ),
+        ),
+      ),
+      if (recent.isNotEmpty) ...[
+        const SectionTitle('تابع القراءة'),
+        for (final r in recent.take(3))
+          AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.md),
+            onTap: () async {
+              await go(context, ReaderScreen(book: r['book'], part: (r['part'] as num).toInt()));
+              _load();
+            },
+            child: Row(children: [
+              const Icon(Icons.bookmark_rounded, color: C.gold),
+              const SizedBox(width: S.sm),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(r['book']['t'], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                  Text('${r['book']['a']} · الجزء ${toAr((r['part'] as num).toInt() + 1)}', style: mutedStyle),
+                ]),
+              ),
+              const Icon(Icons.chevron_left_rounded, color: C.muted),
+            ]),
+          ),
+      ],
+      if (featured.isNotEmpty) ...[
+        const SectionTitle('من أمهات الكتب'),
+        TileGrid([
+          for (final b in featured)
+            GestureDetector(
+              onTap: () => go(context, BookScreen(book: b)),
+              child: Container(
+                height: 132,
+                padding: const EdgeInsetsDirectional.fromSTEB(S.md, S.sm, S.sm, S.sm),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(colors: G.primary, begin: Alignment.topRight, end: Alignment.bottomLeft),
+                  borderRadius: BorderRadius.circular(12),
+                  border: const BorderDirectional(start: BorderSide(color: C.gold, width: 6)),
+                  boxShadow: cardShadow,
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  Text(b['t'], maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, color: Colors.white, fontSize: 15, height: 1.6)),
+                  Text(b['a'], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.goldSoft, fontSize: 11.5)),
+                ]),
+              ),
+            ),
+        ]),
+      ],
+      const SectionTitle('الأقسام'),
+      if (error != null && c == null) ...[Text(apiErrorMessage(error!), textAlign: TextAlign.center), AppButton('إعادة المحاولة', onPressed: _load)],
+      if (c == null && error == null) const Center(child: CircularProgressIndicator()),
+      if (c != null)
+        TileGrid(columns: 2, [
+          for (final cat in c['categories'] as List)
+            AppCard(
+              padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.sm),
+              onTap: () => go(context, LibraryListScreen(cat: cat['id'], title: cat['title'])),
+              child: SizedBox(
+                height: 60,
+                child: Row(children: [
+                  IconCircle(_icons[cat['id']] ?? Icons.book_rounded, size: 38, bg: C.goldSoft),
+                  const SizedBox(width: S.sm),
+                  Expanded(
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(cat['title'], maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.5)),
+                      Text('${toAr(cat['count'])} كتابًا', style: mutedStyle.copyWith(fontSize: 12)),
+                    ]),
+                  ),
+                ]),
+              ),
+            ),
+        ]),
+      AppCard(color: C.goldSoft, child: const Text(libraryCredit, style: TextStyle(fontSize: 12, height: 1.8))),
+    ]);
+  }
+}
+
+class LibraryListScreen extends StatefulWidget {
+  final String? cat, q, title;
+  const LibraryListScreen({super.key, this.cat, this.q, this.title});
+  @override
+  State<LibraryListScreen> createState() => _LibraryListScreenState();
+}
+
+class _LibraryListScreenState extends State<LibraryListScreen> {
+  List items = [];
+  int total = 0;
+  bool loading = false;
+  late String q = widget.q ?? '';
+  late final ctl = TextEditingController(text: q);
+  Timer? t;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetch();
+  }
+
+  Future<void> _fetch({bool more = false}) async {
+    if (loading) return;
+    setState(() => loading = true);
+    try {
+      final r = await Api.call(
+          '/api/books?limit=30&offset=${more ? items.length : 0}${widget.cat != null ? '&cat=${widget.cat}' : ''}${q.length >= 2 ? '&q=${Uri.encodeComponent(q)}' : ''}',
+          cache: false);
+      if (mounted) setState(() => (items = more ? [...items, ...r['items']] : r['items'], total = r['total']));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+    }
+    if (mounted) setState(() => loading = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.title ?? 'البحث في المكتبة')),
+      body: NotificationListener<ScrollNotification>(
+        onNotification: (n) {
+          if (!loading && items.length < total && n.metrics.pixels > n.metrics.maxScrollExtent - 300) _fetch(more: true);
+          return false;
+        },
+        child: ListView(padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 100), children: [
+          TextField(
+            controller: ctl,
+            onChanged: (v) {
+              q = v.trim();
+              t?.cancel();
+              t = Timer(const Duration(milliseconds: 350), _fetch);
+            },
+            decoration: InputDecoration(hintText: 'ابحث باسم الكتاب أو المؤلف', prefixIcon: const Icon(Icons.search_rounded), filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md))),
+          ),
+          const SizedBox(height: S.sm),
+          if (!loading) Text(total > 0 ? '${toAr(total)} كتابًا' : 'لا توجد نتائج — جرّب كلمة أخرى', style: mutedStyle),
+          const SizedBox(height: S.sm),
+          for (final b in items) ...[
+            AppCard(
+              padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.md),
+              onTap: () => go(context, BookScreen(book: b)),
+              child: Row(children: [
+                Container(width: 40, height: 52, decoration: BoxDecoration(color: C.primary, borderRadius: BorderRadius.circular(6)), child: const Icon(Icons.menu_book_rounded, color: C.gold, size: 20)),
+                const SizedBox(width: S.md),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(b['t'], maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, height: 1.6)),
+                    Text([b['a'], _death(b)].where((x) => x.isNotEmpty).join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle),
+                  ]),
+                ),
+                const Icon(Icons.chevron_left_rounded, color: C.muted),
+              ]),
+            ),
+            const SizedBox(height: S.sm),
+          ],
+          if (loading) const Center(child: Padding(padding: EdgeInsets.all(S.lg), child: CircularProgressIndicator())),
+        ]),
+      ),
+    );
+  }
+}
+
+class BookScreen extends StatefulWidget {
+  final Map book;
+  const BookScreen({super.key, required this.book});
+  @override
+  State<BookScreen> createState() => _BookScreenState();
+}
+
+class _BookScreenState extends State<BookScreen> {
+  Map? info;
+  Object? error;
+  int? resume;
+  bool saved = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final i = await Api.call('/api/books/${Uri.encodeComponent(widget.book['id'])}');
+      if (mounted) setState(() => (info = i, error = null));
+    } catch (e) {
+      if (mounted) setState(() => error = e);
+    }
+    final r = (await _recent()).where((x) => x['book']['id'] == widget.book['id']).firstOrNull;
+    final s = await Store.get<List>('libSaved', []);
+    if (mounted) setState(() => (resume = (r?['part'] as num?)?.toInt(), saved = s.any((b) => b['id'] == widget.book['id'])));
+  }
+
+  Future<void> _open(int part) async {
+    await go(context, ReaderScreen(book: widget.book, part: part));
+    _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final b = widget.book;
+    final i = info;
+    return AppPage(title: b['t'], children: [
+      HeroBanner(kicker: _death(b).isEmpty ? 'كتاب' : _death(b), title: b['t'], subtitle: b['a'], stats: i == null ? [] : [((i['parts'] as num).toInt(), 'جزءًا للقراءة'), (((b['w'] ?? 0) as num).toInt(), 'كلمة')]),
+      if (error != null && i == null) ...[Text(apiErrorMessage(error!), textAlign: TextAlign.center), AppButton('إعادة المحاولة', onPressed: _load)],
+      if (i == null && error == null) const Center(child: Column(children: [CircularProgressIndicator(), SizedBox(height: 8), Text('يُجهَّز الكتاب للقراءة…', style: mutedStyle)])),
+      if (i != null) ...[
+        Row(children: [
+          Expanded(flex: 2, child: AppButton(resume != null ? 'تابع من الجزء ${toAr(resume! + 1)}' : 'ابدأ القراءة', icon: Icons.menu_book_rounded, onPressed: () => _open(resume ?? 0))),
+          const SizedBox(width: S.sm),
+          Expanded(
+            child: AppButton(saved ? 'محفوظ' : 'احفظه', outline: true, icon: saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, onPressed: () async {
+              final l = [for (final x in await Store.get<List>('libSaved', [])) Map<String, dynamic>.from(x)];
+              saved ? l.removeWhere((x) => x['id'] == b['id']) : l.insert(0, Map<String, dynamic>.from(b));
+              await Store.set('libSaved', l);
+              setState(() => saved = !saved);
+            }),
+          ),
+          IconButton(onPressed: () => SharePlus.instance.share(ShareParams(text: '📖 «${b['t']}» — ${b['a']}\nاقرأه كاملًا في المكتبة الإسلامية بتطبيق «صدقة جارية» · $appLink')), icon: const Icon(Icons.share_rounded, color: C.primary)),
+        ]),
+        if ((i['toc'] as List).isNotEmpty) const SectionTitle('الفهرس'),
+        for (final t in i['toc'] as List)
+          InkWell(
+            onTap: () => _open((t['part'] as num).toInt()),
+            child: Container(
+              padding: EdgeInsetsDirectional.fromSTEB(12.0 + ((t['l'] as num) - 1) * 14, 10, 12, 10),
+              decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(12)),
+              child: Row(children: [
+                Expanded(child: Text(t['t'], maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: t['l'] == 1 ? FontWeight.w700 : FontWeight.w400, color: t['l'] == 1 ? C.primary : C.text))),
+                Text(toAr((t['part'] as num).toInt() + 1), style: mutedStyle),
+              ]),
+            ),
+          ),
+        const Text(libraryCredit, style: mutedStyle),
+      ],
+    ]);
+  }
+}
+
+/// Reads one part; font size remembered; long-press a paragraph to share it as an image.
+class ReaderScreen extends StatefulWidget {
+  final Map book;
+  final int part;
+  const ReaderScreen({super.key, required this.book, required this.part});
+  @override
+  State<ReaderScreen> createState() => _ReaderScreenState();
+}
+
+class _ReaderScreenState extends State<ReaderScreen> {
+  late int part = widget.part;
+  int parts = 0;
+  List? blocks;
+  Object? error;
+  double size = 19;
+  final scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    Store.get<num>('libFont', 19).then((v) => mounted ? setState(() => size = v.toDouble()) : null);
+    _fetch();
+  }
+
+  Future<void> _fetch() async {
+    setState(() => (blocks = null, error = null));
+    try {
+      final r = await Api.call('/api/books/${Uri.encodeComponent(widget.book['id'])}/parts/$part');
+      if (mounted) setState(() => (blocks = r['blocks'], parts = r['parts']));
+      if (scroll.hasClients) scroll.jumpTo(0);
+      await _remember(widget.book, part);
+      await Tracker.markActive();
+    } catch (e) {
+      if (mounted) setState(() => error = e);
+    }
+  }
+
+  void _zoom(double d) {
+    setState(() => size = (size + d).clamp(15, 30));
+    Store.set('libFont', size);
+  }
+
+  void _go(int d) {
+    part += d;
+    _fetch();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final b = blocks;
+    return Scaffold(
+      backgroundColor: C.paper,
+      appBar: AppBar(
+        backgroundColor: C.paper,
+        title: Text(widget.book['t'], maxLines: 1, overflow: TextOverflow.ellipsis),
+        actions: [
+          TextButton(onPressed: () => _zoom(-2), child: const Text('أ-', style: TextStyle(fontWeight: FontWeight.w700))),
+          TextButton(onPressed: () => _zoom(2), child: const Text('أ+', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18))),
+        ],
+      ),
+      body: error != null
+          ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text(apiErrorMessage(error!)), const SizedBox(height: 8), SizedBox(width: 200, child: AppButton('إعادة المحاولة', onPressed: _fetch))]))
+          : b == null
+              ? const Center(child: CircularProgressIndicator())
+              : ListView.builder(
+                  controller: scroll,
+                  padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 40),
+                  itemCount: b.length + 2,
+                  itemBuilder: (_, i) {
+                    if (i == 0) return Text('الجزء ${toAr(part + 1)} من ${toAr(parts)}', textAlign: TextAlign.center, style: mutedStyle);
+                    if (i == b.length + 1) {
+                      return Padding(
+                        padding: const EdgeInsets.only(top: S.lg),
+                        child: Row(children: [
+                          Expanded(child: AppButton('السابق', outline: true, onPressed: part == 0 ? null : () => _go(-1))),
+                          const SizedBox(width: S.sm),
+                          Expanded(child: AppButton(part + 1 >= parts ? 'تمّ الكتاب' : 'التالي', onPressed: part + 1 >= parts ? null : () => _go(1))),
+                        ]),
+                      );
+                    }
+                    final x = b[i - 1];
+                    if (x['t'] != null) {
+                      return Padding(
+                        padding: const EdgeInsets.only(top: S.md, bottom: S.sm),
+                        child: Text(x['t'], textAlign: TextAlign.center, style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, color: C.primary, fontSize: x['h'] == 1 ? 22 : (x['h'] == 2 ? 19 : 17))),
+                      );
+                    }
+                    return GestureDetector(
+                      onLongPress: () => shareCard(context, ShareContent(label: widget.book['t'], text: x['p'], source: widget.book['a'] ?? '')),
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Text(x['p'], textAlign: TextAlign.justify, style: TextStyle(fontFamily: F.serif, fontSize: size, height: 1.95, color: C.text)),
+                      ),
+                    );
+                  },
+                ),
+      bottomNavigationBar: const SafeArea(
+        child: Padding(padding: EdgeInsets.all(4), child: Text('اضغط مطولًا على أي فقرة لمشاركتها كصورة', textAlign: TextAlign.center, style: TextStyle(color: C.muted, fontSize: 11.5))),
+      ),
+    );
+  }
+}

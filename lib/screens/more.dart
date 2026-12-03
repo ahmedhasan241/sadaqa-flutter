@@ -11,6 +11,7 @@ import 'seasons.dart';
 import 'hifz.dart';
 import 'hisn.dart';
 import 'learn.dart';
+import 'library.dart';
 import 'listen.dart';
 import 'misc.dart';
 import 'podcasts.dart';
@@ -78,6 +79,7 @@ class _MoreScreenState extends State<MoreScreen> {
         const SectionTitle('العلم والمعرفة'),
         const SizedBox(height: S.sm),
         TileGrid([
+          Tile(icon: Icons.auto_stories_rounded, label: 'المكتبة الإسلامية', onTap: () => go(context, const LibraryScreen())),
           Tile(icon: Icons.local_library_rounded, label: 'المرجع الديني', onTap: () => go(context, const LearnScreen())),
           Tile(icon: Icons.menu_book_rounded, label: 'كتب الحديث', onTap: () => go(context, const HadithBooksScreen())),
           Tile(icon: Icons.verified_rounded, label: 'التحقق من حديث', onTap: () => go(context, const HadithCheckScreen())),

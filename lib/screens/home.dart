@@ -15,6 +15,7 @@ import 'azkar.dart';
 import 'challenges.dart';
 import 'seasons.dart';
 import 'learn.dart';
+import 'library.dart';
 import 'misc.dart';
 import 'prayer_guide.dart';
 import 'settings.dart';
@@ -283,6 +284,8 @@ class _HomeScreenState extends State<HomeScreen> {
             TileGrid(columns: 2, [
               Tile(icon: Icons.accessibility_new_rounded, label: 'دليل الصلاة العملي', onTap: () => go(context, const PrayerGuideScreen())),
               Tile(icon: Icons.local_library_rounded, label: 'المرجع الديني', onTap: () => go(context, const LearnScreen())),
+              Tile(icon: Icons.auto_stories_rounded, label: 'المكتبة الإسلامية', onTap: () => go(context, const LibraryScreen())),
+              Tile(icon: Icons.podcasts_rounded, label: 'البودكاست والدروس', onTap: () => go(context, routeFor('/podcasts')!)),
             ]),
           ]),
         ),

@@ -6,6 +6,7 @@ import 'screens/hadith.dart';
 import 'screens/hifz.dart';
 import 'screens/hisn.dart';
 import 'screens/learn.dart';
+import 'screens/library.dart';
 import 'screens/listen.dart';
 import 'screens/misc.dart';
 import 'screens/podcasts.dart';
@@ -33,6 +34,7 @@ Widget? routeFor(String path) {
     '/nasiha' => const NasihaScreen(),
     '/settings' => const SettingsScreen(),
     '/learn' => const LearnScreen(),
+    '/library' => const LibraryScreen(),
     '/prayer-guide' => const PrayerGuideScreen(),
     '/hisn' => const HisnScreen(),
     '/names' => const NamesScreen(),
