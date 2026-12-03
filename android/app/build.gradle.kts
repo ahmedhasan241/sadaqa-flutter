@@ -30,6 +30,12 @@ android {
         versionName = flutter.versionName
     }
 
+    // Lint crashes on this Windows setup (cross-drive paths); it is a dev-time check only.
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

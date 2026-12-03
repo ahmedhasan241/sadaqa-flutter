@@ -1,65 +1,23 @@
-# Flutter ↔ React Native parity checklist
+# Flutter ↔ React Native parity
 
 Goal: every screen and feature of the React Native app (`../sadaqa`) exists in this Flutter app and behaves the same.
-Status: ✅ done · 🟡 partial (what's missing is listed) · ⬜ not started
+Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 
-## Tabs
-| RN screen | Flutter | Status |
-|---|---|---|
-| `(tabs)/index.tsx` Home (639 lines) | `screens/home.dart` | 🟡 next prayer, times, log prayer, ayah & nasiha of the day, shortcuts. Missing: daily carousel, season banner, challenges card, journey goals, Ramadan countdown |
-| `(tabs)/quran.tsx` | `screens/quran.dart` | 🟡 continue reading, surahs, juz, search. Missing: hizb/quarters tab, bookmarks tab, Hifz/tafsir/radio shortcuts |
-| `(tabs)/azkar.tsx` | `screens/azkar.dart` | 🟡 categories, Hisn link. Missing: search bar, favourites tile, "read now" badge |
-| `(tabs)/deceased.tsx` | `screens/deceased.dart` | 🟡 personal list, duas, ideas. Missing: «ادع للجميع» shared list (server API + admin approval), share card |
-| `(tabs)/more.tsx` | `screens/more.dart` | 🟡 links only to ported screens |
-
-## Quran
-| `mushaf.tsx` (458) | `MushafScreen` | 🟡 pages, swipe, last page. Missing: ayah sheet (tafsir/copy/share/bookmark/play), audio playback, tafsir mode, index sheet, settings |
-| `quran-search.tsx` | — | ⬜ |
-| `tafsir/index.tsx`, `tafsir/[page].tsx` | — | ⬜ |
-| `surah/[id].tsx` (redirect) | `MushafScreen(page:)` | ✅ |
-| `listen/index.tsx`, `listen/[id].tsx` reciters (383) | — | ⬜ |
-| `radio.tsx` | — | ⬜ |
-| `hifz/index.tsx`, `hifz/[s].tsx` (record & compare) | — | ⬜ |
-| `khatma.tsx` | — | ⬜ |
-
-## Adhkar & worship
-| `azkar/[cat].tsx` | `AzkarReader` | ✅ |
-| `azkar-favorites.tsx`, `azkar-search.tsx` | — | ⬜ |
-| `hisn/*` | `screens/hisn.dart` | ✅ (favourites missing) |
-| `tasbih.tsx` | `screens/tasbih.dart` | ✅ |
-| `tracker.tsx` | `screens/tracker.dart` | ✅ |
-| `prayer-guide/*` | `screens/prayer_guide.dart` | 🟡 animated prayer figure (RN `PrayerFigure`) shown as icons |
-| `qibla.tsx` | `QiblaScreen` | 🟡 no live compass |
-
-## Knowledge
-| `learn/*` | `screens/learn.dart` | ✅ |
-| `nasiha/*` | `NasihaScreen` | ✅ (save nasiha missing) |
-| `names.tsx` | `NamesScreen` | ✅ |
-| `quiz/index.tsx`, `quiz/play.tsx` | `QuizScreen` | 🟡 no topic rounds / daily question |
-| `hadith/*`, `hadith-check.tsx` | — | ⬜ |
-| `lessons/*`, `watch.tsx` | — | ⬜ |
-| `podcasts/*` (server API, 685 sources) | — | ⬜ |
-
-## Seasons & motivation
-| `calendar.tsx`, `seasons/*`, `ramadan.tsx` | — | ⬜ |
-| `challenges/*`, `journey.tsx` (badges) | — | ⬜ |
-| `zakat.tsx` | — | ⬜ |
-
-## Settings & system
-| `settings.tsx` | `screens/settings.dart` | 🟡 all reminders, city, hijri offset. Missing: default reciter, challenges/seasons/streak toggles |
-| `city.tsx` | city search in settings | ✅ |
-| `offline.tsx` (downloads) | — | ⬜ |
-| Notifications | `services/notify.dart` | ✅ adhan sticky + «صلّيت» (works with app closed), nudges, spoken adhkar, all reminders |
-| Intro / onboarding, crash reporting, background refresh | — | ⬜ |
-
-## Progress update (2026-12-03, end of session)
-Done since phase 1: mushaf ayah sheet/tafsir mode/bookmarks/font size, Quran search, tafsir index,
-khatma, zakat, reciters (mp3quran + QuranicAudio) + radio + mini player + background audio,
-podcasts (latest/all/following/search/detail) + YouTube player + lessons, hadith books + hadith
-check, hifz (repeat/hide/record), seasons + season detail, Hijri calendar, Ramadan, challenges,
-journey (goals + badges), azkar favourites + search, saved nasiha, challenge/season/streak alerts.
-
-Still left: salawat every-N-minutes alert, home extras (season banner, challenges card, journey
-goals, Ramadan countdown), «ادع للجميع» shared list (server), offline downloads screen,
-intro/onboarding, crash reporting, default reciter in settings, quiz topic rounds,
-live compass for qibla, animated prayer figure; then build APK v2 and test on a phone.
+| Area | RN | Flutter | Status |
+|---|---|---|---|
+| Home | `(tabs)/index.tsx` | `screens/home.dart` | ✅ next prayer + countdown, log prayers, goals ring, season banner, Ramadan card, ayah & nasiha of the day (share as image), challenges card, shortcuts |
+| Quran tab, mushaf, tafsir, search, bookmarks, khatma | `quran.tsx`, `mushaf.tsx`, `tafsir/*`, `quran-search.tsx`, `khatma.tsx` | `quran.dart`, `mushaf.dart`, `quran_extra.dart` | ✅ ayah sheet (tafsir ×6, audio, bookmark, copy, image/text share), tafsir mode, font size, play surah with default reciter |
+| Reciters, radio, mini player, background audio | `listen/*`, `radio.tsx`, `MiniPlayer` | `listen.dart`, `services/player.dart` | ✅ |
+| Hifz (repeat, hide text, record yourself) | `hifz/*` | `hifz.dart` | ✅ |
+| Adhkar, Hisn al-Muslim, favourites, search, tasbih | `(tabs)/azkar.tsx`, `azkar/*`, `hisn/*`, `azkar-*`, `tasbih.tsx` | `azkar.dart`, `hisn.dart`, `tasbih.dart` | ✅ |
+| Sadaqa Jariya (my list + shared «ادع للجميع») | `(tabs)/deceased.tsx`, `deceased/[id].tsx` | `deceased.dart` | ✅ publish/approval status, server prayer counts, report |
+| Encyclopedia, prayer guide, nasiha, names, quiz | `learn/*`, `prayer-guide/*`, `nasiha/*`, `names.tsx`, `quiz/*` | `learn.dart`, `prayer_guide.dart`, `misc.dart`, `quiz.dart` | ✅ 🟡 prayer postures are animated icons, not the RN SVG figure |
+| Hadith books + hadith check | `hadith/*`, `hadith-check.tsx` | `hadith.dart` | ✅ (no image share for weak/fabricated) |
+| Podcasts, lessons, YouTube | `podcasts/*`, `lessons/*`, `watch.tsx` | `podcasts.dart`, `watch.dart` | ✅ |
+| Seasons, calendar, Ramadan, challenges, journey + badges | `seasons/*`, `calendar.tsx`, `ramadan.tsx`, `challenges/*`, `journey.tsx` | `seasons.dart`, `challenges.dart` | ✅ |
+| Zakat, qibla | `zakat.tsx`, `qibla.tsx` | `quran_extra.dart`, `misc.dart` | ✅ live compass |
+| Settings + all notifications | `settings.tsx`, `notifications.ts` | `settings.dart`, `services/notify.dart` | ✅ sticky adhan + «صلّيت» (works with app closed), nudges, spoken adhkar, salawat, seasons/challenges/streak, exact alarms |
+| Islamic library (new) | `library/*` | `library.dart` | ✅ 4,084 OpenITI books |
+| Share as image (new) | `ShareCard.tsx` | `widgets/share_card.dart` | ✅ 4 looks, post/story, save, app link |
+| Intro, crash reports | `Intro.tsx`, `crash.ts` | `widgets/intro.dart`, `services/crash.dart` | ✅ |
+| Offline downloads screen | `offline.tsx` | — | 🟡 not ported: Flutter caches tafsir/hadith/books as they are read |
