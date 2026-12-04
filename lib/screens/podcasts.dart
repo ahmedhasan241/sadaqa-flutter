@@ -551,8 +551,9 @@ class PodcastSearchScreen extends StatefulWidget {
 }
 
 class _PodcastSearchScreenState extends State<PodcastSearchScreen> {
-  List? results;
+  List? podcasts, episodes, directory;
   bool busy = false;
+  int? opening; // itunesId being added from the directory
   List<String> recent = [];
   final ctl = TextEditingController();
 
@@ -568,20 +569,60 @@ class _PodcastSearchScreenState extends State<PodcastSearchScreen> {
     q = q.trim();
     if (q.length < 2) return;
     ctl.text = q;
-    setState(() => busy = true);
+    FocusScope.of(context).unfocus();
+    setState(() => (busy = true, directory = null));
+    // The directory (Apple Podcasts) is slower and optional: it fills in when it arrives.
+    Api.discoverPodcasts(q).then((d) {
+      if (mounted && ctl.text.trim() == q) setState(() => directory = d.where((x) => x['podcastId'] == null).toList());
+    }).catchError((_) {
+      if (mounted) setState(() => directory = []);
+    });
     try {
       final r = await Api.searchCatalog(q);
       recent = [q, ...recent.where((x) => x != q)].take(8).toList();
       Store.set('podcastRecent', recent);
-      if (mounted) setState(() => results = r);
+      if (mounted) setState(() => (podcasts = r['podcasts'] as List? ?? [], episodes = r['episodes'] as List? ?? []));
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
     }
     if (mounted) setState(() => busy = false);
   }
 
+  Future<void> _openDirectory(Map d) async {
+    if (opening != null) return;
+    setState(() => opening = d['itunesId']);
+    try {
+      final id = await Api.importPodcast((d['itunesId'] as num).toInt());
+      if (mounted) go(context, PodcastScreen(id: id));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+    }
+    if (mounted) setState(() => opening = null);
+  }
+
+  Widget _podcastCard({required String? image, required String title, required String sub, required VoidCallback onTap, bool loading = false}) => AppCard(
+        padding: const EdgeInsets.all(S.sm),
+        onTap: onTap,
+        child: Row(children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: image != null ? Image.network(image, width: 52, height: 52, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox(width: 52)) : const SizedBox(width: 52, height: 52),
+          ),
+          const SizedBox(width: S.md),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle.copyWith(fontSize: 12)),
+            ]),
+          ),
+          if (loading) const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: C.gold)),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
+    final searched = podcasts != null;
+    final nothing = searched && podcasts!.isEmpty && episodes!.isEmpty && directory != null && directory!.isEmpty;
     return AppPage(title: 'البحث في البودكاست', children: [
       TextField(
         controller: ctl,
@@ -598,31 +639,37 @@ class _PodcastSearchScreenState extends State<PodcastSearchScreen> {
         ),
       ),
       if (busy) const LinearProgressIndicator(color: C.gold),
-      if (results == null) ...[
+      if (!searched) ...[
         if (recent.isNotEmpty) ...[const Text('عمليات بحث سابقة', style: TextStyle(fontWeight: FontWeight.w700)), ChipBar<String>(items: [for (final r in recent) (r, r)], value: null, onChanged: _search)],
         const Text('اقتراحات', style: TextStyle(fontWeight: FontWeight.w700)),
         ChipBar<String>(items: [for (final s in suggestions) (s, s)], value: null, onChanged: _search),
-      ] else if (results!.isEmpty)
+      ] else if (nothing)
         const Text('لا توجد نتائج — جرّب كلمة أخرى', textAlign: TextAlign.center, style: mutedStyle)
-      else
-        for (final p in results!)
-          AppCard(
-            padding: const EdgeInsets.all(S.sm),
+      else ...[
+        if (podcasts!.isNotEmpty) const Text('بودكاست', style: TextStyle(fontWeight: FontWeight.w700)),
+        for (final p in podcasts!)
+          _podcastCard(
+            image: p['image'],
+            title: p['title'] ?? '',
+            sub: '${p['author'] ?? ''} · ${arCount(((p['episodeCount'] ?? p['episodes'] ?? 0) as num).toInt(), _episodesN)}',
             onTap: () => go(context, PodcastScreen(id: p['id'])),
-            child: Row(children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: p['image'] != null ? Image.network(p['image'], width: 52, height: 52, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox(width: 52)) : const SizedBox(width: 52, height: 52),
-              ),
-              const SizedBox(width: S.md),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(p['title'] ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text('${p['author'] ?? ''} · ${arCount((p['episodeCount'] ?? p['episodes'] ?? 0) as int, _episodesN)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle.copyWith(fontSize: 12)),
-                ]),
-              ),
-            ]),
           ),
+        if (episodes!.isNotEmpty) const Text('حلقات', style: TextStyle(fontWeight: FontWeight.w700)),
+        for (final e in episodes!) EpisodeRow(e: e, onPodcast: () => go(context, PodcastScreen(id: e['podcastId']))),
+        if (directory == null)
+          const Padding(padding: EdgeInsets.all(S.sm), child: Text('جاري البحث في كل البودكاست…', textAlign: TextAlign.center, style: mutedStyle))
+        else if (directory!.isNotEmpty) ...[
+          const Text('من كل البودكاست', style: TextStyle(fontWeight: FontWeight.w700)),
+          for (final d in directory!)
+            _podcastCard(
+              image: d['image'],
+              title: d['title'] ?? '',
+              sub: '${d['author'] ?? ''}${d['episodes'] != null ? ' · ${arCount((d['episodes'] as num).toInt(), _episodesN)}' : ''}',
+              loading: opening == d['itunesId'],
+              onTap: () => _openDirectory(d),
+            ),
+        ],
+      ],
     ]);
   }
 }

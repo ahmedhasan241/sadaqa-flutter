@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:http/http.dart' as http;
@@ -23,11 +24,16 @@ String apiErrorMessage(Object e) {
   if (code == 'invalid_name') return 'الاسم غير صالح للنشر (حرفان على الأقل، بدون روابط أو أرقام)';
   if (code == 'too_short') return 'اكتب كلمة أوضح (ثلاثة أحرف على الأقل)';
   if (code == 'loading') return 'يتم تجهيز البيانات على الخادم، حاول بعد دقائق';
+  if (code == 'explicit' || code == 'feed_failed') return 'تعذّر فتح هذا البودكاست، جرّب غيره';
   if (e is ApiError) return e.status >= 500 ? 'الخادم مشغول الآن، حاول بعد قليل' : 'تعذّر تنفيذ الطلب، حاول مرة أخرى';
-  return 'تعذر الاتصال بالخادم، تحقق من الإنترنت';
+  // Only real network failures are "can't reach the server"; anything else is a bug in the app.
+  if (e is http.ClientException || e is TimeoutException || e.toString().contains('SocketException') || e.toString().contains('gateway')) {
+    return 'تعذر الاتصال بالخادم، تحقق من الإنترنت';
+  }
+  return 'حدث خطأ غير متوقع، حاول مرة أخرى';
 }
 
-/// Talks to the app's server (Railway). Same endpoints and behaviour as the RN `api.ts`:
+/// Talks to the app's server (Vercel). Same endpoints and behaviour as the RN `api.ts`:
 /// an anonymous device id for rate limits, and successful reads kept for offline use.
 class Api {
   static String? _device;
@@ -98,7 +104,12 @@ class Api {
   static Future<Map> podcast(int id, {int offset = 0}) async => await call('/api/podcasts/$id?limit=30&offset=$offset');
   static Future<List> latestEpisodes({List<int>? podcasts, String? since, int offset = 0, int limit = 30}) async =>
       (await call('/api/episodes/latest?limit=$limit&offset=$offset${podcasts != null ? '&podcasts=${podcasts.join(',')}' : ''}${since != null ? '&since=${Uri.encodeComponent(since)}' : ''}'))['items'] as List;
-  static Future<List> searchCatalog(String q, {int offset = 0}) async => (await call('/api/podcasts/search?q=${Uri.encodeComponent(q)}&limit=30&offset=$offset', cache: false))['items'] as List;
+  /// The app's own catalog: {podcasts: [...], episodes: [...]}.
+  static Future<Map> searchCatalog(String q, {int offset = 0}) async => await call('/api/podcasts/search?q=${Uri.encodeComponent(q)}&limit=30&offset=$offset', cache: false);
+  /// Every clean podcast in Apple Podcasts' directory; items carry podcastId when already in the catalog.
+  static Future<List> discoverPodcasts(String q) async => (await call('/api/podcasts/discover?q=${Uri.encodeComponent(q)}', cache: false))['items'] as List;
+  /// Adds a directory podcast to the server (fetching its feed) and returns its id.
+  static Future<int> importPodcast(int itunesId) async => ((await call('/api/podcasts/import', method: 'POST', body: {'itunesId': itunesId}, cache: false))['id'] as num).toInt();
 
   // ---- Hadith ----
   static Future<Map> hadithSearch(String q) async => await call('/api/hadith/search?q=${Uri.encodeComponent(q)}&limit=30', cache: false);
