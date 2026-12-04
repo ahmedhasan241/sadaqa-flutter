@@ -171,8 +171,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       const SectionTitle('الصلاة على النبي ﷺ'),
       AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _choice<int>('تذكير بالصلاة على النبي ﷺ', v.salawatEvery, const [(0, 'إيقاف'), (5, 'كل ٥ دقائق'), (10, '١٠ دقائق'), (15, '١٥ دقيقة'), (30, '٣٠ دقيقة'), (60, 'كل ساعة')], (x) => _update((s) => s.salawatEvery = x)),
-          if (v.salawatEvery > 0) const Text('يعمل طوال اليوم والليل، بصيغ صحيحة متنوعة، ويُقرأ بصوت مسجَّل إن اخترت «الذكر بصوت». اضغط على التنبيه لتفتح عدّاد الصلاة على النبي ﷺ.', style: mutedStyle),
+          _choice<int>('تذكير بالصلاة على النبي ﷺ', v.salawatEvery, const [(0, 'إيقاف'), (2, 'كل دقيقتين'), (5, 'كل ٥ دقائق'), (10, '١٠ دقائق'), (15, '١٥ دقيقة'), (30, '٣٠ دقيقة'), (60, 'كل ساعة')], (x) => _update((s) => s.salawatEvery = x)),
+          if (v.salawatEvery > 0) const Text('«صلِّ على سيدنا محمد ﷺ» يعمل طوال اليوم والليل، ويحلّ كل تنبيه محل السابق فلا تتراكم، ويُقرأ بصوت مسجَّل إن اخترت «الذكر بصوت». اضغط عليه لتفتح عدّاد الصلاة على النبي ﷺ.', style: mutedStyle),
         ]),
       ),
       const SectionTitle('القارئ الافتراضي'),

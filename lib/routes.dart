@@ -17,6 +17,8 @@ import 'screens/deceased.dart';
 import 'screens/watch.dart';
 import 'screens/mushaf.dart';
 import 'screens/quran_extra.dart';
+import 'screens/deeds.dart';
+import 'screens/quran_duas.dart';
 import 'screens/settings.dart';
 import 'screens/tasbih.dart';
 import 'screens/tracker.dart';
@@ -56,6 +58,8 @@ Widget? routeFor(String path) {
     '/hifz' => const HifzScreen(),
     '/salawat' => const SalawatScreen(),
     '/ruqyah' => const RuqyahScreen(),
+    '/quran-duas' => const QuranDuasScreen(),
+    '/deeds' => const DeedsScreen(),
     '/deceased' => const DeceasedScreen(),
     _ => null,
   };

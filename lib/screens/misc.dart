@@ -130,24 +130,59 @@ class NamesScreen extends StatefulWidget {
 
 class _NamesScreenState extends State<NamesScreen> {
   List<dynamic> names = [];
+  List<dynamic> meanings = [];
+  String q = '';
   @override
   void initState() {
     super.initState();
-    Repo.asma().then((v) => mounted ? setState(() => names = v) : null);
+    Repo.load('asma').then((v) => mounted ? setState(() => (names = v['ASMA'] as List, meanings = (v['MEANINGS'] as List?) ?? [])) : null);
   }
+
+  String _meaning(int i) => i < meanings.length ? meanings[i] as String : '';
+
+  void _open(int i) => showModalBottomSheet(
+        context: context,
+        showDragHandle: true,
+        builder: (_) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(S.lg, 0, S.lg, S.lg),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text('الاسم ${toAr(i + 1)} من ٩٩', style: mutedStyle),
+              Text(names[i], style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 34, color: C.primary)),
+              const SizedBox(height: S.sm),
+              Text(_meaning(i), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, height: 1.8)),
+              const SizedBox(height: S.md),
+              FilledButton.icon(
+                onPressed: () => shareCard(context, ShareContent(label: 'من أسماء الله الحسنى', text: '${names[i]}\n${_meaning(i)}', source: 'أسماء الله الحسنى')),
+                icon: const Icon(Icons.image_rounded),
+                label: const Text('مشاركة كصورة'),
+              ),
+            ]),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) => AppPage(title: 'أسماء الله الحسنى', children: [
         const Text('«إِنَّ لِلَّهِ تِسْعَةً وَتِسْعِينَ اسْمًا، مِائَةً إِلَّا وَاحِدًا، مَنْ أَحْصَاهَا دَخَلَ الْجَنَّةَ» متفق عليه', textAlign: TextAlign.center, style: serifStyle),
+        TextField(
+          decoration: const InputDecoration(hintText: 'ابحث في الأسماء أو معانيها', prefixIcon: Icon(Icons.search_rounded)),
+          onChanged: (v) => setState(() => q = v.trim()),
+        ),
         TileGrid([
           for (var i = 0; i < names.length; i++)
-            AppCard(
-              padding: const EdgeInsets.symmetric(vertical: S.md, horizontal: 4),
-              child: Column(children: [
-                Text(toAr(i + 1), style: mutedStyle.copyWith(fontSize: 11)),
-                Text(names[i], textAlign: TextAlign.center, style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 20, color: C.primary)),
-              ]),
-            ),
+            if (q.isEmpty || stripTashkeel(names[i]).contains(stripTashkeel(q)) || _meaning(i).contains(q))
+              GestureDetector(
+                onTap: () => _open(i),
+                child: AppCard(
+                  padding: const EdgeInsets.symmetric(vertical: S.md, horizontal: 6),
+                  child: Column(children: [
+                    Text(toAr(i + 1), style: mutedStyle.copyWith(fontSize: 11)),
+                    Text(names[i], textAlign: TextAlign.center, style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 20, color: C.primary)),
+                    if (_meaning(i).isNotEmpty) Text(_meaning(i), maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 11, height: 1.5)),
+                  ]),
+                ),
+              ),
         ]),
       ]);
 }

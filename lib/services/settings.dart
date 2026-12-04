@@ -24,7 +24,7 @@ class NotifySettings {
   int dhikrEvery = 60; // varied reminders (spoken adhkar, ayat, hadith, duas) every N minutes; 0 = off
   String dhikrSound = 'voice'; // voice | chime | silent
   bool dhikrNight = true;
-  int salawatEvery = 5; // «صلِّ على النبي ﷺ» every N minutes; 0 = off
+  int salawatEvery = 2; // «صلِّ على سيدنا محمد ﷺ» every N minutes; 0 = off
   bool challenges = true;
   bool streak = true;
   bool seasons = true;
@@ -99,6 +99,12 @@ class NotifySettings {
       s.dhikrEvery = 60;
       await s.save();
       await Store.set('notifyV13', true);
+    }
+    // v1.4: salawat every 2 minutes.
+    if (!await Store.get<bool>('notifyV14', false)) {
+      s.salawatEvery = 2;
+      await s.save();
+      await Store.set('notifyV14', true);
     }
     return s;
   }

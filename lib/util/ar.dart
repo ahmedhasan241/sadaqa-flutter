@@ -50,3 +50,10 @@ String plain(String s) => s
     .replaceAll(RegExp('[أإآٱ]'), 'ا')
     .replaceAll('ة', 'ه')
     .replaceAll('ى', 'ي');
+
+/// Arabic text without diacritics, with the alef/ya/ta-marbuta variants unified — for searching.
+String stripTashkeel(String s) => s
+    .replaceAll(RegExp('[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]'), '')
+    .replaceAll(RegExp('[ٱأإآ]'), 'ا')
+    .replaceAll('ى', 'ي')
+    .replaceAll('ة', 'ه');

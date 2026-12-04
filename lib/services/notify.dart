@@ -228,11 +228,10 @@ class Notify {
           payload: isPrayer ? 'prayer|${p.prayerDay}|${p.prayerKey}' : 'route|${p.route ?? '/'}',
         );
       }
-      // «صلِّ على النبي ﷺ» every N minutes: one repeating alert, outside the schedule budget.
-      // The wording rotates each time the plan is refreshed; with the voice setting it is said aloud.
+      // «صلِّ على سيدنا محمد ﷺ» every N minutes (default 2): one repeating alert that replaces itself,
+      // outside the schedule budget, with one fixed wording and no counts. With the voice setting it is said aloud.
       if (s.salawatEvery > 0) {
-        final forms = (hourly['SALAWAT'] as List).cast<Map>();
-        final f = forms[(DateTime.now().millisecondsSinceEpoch ~/ 60000) % forms.length];
+        const f = {'title': 'صلِّ على سيدنا محمد ﷺ', 'text': 'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ'};
         final ch = s.dhikrSound == 'voice' ? 'dhikr_voice_dhikr_03' : (s.dhikrSound == 'silent' ? 'dhikr_silent' : 'dhikr_chime');
         await _plugin.periodicallyShowWithDuration(
           id: 3999999,

@@ -70,13 +70,31 @@ class _ShareSheetState extends State<_ShareSheet> {
   bool story = false; // false = square post, true = 9:16 story / status
   bool busy = false;
 
+  @override
+  void initState() {
+    super.initState();
+    story = widget.content.text.length > 420;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    precacheImage(const AssetImage('assets/images/logo.png'), context);
+  }
+
+  /// Captures the card as an opaque, square-cornered PNG (transparent corners turn black in
+  /// galleries and messengers), after the current frame has fully painted.
   Future<File> _render() async {
+    await precacheImage(const AssetImage('assets/images/logo.png'), context);
+    await WidgetsBinding.instance.endOfFrame;
+    await Future.delayed(const Duration(milliseconds: 80));
+    await WidgetsBinding.instance.endOfFrame;
     final boundary = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
     final image = await boundary.toImage(pixelRatio: 1080 / boundary.size.width);
     final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
     final dir = await getTemporaryDirectory();
     final f = File('${dir.path}/sadaqa-${DateTime.now().millisecondsSinceEpoch}.png');
-    await f.writeAsBytes(bytes);
+    await f.writeAsBytes(bytes, flush: true);
     return f;
   }
 
@@ -96,7 +114,7 @@ class _ShareSheetState extends State<_ShareSheet> {
     try {
       final f = await _render();
       if (!await Gal.hasPermission(toAlbum: true)) await Gal.requestPermission(toAlbum: true);
-      await Gal.putImage(f.path, album: 'صدقة جارية');
+      await Gal.putImage(f.path, album: 'Sadaqa');
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('حُفظت الصورة في المعرض ✓')));
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّر الحفظ — اسمح للتطبيق بالوصول إلى الصور')));
@@ -119,13 +137,16 @@ class _ShareSheetState extends State<_ShareSheet> {
             child: SingleChildScrollView(
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 250),
-                child: RepaintBoundary(
-                  key: key,
-                  child: SizedBox(
-                    key: ValueKey('$theme-$story'),
-                    width: w,
-                    height: story ? w * 16 / 9 : w,
-                    child: _CardFace(content: widget.content, t: _themes[theme], story: story),
+                child: ClipRRect(
+                  key: ValueKey('$theme-$story'),
+                  borderRadius: BorderRadius.circular(R.xl),
+                  child: RepaintBoundary(
+                    key: key,
+                    child: SizedBox(
+                      width: w,
+                      height: story ? w * 16 / 9 : w,
+                      child: _CardFace(content: widget.content, t: _themes[theme], story: story),
+                    ),
                   ),
                 ),
               ),
@@ -201,8 +222,8 @@ class _CardFace extends StatelessWidget {
     final long = content.text.length;
     final base = content.font == CardFont.quran ? 24.0 : 21.0;
     final size = (long > 420 ? base - 6 : long > 240 ? base - 3 : base) + (story ? 2 : 0);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(R.xl),
+    return Directionality(
+      textDirection: TextDirection.rtl,
       child: Container(
         decoration: BoxDecoration(gradient: LinearGradient(colors: t.bg, begin: Alignment.topRight, end: Alignment.bottomLeft)),
         child: Stack(children: [
@@ -239,7 +260,7 @@ class _CardFace extends StatelessWidget {
                 const SizedBox(width: 8),
                 Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   Text('صدقة جارية', style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 17, color: t.text, height: 1.4)),
-                  Text('حمّل التطبيق: $appLink', style: TextStyle(color: t.sub, fontSize: 10.5)),
+                  Text(appLink, textDirection: TextDirection.ltr, style: TextStyle(color: t.sub, fontSize: 10.5, letterSpacing: 0.3)),
                 ]),
               ]),
             ]),

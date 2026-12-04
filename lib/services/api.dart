@@ -5,6 +5,10 @@ import 'store.dart';
 
 const apiBase = 'https://sadaqa-api-production.up.railway.app';
 
+/// Second route to the same server through the web app's host (Vercel forwards /api/*),
+/// used when the direct address can't be reached from the user's network.
+const apiMirror = 'https://sadaqa-zeta.vercel.app';
+
 class ApiError implements Exception {
   final String code;
   final int status;
@@ -17,6 +21,9 @@ String apiErrorMessage(Object e) {
   final code = e is ApiError ? e.code : '';
   if (code == 'daily_limit') return 'وصلت للحد اليومي لنشر الأسماء، حاول غدًا';
   if (code == 'invalid_name') return 'الاسم غير صالح للنشر (حرفان على الأقل، بدون روابط أو أرقام)';
+  if (code == 'too_short') return 'اكتب كلمة أوضح (ثلاثة أحرف على الأقل)';
+  if (code == 'loading') return 'يتم تجهيز البيانات على الخادم، حاول بعد دقائق';
+  if (e is ApiError) return e.status >= 500 ? 'الخادم مشغول الآن، حاول بعد قليل' : 'تعذّر تنفيذ الطلب، حاول مرة أخرى';
   return 'تعذر الاتصال بالخادم، تحقق من الإنترنت';
 }
 
@@ -24,6 +31,25 @@ String apiErrorMessage(Object e) {
 /// an anonymous device id for rate limits, and successful reads kept for offline use.
 class Api {
   static String? _device;
+  static var _bases = [apiBase, apiMirror];
+
+  /// Sends the request to the first address that answers; a network failure moves on to the
+  /// next one and remembers it, so later calls go straight to the address that works.
+  static Future<http.Response> _send(String method, String path, Map<String, String> headers, Object? body) async {
+    Object? last;
+    for (final base in List.of(_bases)) {
+      try {
+        final uri = Uri.parse('$base$path');
+        final r = await (method == 'POST' ? http.post(uri, headers: headers, body: jsonEncode(body ?? {})) : http.get(uri, headers: headers)).timeout(const Duration(seconds: 15));
+        if (r.statusCode == 502 || r.statusCode == 504 || (r.statusCode == 503 && !r.body.contains('"error"'))) throw Exception('gateway ${r.statusCode}');
+        if (base != _bases.first) _bases = [base, ..._bases.where((b) => b != base)];
+        return r;
+      } catch (e) {
+        last = e;
+      }
+    }
+    throw last ?? Exception('unreachable');
+  }
 
   static Future<String> _deviceId() async {
     if (_device != null) return _device!;
@@ -40,8 +66,7 @@ class Api {
     final keep = cache ?? method == 'GET';
     try {
       final headers = {'Content-Type': 'application/json', 'X-Device-Id': await _deviceId()};
-      final uri = Uri.parse('$apiBase$path');
-      final r = await (method == 'POST' ? http.post(uri, headers: headers, body: jsonEncode(body ?? {})) : http.get(uri, headers: headers)).timeout(const Duration(seconds: 12));
+      final r = await _send(method, path, headers, body);
       dynamic j;
       try {
         j = jsonDecode(utf8.decode(r.bodyBytes));
