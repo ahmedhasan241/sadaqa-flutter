@@ -233,6 +233,10 @@ class _HomeScreenState extends State<HomeScreen> {
               Tile(icon: Icons.fingerprint_rounded, label: 'المسبحة', onTap: () => go(context, const TasbihScreen())),
               Tile(icon: Icons.checklist_rounded, label: 'صلواتي ${toAr(prayed.length)}/٥', onTap: () => go(context, const TrackerScreen())),
               Tile(icon: Icons.explore_rounded, label: 'القبلة', onTap: () => go(context, const QiblaScreen())),
+              Tile(icon: Icons.favorite_rounded, label: 'صلِّ على النبي ﷺ', onTap: () => go(context, routeFor('/salawat')!)),
+              Tile(icon: Icons.healing_rounded, label: 'الرقية الشرعية', onTap: () => go(context, routeFor('/ruqyah')!)),
+              Tile(icon: Icons.menu_book_rounded, label: 'المصحف', onTap: () => go(context, routeFor('/mushaf')!)),
+              Tile(icon: Icons.shield_rounded, label: 'حصن المسلم', onTap: () => go(context, routeFor('/hisn')!)),
             ]),
             if (ayah != null) ...[
               const SectionTitle('آية اليوم'),

@@ -12,6 +12,8 @@ import 'screens/misc.dart';
 import 'screens/podcasts.dart';
 import 'screens/prayer_guide.dart';
 import 'screens/quiz.dart';
+import 'screens/salawat.dart';
+import 'screens/deceased.dart';
 import 'screens/watch.dart';
 import 'screens/mushaf.dart';
 import 'screens/quran_extra.dart';
@@ -52,6 +54,9 @@ Widget? routeFor(String path) {
     '/hadith' => const HadithBooksScreen(),
     '/hadith-check' => const HadithCheckScreen(),
     '/hifz' => const HifzScreen(),
+    '/salawat' => const SalawatScreen(),
+    '/ruqyah' => const RuqyahScreen(),
+    '/deceased' => const DeceasedScreen(),
     _ => null,
   };
 }

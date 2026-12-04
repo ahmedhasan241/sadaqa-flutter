@@ -152,10 +152,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ]),
       ),
-      const SectionTitle('أذكار متنوعة طوال اليوم'),
+      const SectionTitle('تذكيرات متنوعة طوال اليوم'),
       AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('تسبيح واستغفار وصلاة على النبي ﷺ وتهليل… ذكرٌ مختلف كل مرة، يُقرأ بصوت مسجَّل من حصن المسلم.', style: mutedStyle),
+          const Text('كل مرة تذكير مختلف: ذكر بصوت مسجَّل، أو آية، أو حديث صحيح، أو دعاء — وكل تذكير يفتح الشاشة المناسبة له.', style: mutedStyle),
           gap,
           _choice<int>('كل', v.dhikrEvery, const [(0, 'إيقاف'), (5, '٥ دقائق'), (10, '١٠ دقائق'), (15, '١٥ دقيقة'), (30, '٣٠ دقيقة'), (60, 'ساعة')], (x) => _update((s) => s.dhikrEvery = x)),
           if (v.dhikrEvery > 0) ...[
@@ -172,7 +172,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _choice<int>('تذكير بالصلاة على النبي ﷺ', v.salawatEvery, const [(0, 'إيقاف'), (5, 'كل ٥ دقائق'), (10, '١٠ دقائق'), (15, '١٥ دقيقة'), (30, '٣٠ دقيقة'), (60, 'كل ساعة')], (x) => _update((s) => s.salawatEvery = x)),
-          if (v.salawatEvery > 0) const Text('يعمل طوال اليوم والليل بصوت الأذكار المختار. الصلاة على النبي ﷺ موجودة أيضًا ضمن «أذكار متنوعة».', style: mutedStyle),
+          if (v.salawatEvery > 0) const Text('يعمل طوال اليوم والليل، بصيغ صحيحة متنوعة، ويُقرأ بصوت مسجَّل إن اخترت «الذكر بصوت». اضغط على التنبيه لتفتح عدّاد الصلاة على النبي ﷺ.', style: mutedStyle),
         ]),
       ),
       const SectionTitle('القارئ الافتراضي'),

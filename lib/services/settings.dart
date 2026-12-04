@@ -21,10 +21,10 @@ class NotifySettings {
   int remindersPerDay = 3;
   bool nasiha = true;
   String nasihaTime = '08:30';
-  int dhikrEvery = 10; // varied spoken adhkar every N minutes; 0 = off
+  int dhikrEvery = 60; // varied reminders (spoken adhkar, ayat, hadith, duas) every N minutes; 0 = off
   String dhikrSound = 'voice'; // voice | chime | silent
   bool dhikrNight = true;
-  int salawatEvery = 0;
+  int salawatEvery = 5; // «صلِّ على النبي ﷺ» every N minutes; 0 = off
   bool challenges = true;
   bool streak = true;
   bool seasons = true;
@@ -91,6 +91,16 @@ class NotifySettings {
     return s;
   }
 
-  static Future<NotifySettings> load() async => fromJson(Map<String, dynamic>.from(await Store.get<Map>('notify', {})));
+  static Future<NotifySettings> load() async {
+    final s = fromJson(Map<String, dynamic>.from(await Store.get<Map>('notify', {})));
+    // v1.3: salawat every 5 minutes and varied reminders hourly, also for people who installed before.
+    if (!await Store.get<bool>('notifyV13', false)) {
+      s.salawatEvery = 5;
+      s.dhikrEvery = 60;
+      await s.save();
+      await Store.set('notifyV13', true);
+    }
+    return s;
+  }
   Future<void> save() => Store.set('notify', toJson());
 }

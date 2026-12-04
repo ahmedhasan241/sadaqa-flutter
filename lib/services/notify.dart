@@ -134,7 +134,9 @@ class Notify {
     final a = _android;
     if (a == null) return;
     final ids = {for (final c in Ch.values) _channel(c, s)};
-    if (s.dhikrEvery > 0) {
+    if (s.dhikrEvery > 0 || s.salawatEvery > 0) {
+      ids.add('dhikr_chime');
+      ids.add('dhikr_silent');
       if (s.dhikrSound == 'voice') {
         for (final d in voiced) {
           ids.add('dhikr_voice_${d['sound']}');
@@ -189,7 +191,15 @@ class Notify {
 
       final days = await Prayer.days(_daysAhead);
       final act = await Tracker.activity();
-      final slots = dhikrSlots(s.dhikrEvery, s.dhikrNight, voiced.length, DateTime.now().difference(DateTime(DateTime.now().year)).inDays);
+      // Varied reminders: spoken adhkar interleaved with ayat, hadith and duas.
+      final hourly = (await Repo.load('hourly')) as Map;
+      final pool = (hourly['HOURLY'] as List).cast<Map>();
+      final varied = <Map>[];
+      for (var i = 0; i < voiced.length || i < pool.length; i++) {
+        if (i < voiced.length) varied.add({...voiced[i] as Map, 'route': '/tasbih'});
+        if (i < pool.length) varied.add(pool[i]);
+      }
+      final slots = dhikrSlots(s.dhikrEvery, s.dhikrNight, varied.length, DateTime.now().difference(DateTime(DateTime.now().year)).inDays);
       final chList = await Repo.challenges();
       final chStore = await Challenges.store();
       final tracker = await Tracker.all();
@@ -219,26 +229,30 @@ class Notify {
         );
       }
       // «صلِّ على النبي ﷺ» every N minutes: one repeating alert, outside the schedule budget.
+      // The wording rotates each time the plan is refreshed; with the voice setting it is said aloud.
       if (s.salawatEvery > 0) {
-        final sound = s.reminderSound;
+        final forms = (hourly['SALAWAT'] as List).cast<Map>();
+        final f = forms[(DateTime.now().millisecondsSinceEpoch ~/ 60000) % forms.length];
+        final ch = s.dhikrSound == 'voice' ? 'dhikr_voice_dhikr_03' : (s.dhikrSound == 'silent' ? 'dhikr_silent' : 'dhikr_chime');
         await _plugin.periodicallyShowWithDuration(
           id: 3999999,
           repeatDurationInterval: Duration(minutes: s.salawatEvery < 1 ? 1 : s.salawatEvery),
-          notificationDetails: NotificationDetails(android: _details('reminders_$sound')),
+          notificationDetails: NotificationDetails(android: _details(ch, big: f['text'])),
           androidScheduleMode: mode,
-          title: 'صلِّ على النبي ﷺ',
-          body: 'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى نَبِيِّنَا مُحَمَّدٍ',
-          payload: 'route|/tasbih',
+          title: f['title'],
+          body: f['text'],
+          payload: 'route|/salawat',
         );
       }
       // Varied adhkar: each time of day repeats daily, so they keep coming even if the app stays closed.
       final now = tz.TZDateTime.now(tz.local);
       for (var i = 0; i < slots.length; i++) {
         final sl = slots[i];
-        final d = voiced[sl.index];
+        final d = varied[sl.index];
+        final spoken = d['sound'] != null;
         var when = tz.TZDateTime(tz.local, now.year, now.month, now.day, sl.hour, sl.minute);
         if (!when.isAfter(now)) when = when.add(const Duration(days: 1));
-        final ch = s.dhikrSound == 'voice' ? 'dhikr_voice_${d['sound']}' : 'dhikr_${s.dhikrSound}';
+        final ch = s.dhikrSound == 'voice' ? (spoken ? 'dhikr_voice_${d['sound']}' : 'dhikr_chime') : 'dhikr_${s.dhikrSound}';
         await _plugin.zonedSchedule(
           id: dhikrIdBase + i,
           scheduledDate: when,
@@ -246,7 +260,7 @@ class Notify {
           androidScheduleMode: mode,
           title: d['title'],
           body: d['text'],
-          payload: 'route|/tasbih',
+          payload: 'route|${d['route'] ?? '/tasbih'}',
           matchDateTimeComponents: DateTimeComponents.time,
         );
       }

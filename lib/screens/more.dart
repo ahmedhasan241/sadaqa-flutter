@@ -17,6 +17,7 @@ import 'misc.dart';
 import 'podcasts.dart';
 import 'prayer_guide.dart';
 import 'quiz.dart';
+import 'salawat.dart';
 import 'watch.dart';
 import 'mushaf.dart';
 import 'quran.dart';
@@ -71,6 +72,8 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(icon: Icons.accessibility_new_rounded, label: 'دليل الصلاة', onTap: () => go(context, const PrayerGuideScreen())),
           Tile(icon: Icons.checklist_rounded, label: 'متابعة العبادات', onTap: () => go(context, const TrackerScreen())),
           Tile(icon: Icons.fingerprint_rounded, label: 'المسبحة', onTap: () => go(context, const TasbihScreen())),
+          Tile(icon: Icons.favorite_rounded, label: 'الصلاة على النبي ﷺ', onTap: () => go(context, const SalawatScreen())),
+          Tile(icon: Icons.healing_rounded, label: 'الرقية الشرعية', onTap: () => go(context, const RuqyahScreen())),
           Tile(icon: Icons.shield_rounded, label: 'حصن المسلم', onTap: () => go(context, const HisnScreen())),
           Tile(icon: Icons.wb_sunny_rounded, label: 'أذكار الصباح', onTap: () => go(context, const AzkarReader(id: 'morning'))),
           Tile(icon: Icons.explore_rounded, label: 'القبلة', onTap: () => go(context, const QiblaScreen())),
