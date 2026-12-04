@@ -110,19 +110,22 @@ class Notify {
     return '${c.name}_$sound';
   }
 
+  /// Android fixes a channel's sound once created, so a new sound needs a new channel id.
+  static const _salawatChannel = 'salawat_voice_salawat';
+
   static AndroidNotificationChannel _channelSpec(String id) {
     final parts = id.split('_');
     final kind = parts.first;
     final sound = parts.sublist(1).join('_');
-    final names = {'prayer': 'مواقيت الصلاة', 'nudge': 'هل صلّيت؟ (بعد الأذان)', 'azkar': 'الأذكار', 'reminders': 'تذكيرات إسلامية', 'dhikr': 'أذكار متنوعة'};
-    final importance = sound == 'silent' ? Importance.low : (kind == 'prayer' ? Importance.max : (kind == 'reminders' || kind == 'dhikr' ? Importance.defaultImportance : Importance.high));
+    final names = {'prayer': 'مواقيت الصلاة', 'nudge': 'هل صلّيت؟ (بعد الأذان)', 'azkar': 'الأذكار', 'reminders': 'تذكيرات إسلامية', 'dhikr': 'أذكار متنوعة', 'salawat': 'صلّي على محمد ﷺ'};
+    final importance = sound == 'silent' ? Importance.low : (kind == 'prayer' ? Importance.max : (kind == 'reminders' || kind == 'dhikr' || kind == 'salawat' ? Importance.defaultImportance : Importance.high));
     AndroidNotificationSound? snd;
     if (sound == 'adhan') snd = const RawResourceAndroidNotificationSound('adhan');
     if (sound == 'chime') snd = const RawResourceAndroidNotificationSound('chime');
     if (sound.startsWith('voice')) snd = RawResourceAndroidNotificationSound(sound.replaceFirst('voice_', ''));
     return AndroidNotificationChannel(
       id,
-      '${names[kind] ?? kind} — ${_soundLabel[sound.startsWith('voice') ? 'voice' : sound] ?? sound}${sound.startsWith('voice_') ? ' ${sound.substring(sound.length - 2)}' : ''}',
+      kind == 'salawat' ? names[kind]! : '${names[kind] ?? kind} — ${_soundLabel[sound.startsWith('voice') ? 'voice' : sound] ?? sound}${sound.startsWith('voice_') ? ' ${sound.substring(sound.length - 2)}' : ''}',
       importance: importance,
       playSound: sound != 'silent',
       sound: snd,
@@ -134,6 +137,7 @@ class Notify {
     final a = _android;
     if (a == null) return;
     final ids = {for (final c in Ch.values) _channel(c, s)};
+    if (s.salawatEvery > 0) ids.add(s.dhikrSound == 'silent' ? 'dhikr_silent' : _salawatChannel);
     if (s.dhikrEvery > 0 || s.salawatEvery > 0) {
       ids.add('dhikr_chime');
       ids.add('dhikr_silent');
@@ -231,8 +235,9 @@ class Notify {
       // «صلِّ على سيدنا محمد ﷺ» every N minutes (default 2): one repeating alert that replaces itself,
       // outside the schedule budget, with one fixed wording and no counts. With the voice setting it is said aloud.
       if (s.salawatEvery > 0) {
-        const f = {'title': 'صلِّ على سيدنا محمد ﷺ', 'text': 'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ'};
-        final ch = s.dhikrSound == 'voice' ? 'dhikr_voice_dhikr_03' : (s.dhikrSound == 'silent' ? 'dhikr_silent' : 'dhikr_chime');
+        const f = {'title': 'صلّي على محمد ﷺ', 'text': 'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ'};
+        // Its own channel with the spoken «صلّي على محمد» clip (res/raw/salawat.mp3), whatever the adhkar sound is.
+        final ch = s.dhikrSound == 'silent' ? 'dhikr_silent' : _salawatChannel;
         await _plugin.periodicallyShowWithDuration(
           id: 3999999,
           repeatDurationInterval: Duration(minutes: s.salawatEvery < 1 ? 1 : s.salawatEvery),
@@ -288,6 +293,12 @@ class Notify {
     final s = await NotifySettings.load();
     final when = tz.TZDateTime.now(tz.local).add(const Duration(seconds: 5));
     final mode = await canExact() ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
+    if (kind == 'salawat') {
+      await _ensureChannels(s, voiced: await Repo.voicedDhikr());
+      final ch = s.dhikrSound == 'silent' ? 'dhikr_silent' : _salawatChannel;
+      await _plugin.zonedSchedule(id: 4000002, scheduledDate: when, notificationDetails: NotificationDetails(android: _details(ch)), androidScheduleMode: mode, title: 'صلّي على محمد ﷺ', body: 'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ', payload: 'route|/salawat');
+      return true;
+    }
     if (kind == 'dhikr') {
       final voiced = await Repo.voicedDhikr();
       await _ensureChannels(s, voiced: voiced);
