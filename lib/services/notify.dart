@@ -111,7 +111,7 @@ class Notify {
   }
 
   /// Android fixes a channel's sound once created, so a new sound needs a new channel id.
-  static const _salawatChannel = 'salawat_voice_salawat';
+  static const _salawatChannel = 'salawat_voice_salawat_sheikh';
 
   static AndroidNotificationChannel _channelSpec(String id) {
     final parts = id.split('_');
@@ -137,6 +137,7 @@ class Notify {
     final a = _android;
     if (a == null) return;
     final ids = {for (final c in Ch.values) _channel(c, s)};
+    await a.deleteNotificationChannel(channelId: 'salawat_voice_salawat'); // v1.4.1's computer voice
     if (s.salawatEvery > 0) ids.add(s.dhikrSound == 'silent' ? 'dhikr_silent' : _salawatChannel);
     if (s.dhikrEvery > 0 || s.salawatEvery > 0) {
       ids.add('dhikr_chime');
@@ -236,7 +237,7 @@ class Notify {
       // outside the schedule budget, with one fixed wording and no counts. With the voice setting it is said aloud.
       if (s.salawatEvery > 0) {
         const f = {'title': 'صلّي على محمد ﷺ', 'text': 'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ'};
-        // Its own channel with the spoken «صلّي على محمد» clip (res/raw/salawat.mp3), whatever the adhkar sound is.
+        // Its own channel with the spoken «صلّي على محمد» clip (res/raw/salawat_sheikh.mp3, the sheikh from Hisn al-Muslim), whatever the adhkar sound is.
         final ch = s.dhikrSound == 'silent' ? 'dhikr_silent' : _salawatChannel;
         await _plugin.periodicallyShowWithDuration(
           id: 3999999,

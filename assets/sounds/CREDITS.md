@@ -9,4 +9,4 @@ To use a different adhan, replace these files (keep the names) and rebuild the a
 - `dhikr_01.mp3` … `dhikr_13.mp3` — short adhkar from the Hisn al-Muslim audio published on
   hisnmuslim.com (the same recordings the app streams on the Hisn screens). Trimmed, volume-levelled
   and re-encoded to mono 48 kbps. Source items: 91, 96, 98, 240, 241, 245, 128, 264, 259, 48, 83, 181, 196.
-- `salawat.mp3` — «صلّي على محمد» generated for this app with the Windows "Microsoft Hoda" (ar-EG) text-to-speech voice.
+- `salawat_sheikh.mp3` — «اللهم صل وسلم على نبينا محمد», the first phrase of Hisn al-Muslim item 98 (hisnmuslim.com), without the spoken count.
