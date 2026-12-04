@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:http/http.dart' as http;
 import 'store.dart';
 
-const apiBase = 'https://sadaqa-api-production.up.railway.app';
+const apiBase = 'https://sadaqa-api.vercel.app';
 
 /// Second route to the same server through the web app's host (Vercel forwards /api/*),
 /// used when the direct address can't be reached from the user's network.
