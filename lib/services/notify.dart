@@ -22,7 +22,8 @@ const _icon = 'ic_stat_sadaqa';
 final ValueNotifier<String?> pendingRoute = ValueNotifier(null);
 
 // Many phones refuse new alarms past ~500 per app: the daily adhkar and the dated plan share 420.
-const _budget = 420, _datedMax = 180, _daysAhead = 14;
+/// Android allows ~500 pending alarms per app; stay under it.
+const _budget = 470, _datedMax = 180, _daysAhead = 14;
 
 /// «صلّيت» / «صلّيت جماعة» / «إغلاق» — handled even when the app is closed (background isolate).
 @pragma('vm:entry-point')
@@ -216,7 +217,6 @@ class Notify {
         if (i < voiced.length) varied.add({...voiced[i] as Map, 'route': '/tasbih'});
         if (i < pool.length) varied.add(pool[i]);
       }
-      final slots = dhikrSlots(s.dhikrEvery, s.dhikrNight, varied.length, DateTime.now().difference(DateTime(DateTime.now().year)).inDays);
       final chList = await Repo.challenges();
       final chStore = await Challenges.store();
       final tracker = await Tracker.all();
@@ -227,8 +227,19 @@ class Notify {
       }).map((c) => c['title'] as String).toList();
       var plan = buildSchedule(s, days, DateTime.now(), Ctx(prayedToday: await Tracker.prayedOn(dateKey()), streak: s.streak ? act.$1 : 0, activeToday: act.$2, challengesActive: active.length, challengesPendingToday: pending),
           reminders: await Repo.reminders(), nasiha: await Repo.nasiha());
-      final room = (_budget - slots.length).clamp(0, _datedMax);
-      if (plan.length > room) plan = plan.sublist(0, room);
+      if (plan.length > _datedMax) plan = plan.sublist(0, _datedMax);
+      // One timeline: the adhan gets a quiet window, every alert its own minute, and salawat/adhkar
+      // fill the free minutes for as many hours as the alarm budget allows (re-planned on every open).
+      final t = spaceOut(plan,
+          salawatEvery: s.salawatEvery,
+          dhikrEvery: s.dhikrEvery,
+          dhikrNight: s.dhikrNight,
+          now: DateTime.now(),
+          dhikrCount: varied.length,
+          dayOffset: DateTime.now().difference(DateTime(DateTime.now().year)).inDays,
+          budget: _budget - plan.length);
+      plan = t.plan;
+      final filler = t.filler;
 
       await _plugin.cancelAll();
       final exact = await canExact();
@@ -248,30 +259,27 @@ class Notify {
           payload: isPrayer ? 'prayer|${p.prayerDay}|${p.prayerKey}' : 'route|${p.route ?? '/'}',
         );
       }
-      // «صلِّ على سيدنا محمد ﷺ» every N minutes (default 2): one repeating alert that replaces itself,
-      // outside the schedule budget, with one fixed wording and no counts. With the voice setting it is said aloud.
-      if (s.salawatEvery > 0) {
-        const f = {'title': 'صلّي على محمد ﷺ', 'text': 'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ'};
-        // Its own channel with the spoken «صلّي على محمد» clip (res/raw/salawat_sheikh.mp3, the sheikh from Hisn al-Muslim), whatever the adhkar sound is.
-        final ch = s.dhikrSound == 'silent' ? 'dhikr_silent' : _salawatChannel;
-        await _plugin.periodicallyShowWithDuration(
-          id: 3999999,
-          repeatDurationInterval: Duration(minutes: s.salawatEvery < 1 ? 1 : s.salawatEvery),
-          notificationDetails: NotificationDetails(android: _details(ch, big: f['text'])),
-          androidScheduleMode: mode,
-          title: f['title'],
-          body: f['text'],
-          payload: 'route|/salawat',
-        );
-      }
-      // Varied adhkar: each time of day repeats daily, so they keep coming even if the app stays closed.
-      final now = tz.TZDateTime.now(tz.local);
-      for (var i = 0; i < slots.length; i++) {
-        final sl = slots[i];
+      // Salawat («صلّي على محمد ﷺ», spoken by the sheikh) and the varied adhkar, each on its own free minute.
+      // Each one leaves the tray by itself before the next, so they don't pile up.
+      const f = {'title': 'صلّي على محمد ﷺ', 'text': 'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ'};
+      final salCh = s.dhikrSound == 'silent' ? 'dhikr_silent' : _salawatChannel;
+      for (var i = 0; i < filler.length; i++) {
+        final sl = filler[i];
+        final when = tz.TZDateTime.from(sl.at, tz.local);
+        if (sl.salawat) {
+          await _plugin.zonedSchedule(
+            id: salawatIdBase + i,
+            scheduledDate: when,
+            notificationDetails: NotificationDetails(android: _details(salCh, big: f['text'], lastsMinutes: s.salawatEvery)),
+            androidScheduleMode: mode,
+            title: f['title'],
+            body: f['text'],
+            payload: 'route|/salawat',
+          );
+          continue;
+        }
         final d = varied[sl.index];
         final spoken = d['sound'] != null;
-        var when = tz.TZDateTime(tz.local, now.year, now.month, now.day, sl.hour, sl.minute);
-        if (!when.isAfter(now)) when = when.add(const Duration(days: 1));
         final ch = s.dhikrSound == 'voice' ? (spoken ? 'dhikr_voice_${d['sound']}' : 'dhikr_chime') : 'dhikr_${s.dhikrSound}';
         await _plugin.zonedSchedule(
           id: dhikrIdBase + i,
@@ -281,11 +289,10 @@ class Notify {
           title: d['title'],
           body: d['text'],
           payload: 'route|${d['route'] ?? '/tasbih'}',
-          matchDateTimeComponents: DateTimeComponents.time,
         );
       }
       await Store.set('notifySyncedAt', DateTime.now().toIso8601String());
-      return plan.length + slots.length + (s.salawatEvery > 0 ? 1 : 0);
+      return plan.length + filler.length;
     } catch (e) {
       debugPrint('notify sync failed: $e');
       return 0;

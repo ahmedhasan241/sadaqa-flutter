@@ -21,6 +21,7 @@ const followUps = 2;
 int _dayNum(String day) => DateTime.parse(day).difference(DateTime(2025)).inDays % 5000;
 int prayerAlertId(String day, String prayer, [int follow = 0]) => 1000000 + _dayNum(day) * 100 + prayerKeys.indexOf(prayer) * 10 + follow;
 const dhikrIdBase = 3000000;
+const salawatIdBase = 3500000;
 
 class Ctx {
   final List<String> prayedToday;
@@ -203,4 +204,83 @@ List<DhikrSlot> dhikrSlots(int every, bool night, int count, [int dayOffset = 0]
     out.add(DhikrSlot(m ~/ 60, m % 60, (k + dayOffset) % count));
   }
   return out;
+}
+
+/// Nothing else may sound from a minute before the adhan until it has finished (~2.5 min) with a margin.
+const adhanQuietBefore = 1, adhanQuietAfter = 4;
+
+/// A salawat or varied-dhikr alert placed on the timeline; [index] picks the dhikr.
+class FillerSlot {
+  final DateTime at;
+  final bool salawat;
+  final int index;
+  const FillerSlot(this.at, this.salawat, this.index);
+}
+
+bool isAdhan(Planned p) => p.channel == Ch.prayer && p.prayerKey != null;
+int _minuteOf(DateTime d) => d.millisecondsSinceEpoch ~/ 60000;
+DateTime _fromMinute(int m) => DateTime.fromMillisecondsSinceEpoch(m * 60000);
+
+/// One timeline for every alert, so no sound ever cuts another one off:
+/// each adhan owns its minute plus a quiet window around it; every other dated alert gets a minute
+/// of its own (all other clips are under 15 s), moved to the nearest free minute when needed; then
+/// salawat and the varied adhkar fill free minutes only, up to [budget] alerts. An adhkar slot that
+/// lands on a busy minute waits for the next free one; salawat keeps its rhythm.
+({List<Planned> plan, List<FillerSlot> filler}) spaceOut(List<Planned> plan, {required int salawatEvery, required int dhikrEvery, required bool dhikrNight, required DateTime now, required int dhikrCount, required int dayOffset, required int budget, int horizonHours = 24}) {
+  final nowMin = _minuteOf(now);
+  final adhans = [for (final p in plan) if (isAdhan(p)) _minuteOf(p.at)];
+  bool quiet(int m) => adhans.any((a) => m >= a - adhanQuietBefore && m <= a + adhanQuietAfter);
+  final taken = <int>{...adhans};
+  bool busy(int m) => taken.contains(m) || quiet(m);
+
+  final placed = <Planned>[];
+  for (final p in plan) {
+    if (isAdhan(p)) {
+      placed.add(p);
+      continue;
+    }
+    final m0 = _minuteOf(p.at);
+    int? found;
+    // Nearest free minute: 0, +1, −1, +2, −2… (a heads-up before the adhan stays before it).
+    for (var k = 0; k < 240 && found == null; k++) {
+      for (final m in k == 0 ? [m0] : [m0 + k, m0 - k]) {
+        if (m > nowMin && !busy(m)) {
+          found = m;
+          break;
+        }
+      }
+    }
+    if (found == null) {
+      placed.add(p);
+      continue;
+    }
+    taken.add(found);
+    placed.add(found == m0 ? p : Planned(_fromMinute(found), p.title, p.body, p.channel, route: p.route, id: p.id, prayerKey: p.prayerKey, prayerDay: p.prayerDay, sticky: p.sticky));
+  }
+
+  final filler = <FillerSlot>[];
+  final end = nowMin + horizonHours * 60;
+  final sal = salawatEvery > 0 ? salawatEvery : 0;
+  final every = dhikrEvery > 0 ? (dhikrEvery < 5 ? 5 : dhikrEvery) : 0;
+  var lastSal = nowMin - sal;
+  var waiting = false;
+  var k = 0;
+  for (var m = nowMin + 1; m <= end && filler.length < budget; m++) {
+    final d = _fromMinute(m);
+    final mod = d.hour * 60 + d.minute;
+    final night = mod >= 23 * 60 || mod < 6 * 60;
+    if (every > 0 && dhikrCount > 0 && (dhikrNight || !night) && ((mod - 3) % every + every) % every == 0) waiting = true;
+    if (busy(m)) continue;
+    if (waiting) {
+      filler.add(FillerSlot(d, false, (k++ + dayOffset) % dhikrCount));
+      waiting = false;
+      continue;
+    }
+    if (sal > 0 && m - lastSal >= sal) {
+      filler.add(FillerSlot(d, true, 0));
+      lastSal = m;
+    }
+  }
+  placed.sort((a, b) => a.at.compareTo(b.at));
+  return (plan: placed, filler: filler);
 }
