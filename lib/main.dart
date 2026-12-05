@@ -1,5 +1,6 @@
 import 'package:flutter_localizations/flutter_localizations.dart' hide GlobalMaterialLocalizations;
 import 'package:material_ui/material_ui.dart';
+import 'dart:async';
 import 'package:flutter/services.dart';
 import 'routes.dart';
 import 'screens/azkar.dart';
@@ -12,6 +13,7 @@ import 'services/crash.dart';
 import 'services/notify.dart';
 import 'widgets/intro.dart';
 import 'services/player.dart';
+import 'services/prayer.dart';
 import 'theme.dart';
 
 final navKey = GlobalKey<NavigatorState>();
@@ -23,8 +25,11 @@ Future<void> main() async {
   await Player.init();
   Player.wire();
   runApp(const SadaqaApp());
-  // Plan the reminders once the first screen is up.
-  Future.delayed(const Duration(seconds: 2), () => Notify.sync(ask: true));
+  // Once the first screen is up: find where the phone is (prayer times follow it), then plan the reminders.
+  Future.delayed(const Duration(seconds: 2), () async {
+    await Prayer.refreshAuto(ask: true, force: true);
+    await Notify.sync(ask: true);
+  });
 }
 
 class SadaqaApp extends StatelessWidget {
@@ -62,6 +67,7 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> with WidgetsBindingObserver {
   int tab = 0;
   final pages = const [HomeScreen(), QuranScreen(), AzkarScreen(), DeceasedScreen(), MoreScreen()];
+  Timer? _where;
 
   @override
   void initState() {
@@ -69,19 +75,36 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     pendingRoute.addListener(_openPending);
     WidgetsBinding.instance.addPostFrameCallback((_) => _openPending());
+    // While the app stays open (on a trip), look again every 15 minutes.
+    _where = Timer.periodic(const Duration(minutes: 15), (_) => _followLocation());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     pendingRoute.removeListener(_openPending);
+    _where?.cancel();
     super.dispose();
   }
 
   /// Coming back to the app: re-plan reminders (cheap, keeps prayer times and nudges fresh).
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s == AppLifecycleState.resumed) Notify.syncIfStale();
+    if (s == AppLifecycleState.resumed) _followLocation();
+  }
+
+  /// Automatic location: moved to another place → new prayer times and the adhan/alarms re-planned for it.
+  Future<void> _followLocation() async {
+    if (await Prayer.refreshAuto()) {
+      await Notify.sync();
+      final c = await Prayer.city();
+      final ctx = navKey.currentContext;
+      if (ctx != null && ctx.mounted) {
+        ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(SnackBar(content: Text('📍 مواقيت الصلاة الآن حسب ${c.name}')));
+      }
+    } else {
+      await Notify.syncIfStale();
+    }
   }
 
   void _openPending() {

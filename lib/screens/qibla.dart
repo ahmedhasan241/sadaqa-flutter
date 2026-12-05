@@ -39,6 +39,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
   void initState() {
     super.initState();
     _loadCity();
+    Prayer.changed.addListener(_loadCity);
     final events = FlutterCompass.events;
     if (events == null) {
       noSensor = true;
@@ -81,6 +82,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
 
   @override
   void dispose() {
+    Prayer.changed.removeListener(_loadCity);
     sub?.cancel();
     super.dispose();
   }

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:adhan/adhan.dart' as ad;
 import 'package:geolocator/geolocator.dart';
 import 'package:hijri/hijri_calendar.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:http/http.dart' as http;
 import 'store.dart';
 
@@ -53,7 +54,100 @@ class Prayer {
     return j == null ? cairo : City.fromJson(j);
   }
 
-  static Future<void> setCity(City c) => Store.set('city', c.toJson());
+  /// A city picked by hand (search) stops the automatic location; «موقعي» turns it back on.
+  static Future<void> setCity(City c, {bool manual = true}) async {
+    await Store.set('city', c.toJson());
+    await Store.set('cityAuto', !manual);
+    changed.value++;
+  }
+
+  /// True (the default) = prayer times follow where the phone is, checked on every open.
+  static Future<bool> isAuto() => Store.get<bool>('cityAuto', true);
+
+  /// Bumped whenever the place changes, so open screens reload their times.
+  static final changed = ValueNotifier<int>(0);
+  static DateTime? _lastCheck;
+
+  /// Automatic mode: finds where the phone is now and switches the city when it moved more than
+  /// ~3 km (travel, another city). Without location access it falls back to the city of the
+  /// internet connection the first time. Returns true when the place changed.
+  static Future<bool> refreshAuto({bool ask = false, bool force = false}) async {
+    if (!await isAuto()) return false;
+    final now = DateTime.now();
+    if (!force && _lastCheck != null && now.difference(_lastCheck!).inMinutes < 2) return false;
+    _lastCheck = now;
+    final saved = await Store.get<Map?>('city', null);
+    final old = saved == null ? null : City.fromJson(saved);
+    Position? pos;
+    try {
+      if (await Geolocator.isLocationServiceEnabled()) {
+        var perm = await Geolocator.checkPermission();
+        if (perm == LocationPermission.denied && ask) perm = await Geolocator.requestPermission();
+        if (perm == LocationPermission.always || perm == LocationPermission.whileInUse) {
+          // A fresh reading (the last known one can be from before a trip); the last one only if that fails.
+          pos = await _fix();
+          if (pos == null) {
+            final last = await Geolocator.getLastKnownPosition();
+            if (last != null && now.difference(last.timestamp).inHours < 6) pos = last;
+          }
+        }
+      }
+    } catch (_) {}
+    if (pos == null) {
+      // No GPS: only guess (from the internet connection) when we have never known the place.
+      if (old != null) return false;
+      final c = await _approximate();
+      if (c == null) return false;
+      await setCity(c, manual: false);
+      return true;
+    }
+    if (old != null && Geolocator.distanceBetween(old.lat, old.lng, pos.latitude, pos.longitude) < 3000) return false;
+    final c = await _named(pos.latitude, pos.longitude, fallback: old);
+    await setCity(c, manual: false);
+    return true;
+  }
+
+  /// Where the phone is now. A real fix first (GPS/Wi‑Fi — the low-power mode can just hand back
+  /// the cached place from before a trip), the low-power one only when that fails (indoors).
+  /// Only one reading per open / 15 minutes, so the battery cost is small.
+  static Future<Position?> _fix() async {
+    for (final (acc, secs) in const [(LocationAccuracy.high, 20), (LocationAccuracy.low, 10)]) {
+      try {
+        return await Geolocator.getCurrentPosition(locationSettings: LocationSettings(accuracy: acc, timeLimit: Duration(seconds: secs)));
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  /// Names a position (Arabic city name + country code for the calculation method).
+  static Future<City> _named(double lat, double lng, {City? fallback}) async {
+    var name = 'موقعي', country = '';
+    try {
+      final r = await http
+          .get(Uri.parse('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=$lat&longitude=$lng&localityLanguage=ar'))
+          .timeout(const Duration(seconds: 8));
+      final j = jsonDecode(r.body);
+      name = (j['city'] as String?)?.isNotEmpty == true ? j['city'] : ((j['locality'] as String?)?.isNotEmpty == true ? j['locality'] : name);
+      country = j['countryCode'] ?? '';
+    } catch (_) {
+      // Offline: keep the old name/country when the move is small, so the method doesn't change.
+      if (fallback != null && Geolocator.distanceBetween(fallback.lat, fallback.lng, lat, lng) < 50000) (name, country) = (fallback.name, fallback.country);
+    }
+    return City(name, country, lat, lng);
+  }
+
+  /// The city of the internet connection (no location permission needed).
+  static Future<City?> _approximate() async {
+    try {
+      final r = await http.get(Uri.parse('https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=ar')).timeout(const Duration(seconds: 8));
+      final j = jsonDecode(r.body);
+      if (j['latitude'] is! num || j['longitude'] is! num) return null;
+      final name = (j['city'] as String?)?.isNotEmpty == true ? j['city'] : (j['locality'] ?? 'موقعي');
+      return City(name, j['countryCode'] ?? '', (j['latitude'] as num).toDouble(), (j['longitude'] as num).toDouble());
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// Hijri day offset chosen in settings (−2…+2), for countries that sight the moon differently.
   static Future<int> hijriOffset() async => (await Store.get<num>('hijriOffset', 0)).toInt();
@@ -90,24 +184,19 @@ class Prayer {
     return ('Fajr', ds.last.t['Fajr']!);
   }
 
-  /// Uses the phone's location, names the place, and saves it. Returns null if not allowed.
+  /// «موقعي»: uses the phone's location now, saves it and turns automatic mode back on.
+  /// Returns null if location isn't allowed.
   static Future<City?> detect() async {
     if (!await Geolocator.isLocationServiceEnabled()) return null;
     var perm = await Geolocator.checkPermission();
     if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
     if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return null;
-    final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.low));
-    var name = 'موقعي', country = '';
-    try {
-      final r = await http
-          .get(Uri.parse('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${pos.latitude}&longitude=${pos.longitude}&localityLanguage=ar'))
-          .timeout(const Duration(seconds: 8));
-      final j = jsonDecode(r.body);
-      name = (j['city'] as String?)?.isNotEmpty == true ? j['city'] : (j['locality'] ?? name);
-      country = j['countryCode'] ?? '';
-    } catch (_) {}
-    final c = City(name, country, pos.latitude, pos.longitude);
-    await setCity(c);
+    final pos = await _fix();
+    if (pos == null) return null;
+    final saved = await Store.get<Map?>('city', null);
+    final c = await _named(pos.latitude, pos.longitude, fallback: saved == null ? null : City.fromJson(saved));
+    await setCity(c, manual: false);
+    _lastCheck = DateTime.now();
     return c;
   }
 

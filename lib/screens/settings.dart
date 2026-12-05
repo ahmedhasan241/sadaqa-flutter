@@ -20,6 +20,7 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   NotifySettings? s;
   City? city;
+  bool autoCity = true;
   int? count;
   bool exact = true;
   int hijriOffset = 0;
@@ -39,8 +40,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final n = await Notify.pendingCount();
     final e = await Notify.canExact();
     final h = await Prayer.hijriOffset();
+    final a = await Prayer.isAuto();
     reciter = (await Reciters.choice())['name'] ?? '';
-    if (mounted) setState(() => (s = v, city = c, count = n, exact = e, hijriOffset = h));
+    if (mounted) setState(() => (s = v, city = c, count = n, exact = e, hijriOffset = h, autoCity = a));
   }
 
   void _update(void Function(NotifySettings) f) {
@@ -98,11 +100,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
       const SectionTitle('المدينة ومواقيت الصلاة'),
       AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('حسب موقعك الحالي: ${city?.name ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Row(children: [
+            Icon(autoCity ? Icons.my_location_rounded : Icons.location_city_rounded, color: C.primary, size: 20),
+            const SizedBox(width: S.sm),
+            Expanded(child: Text(autoCity ? 'تلقائي حسب مكانك: ${city?.name ?? ''}' : 'مدينة مختارة: ${city?.name ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700))),
+          ]),
+          Text(
+            autoCity
+                ? 'المواقيت والأذان بيتحدّثوا لوحدهم لما تسافر أو تتنقل — كل ما تفتح التطبيق'
+                : 'المواقيت ثابتة على المدينة دي. اضغط «موقعي» عشان ترجع للتلقائي',
+            style: mutedStyle.copyWith(fontSize: 12.5),
+          ),
           const SizedBox(height: S.sm),
           Row(children: [
             Expanded(
-              child: AppButton('موقعي', outline: true, icon: Icons.my_location_rounded, onPressed: () async {
+              child: AppButton(autoCity ? 'حدّث موقعي' : 'موقعي (تلقائي)', outline: true, icon: Icons.my_location_rounded, onPressed: () async {
                 final c = await Prayer.detect();
                 if (c == null && context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لم يتم السماح بالموقع')));
                 await Notify.sync();
