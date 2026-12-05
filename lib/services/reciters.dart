@@ -114,7 +114,10 @@ class Reciters {
         [Moshaf(900000 + (q['id'] as int), label, _qaFiles + q['relative_path'], all114, qa: q['id'])],
       ));
     }
-    return _all = [...mp3, ...extra]..sort((a, b) => a.name.compareTo(b.name));
+    // Arabic names first (plain compareTo puts Latin letters before Arabic, so the few QuranicAudio
+    // reciters without an Arabic name used to head the list).
+    int latin(Reciter r) => RegExp(r'^[؀-ۿ]').hasMatch(r.name) ? 0 : 1;
+    return _all = [...mp3, ...extra]..sort((a, b) => latin(a) != latin(b) ? latin(a) - latin(b) : a.name.compareTo(b.name));
   }
 
   /// Surahs actually available for a QuranicAudio qari.

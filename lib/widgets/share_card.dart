@@ -102,7 +102,7 @@ class _ShareSheetState extends State<_ShareSheet> {
     setState(() => busy = true);
     try {
       final f = await _render();
-      await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'image/png')], text: 'من تطبيق «صدقة جارية» · $appLink'));
+      await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'image/png')], text: 'من تطبيق «صدقة جارية»'));
     } catch (_) {
       await SharePlus.instance.share(ShareParams(text: widget.content.plain));
     }
@@ -260,7 +260,6 @@ class _CardFace extends StatelessWidget {
                 const SizedBox(width: 8),
                 Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   Text('صدقة جارية', style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 17, color: t.text, height: 1.4)),
-                  Text(appLink, textDirection: TextDirection.ltr, style: TextStyle(color: t.sub, fontSize: 10.5, letterSpacing: 0.3)),
                 ]),
               ]),
             ]),

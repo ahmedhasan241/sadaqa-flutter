@@ -161,9 +161,14 @@ class Notify {
     }
   }
 
-  static AndroidNotificationDetails _details(String channel, {bool sticky = false, bool prayerButtons = false, String? big}) {
+  /// [lastsMinutes]: the alert takes itself down after that long (the varied adhkar make way for the next one
+  /// instead of piling up in the shade). Prayer alerts get their own group so Android never folds them —
+  /// and their «صلّيت» buttons — into the bundle of adhkar.
+  static AndroidNotificationDetails _details(String channel, {bool sticky = false, bool prayerButtons = false, String? big, int? lastsMinutes}) {
     final spec = _channelSpec(channel);
     return AndroidNotificationDetails(
+      groupKey: prayerButtons ? 'sadaqa.prayer' : null,
+      timeoutAfter: lastsMinutes != null && lastsMinutes > 0 ? lastsMinutes * 60000 : null,
       channel,
       spec.name,
       importance: spec.importance,
@@ -271,7 +276,7 @@ class Notify {
         await _plugin.zonedSchedule(
           id: dhikrIdBase + i,
           scheduledDate: when,
-          notificationDetails: NotificationDetails(android: _details(ch, big: d['text'])),
+          notificationDetails: NotificationDetails(android: _details(ch, big: d['text'], lastsMinutes: s.dhikrEvery)),
           androidScheduleMode: mode,
           title: d['title'],
           body: d['text'],
