@@ -188,6 +188,18 @@ class _DuaLibraryScreenState extends State<DuaLibraryScreen> {
             ]),
           ),
         ),
+      AppCard(
+        onTap: () => go(context, routeFor('/dua-guide')!),
+        child: const Row(children: [
+          IconCircle(Icons.back_hand_rounded, color: C.gold, bg: C.goldSoft),
+          SizedBox(width: S.md),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('آداب الدعاء وأوقات الإجابة', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            Text('متى يُستجاب الدعاء؟ وكيف تدعو؟ — بالأدلة الصحيحة', style: mutedStyle),
+          ])),
+          Icon(Icons.chevron_left_rounded, color: C.muted),
+        ]),
+      ),
       const SectionTitle('اختصارات'),
       TileGrid([
         Tile(icon: Icons.wb_sunny_rounded, label: 'أذكار الصباح', tint: C.gold, bg: C.goldSoft, onTap: () => go(context, const AzkarReader(id: 'morning'))),
@@ -325,6 +337,8 @@ const searchPlaces = <(String, String, IconData, String)>[
   ('التقويم الهجري', 'تقويم هجري مناسبات', Icons.calendar_month_rounded, '/calendar'),
   ('أعمال بأجور عظيمة', 'اجور اعمال فضائل', Icons.workspace_premium_rounded, '/deeds'),
   ('متابعة العبادات', 'متابعه عبادات صلوات', Icons.task_alt_rounded, '/tracker'),
+  ('السنن اليومية', 'سنن سنه يوميه سواك ضحي رواتب', Icons.wb_twilight_rounded, '/sunnah-daily'),
+  ('آداب الدعاء وأوقات الإجابة', 'اداب دعاء اوقات اجابه استجابه', Icons.back_hand_rounded, '/dua-guide'),
   ('منبهات الصلاة', 'منبه فجر صلاه استيقاظ', Icons.alarm_rounded, '/alarms'),
   ('التنبيهات والإعدادات', 'تنبيهات اذان اعدادات منبه', Icons.notifications_rounded, '/settings'),
 ];

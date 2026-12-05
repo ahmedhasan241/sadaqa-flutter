@@ -324,6 +324,17 @@ class _AzkarSearchScreenState extends State<AzkarSearchScreen> {
         text('${s.title} · ${d['title']}', d['text'], '', () => go(context, DuaShelfScreen(id: 'seasons', section: s.id)));
       }
     }
+    for (final g in (await Repo.load('sunnah_daily'))['groups'] as List) {
+      for (final it in g['items'] as List) {
+        text('السنن اليومية · ${g['title']}', '${it['title']}${it['detail'] != null ? ' — ${it['detail']}' : ''}', 'سنه', () => go(context, routeFor('/sunnah-daily')!));
+      }
+    }
+    final guide = await Repo.load('dua_guide');
+    for (final k in const ['times', 'adab']) {
+      for (final it in guide[k] as List) {
+        text(k == 'times' ? 'أوقات إجابة الدعاء' : 'آداب الدعاء', '${it['title']} — ${it['detail']}', 'دعاء اجابه', () => go(context, routeFor('/dua-guide')!));
+      }
+    }
     if (mounted) setState(() => all = out);
   }
 

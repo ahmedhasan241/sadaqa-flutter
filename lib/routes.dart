@@ -25,6 +25,7 @@ import 'screens/settings.dart';
 import 'screens/tasbih.dart';
 import 'screens/tracker.dart';
 import 'screens/alarms.dart';
+import 'screens/sunnah.dart';
 import 'util/ar.dart';
 
 /// Screens reachable from a notification or a link, by the same paths the RN app uses.
@@ -35,6 +36,8 @@ Widget? routeFor(String path) {
     return AlarmScreen(day: q['d'] ?? dateKey(), prayer: q['p'] ?? 'Fajr');
   }
   if (p == '/alarms') return const PrayerAlarmsScreen();
+  if (p == '/sunnah-daily') return const DailySunnahScreen();
+  if (p == '/dua-guide') return const DuaGuideScreen();
   if (p.startsWith('/azkar/')) return AzkarReader(id: p.substring(7));
   if (p.startsWith('/duas/')) return DuaShelfScreen(id: p.substring(6), section: Uri.parse(path).queryParameters['s']);
   if (p.startsWith('/plans/')) return PlanScreen(id: p.substring(7));

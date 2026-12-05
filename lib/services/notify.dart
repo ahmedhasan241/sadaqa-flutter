@@ -1,4 +1,4 @@
-import 'dart:ui' show DartPluginRegistrant;
+import 'dart:ui' show Color, DartPluginRegistrant;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -165,6 +165,9 @@ class Notify {
       channel,
       spec.name,
       icon: _icon,
+      color: const Color(0xFF2B3A6B),
+      largeIcon: const DrawableResourceAndroidBitmap('notif_alarm'),
+      subText: 'منبه الصلاة',
       importance: Importance.max,
       priority: Priority.max,
       sound: spec.sound,
@@ -255,9 +258,34 @@ class Notify {
   /// [lastsMinutes]: the alert takes itself down after that long (the varied adhkar make way for the next one
   /// instead of piling up in the shade). Prayer alerts get their own group so Android never folds them —
   /// and their «صلّيت» buttons — into the bundle of adhkar.
-  static AndroidNotificationDetails _details(String channel, {bool sticky = false, bool prayerButtons = false, String? big, int? lastsMinutes}) {
+  /// How each kind of alert looks: a coloured picture beside the text, the accent colour of the
+  /// small icon and buttons, and a short label under the app name.
+  static ({String icon, Color color, String label}) _look(String channel) {
+    final kind = channel.split('_').first;
+    return switch (kind) {
+      'prayer2' || 'prayer' => (icon: 'notif_prayer', color: const Color(0xFF11695A), label: 'مواقيت الصلاة'),
+      'nudge' => (icon: 'notif_prayer', color: const Color(0xFF11695A), label: 'هل صلّيت؟'),
+      'alarm' => (icon: 'notif_alarm', color: const Color(0xFF2B3A6B), label: 'منبه الصلاة'),
+      'azkar' => (icon: 'notif_azkar', color: const Color(0xFFB8822E), label: 'الأذكار'),
+      'salawat' => (icon: 'notif_salawat', color: const Color(0xFFB0574E), label: 'الصلاة على النبي ﷺ'),
+      'dhikr' => (icon: 'notif_azkar', color: const Color(0xFFB8822E), label: 'ذكر'),
+      _ => (icon: 'notif_reminder', color: const Color(0xFF2D6E8E), label: 'تذكير'),
+    };
+  }
+
+  static AndroidNotificationDetails _details(String channel, {bool sticky = false, bool prayerButtons = false, String? big, int? lastsMinutes, String? title, String? route}) {
     final spec = _channelSpec(channel);
+    var look = _look(channel);
+    // Qur'an reminders get the book picture.
+    if (route != null && (route.startsWith('/quran') || route.startsWith('/mushaf') || route.startsWith('/khatma'))) look = (icon: 'notif_quran', color: const Color(0xFF24486B), label: 'القرآن الكريم');
+    if (route != null && route.startsWith('/salawat')) look = _look('salawat');
     return AndroidNotificationDetails(
+      icon: _icon,
+      color: look.color,
+      largeIcon: DrawableResourceAndroidBitmap(look.icon),
+      subText: look.label,
+      ticker: title,
+      showWhen: true,
       groupKey: prayerButtons ? 'sadaqa.prayer' : null,
       timeoutAfter: lastsMinutes != null && lastsMinutes > 0 ? lastsMinutes * 60000 : null,
       channel,
@@ -271,7 +299,7 @@ class Notify {
       autoCancel: !sticky,
       category: sticky ? AndroidNotificationCategory.reminder : null,
       visibility: NotificationVisibility.public,
-      styleInformation: big != null ? BigTextStyleInformation(big) : null,
+      styleInformation: big != null ? BigTextStyleInformation(big, contentTitle: title, summaryText: look.label) : null,
       actions: prayerButtons
           ? const [
               AndroidNotificationAction(_actPrayed, '✅ صلّيت', cancelNotification: true),
@@ -354,7 +382,7 @@ class Notify {
         await _plugin.zonedSchedule(
           id: p.id ?? other++,
           scheduledDate: tz.TZDateTime.from(p.at, tz.local),
-          notificationDetails: NotificationDetails(android: _details(_channel(p.channel, s), sticky: p.sticky, prayerButtons: isPrayer, big: p.body)),
+          notificationDetails: NotificationDetails(android: _details(_channel(p.channel, s), sticky: p.sticky, prayerButtons: isPrayer, big: p.body, title: p.title, route: p.route)),
           androidScheduleMode: adhan && exact ? AndroidScheduleMode.alarmClock : mode,
           title: p.title,
           body: p.body,
@@ -372,7 +400,7 @@ class Notify {
           await _plugin.zonedSchedule(
             id: salawatIdBase + i,
             scheduledDate: when,
-            notificationDetails: NotificationDetails(android: _details(salCh, big: f['text'], lastsMinutes: s.salawatEvery)),
+            notificationDetails: NotificationDetails(android: _details(salCh, big: f['text'], lastsMinutes: s.salawatEvery, title: f['title'], route: '/salawat')),
             androidScheduleMode: mode,
             title: f['title'],
             body: f['text'],
@@ -386,7 +414,7 @@ class Notify {
         await _plugin.zonedSchedule(
           id: dhikrIdBase + i,
           scheduledDate: when,
-          notificationDetails: NotificationDetails(android: _details(ch, big: d['text'], lastsMinutes: s.dhikrEvery)),
+          notificationDetails: NotificationDetails(android: _details(ch, big: d['text'], lastsMinutes: s.dhikrEvery, title: d['title'])),
           androidScheduleMode: mode,
           title: d['title'],
           body: d['text'],

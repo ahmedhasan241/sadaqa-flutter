@@ -1,54 +1,79 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024">
   <defs>
-    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#F3D58C"/>
-      <stop offset="0.55" stop-color="#D9A955"/>
-      <stop offset="1" stop-color="#B07A28"/>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FBE7B0"/><stop offset="0.5" stop-color="#E2B562"/><stop offset="1" stop-color="#B57E2C"/>
     </linearGradient>
-    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#CFF1DD"/>
-      <stop offset="1" stop-color="#7CC7A0"/>
+    <linearGradient id="goldV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF1C7"/><stop offset="1" stop-color="#C8913A"/>
     </linearGradient>
-    <linearGradient id="leafGold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#F7E2A8"/>
-      <stop offset="1" stop-color="#D9A955"/>
+    <radialGradient id="sky" cx="50%" cy="40%" r="70%">
+      <stop offset="0" stop-color="#17595F"/><stop offset="0.65" stop-color="#0D3946"/><stop offset="1" stop-color="#0A2433"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#FFE7A3" stop-opacity="0.75"/><stop offset="0.45" stop-color="#FFD27A" stop-opacity="0.22"/><stop offset="1" stop-color="#FFD27A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mint" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#D7F5E4"/><stop offset="1" stop-color="#6CC49A"/>
     </linearGradient>
-    <mask id="moon">
-      <rect width="1024" height="1024" fill="#fff"/>
-      <circle cx="650" cy="318" r="74" fill="#000"/>
-    </mask>
-    <path id="lf" d="M0 0 C 26 -30 78 -34 116 -6 C 84 26 30 30 0 0 Z"/>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#BDEBFF"/><stop offset="1" stop-color="#3A9BD0"/>
+    </linearGradient>
+    <clipPath id="archClip"><path id="arch" d="M332 800 V478 C332 360 418 270 512 222 C606 270 692 360 692 478 V800 Z"/></clipPath>
+    <path id="leaf" d="M0 0 C 18 -26 22 -62 0 -96 C -22 -62 -18 -26 0 0 Z"/>
+    <mask id="moon"><rect width="1024" height="1024" fill="#fff"/><circle cx="426" cy="352" r="34" fill="#000"/></mask>
   </defs>
 
-  <!-- Rub el Hizb frame -->
-  <g fill="none" stroke="#F3D58C" stroke-opacity="0.28" stroke-width="10" stroke-linejoin="round">
-    <rect x="262" y="262" width="500" height="500" rx="18"/>
-    <rect x="262" y="262" width="500" height="500" rx="18" transform="rotate(45 512 512)"/>
+  <g transform="translate(512 512) scale(0.84) translate(-512 -500)">
+  <!-- Mihrab arch with a night sky -->
+  <path d="M332 800 V478 C332 360 418 270 512 222 C606 270 692 360 692 478 V800 Z" fill="url(#sky)"/>
+  <g clip-path="url(#archClip)">
+    <circle cx="512" cy="478" r="230" fill="url(#glow)"/>
+    <g fill="#FFF3D1">
+      <circle cx="600" cy="330" r="4"/><circle cx="640" cy="400" r="3"/><circle cx="380" cy="440" r="3"/>
+      <circle cx="560" cy="290" r="2.5"/><circle cx="660" cy="470" r="2.5"/><circle cx="372" cy="520" r="2.5"/>
+    </g>
   </g>
-  <circle cx="512" cy="512" r="196" fill="#0A4A40" fill-opacity="0.35"/>
+  <path d="M332 800 V478 C332 360 418 270 512 222 C606 270 692 360 692 478 V800" fill="none" stroke="url(#gold)" stroke-width="20" stroke-linejoin="round"/>
+  <path d="M362 800 V484 C362 384 432 308 512 266 C592 308 662 384 662 484 V800" fill="none" stroke="#F3D58C" stroke-opacity="0.45" stroke-width="5"/>
+  <!-- Finial on the apex -->
+  <circle cx="512" cy="200" r="13" fill="url(#gold)"/>
+  <path d="M512 160 C 500 175 500 186 512 192 C 524 186 524 175 512 160 Z" fill="url(#gold)"/>
 
-  <!-- Crescent and star -->
-  <circle cx="612" cy="342" r="86" fill="url(#gold)" mask="url(#moon)"/>
-  <path d="M700 402 l9 20 22 3 -16 15 4 22 -19 -11 -19 11 4 -22 -16 -15 22 -3z" fill="#F3D58C"/>
+  <!-- Crescent -->
+  <circle cx="448" cy="360" r="40" fill="url(#gold)" mask="url(#moon)"/>
 
-  <!-- Tree growing from the book -->
-  <path d="M512 640 C 506 580 520 520 508 460 C 502 430 510 405 512 388" fill="none" stroke="url(#gold)" stroke-width="16" stroke-linecap="round"/>
-  <g>
-    <use href="#lf" fill="url(#leaf)" transform="translate(514 590) rotate(-28) scale(0.95)"/>
-    <use href="#lf" fill="url(#leafGold)" transform="translate(512 600) rotate(208) scale(0.95)"/>
-    <use href="#lf" fill="url(#leafGold)" transform="translate(512 525) rotate(-36) scale(0.85)"/>
-    <use href="#lf" fill="url(#leaf)" transform="translate(510 535) rotate(212) scale(0.85)"/>
-    <use href="#lf" fill="url(#leaf)" transform="translate(508 462) rotate(-44) scale(0.72)"/>
-    <use href="#lf" fill="url(#leafGold)" transform="translate(508 470) rotate(218) scale(0.72)"/>
-    <use href="#lf" fill="url(#leaf)" transform="translate(512 392) rotate(-90) scale(0.62)"/>
+  <!-- Tree of light: trunk from a drop of water, crown as an eight-pointed rosette -->
+  <path d="M512 708 C 508 650 520 600 512 548" fill="none" stroke="url(#goldV)" stroke-width="18" stroke-linecap="round"/>
+  <path d="M512 640 C 540 628 556 606 562 584" fill="none" stroke="url(#goldV)" stroke-width="9" stroke-linecap="round"/>
+  <path d="M512 664 C 486 652 470 632 464 610" fill="none" stroke="url(#goldV)" stroke-width="9" stroke-linecap="round"/>
+  <g transform="translate(512 478)">
+    <use xlink:href="#leaf" fill="url(#mint)" transform="rotate(0)"/>
+    <use xlink:href="#leaf" fill="url(#gold)" transform="rotate(45)"/>
+    <use xlink:href="#leaf" fill="url(#mint)" transform="rotate(90)"/>
+    <use xlink:href="#leaf" fill="url(#gold)" transform="rotate(135)"/>
+    <use xlink:href="#leaf" fill="url(#mint)" transform="rotate(180)"/>
+    <use xlink:href="#leaf" fill="url(#gold)" transform="rotate(225)"/>
+    <use xlink:href="#leaf" fill="url(#mint)" transform="rotate(270)"/>
+    <use xlink:href="#leaf" fill="url(#gold)" transform="rotate(315)"/>
+    <use xlink:href="#leaf" fill="#F6DFA0" fill-opacity="0.9" transform="rotate(22.5) scale(0.55)"/>
+    <use xlink:href="#leaf" fill="#F6DFA0" fill-opacity="0.9" transform="rotate(67.5) scale(0.55)"/>
+    <use xlink:href="#leaf" fill="#F6DFA0" fill-opacity="0.9" transform="rotate(112.5) scale(0.55)"/>
+    <use xlink:href="#leaf" fill="#F6DFA0" fill-opacity="0.9" transform="rotate(157.5) scale(0.55)"/>
+    <use xlink:href="#leaf" fill="#F6DFA0" fill-opacity="0.9" transform="rotate(202.5) scale(0.55)"/>
+    <use xlink:href="#leaf" fill="#F6DFA0" fill-opacity="0.9" transform="rotate(247.5) scale(0.55)"/>
+    <use xlink:href="#leaf" fill="#F6DFA0" fill-opacity="0.9" transform="rotate(292.5) scale(0.55)"/>
+    <use xlink:href="#leaf" fill="#F6DFA0" fill-opacity="0.9" transform="rotate(337.5) scale(0.55)"/>
+    <circle r="26" fill="#FFF3CF"/>
+    <circle r="15" fill="url(#gold)"/>
   </g>
+  <use xlink:href="#leaf" fill="url(#mint)" transform="translate(562 586) rotate(40) scale(0.45)"/>
+  <use xlink:href="#leaf" fill="url(#gold)" transform="translate(464 612) rotate(-40) scale(0.45)"/>
 
-  <!-- Open book (mushaf) -->
-  <g>
-    <path d="M512 668 C 448 628 372 622 300 640 L 300 724 C 372 708 448 712 512 750 Z" fill="url(#gold)"/>
-    <path d="M512 668 C 576 628 652 622 724 640 L 724 724 C 652 708 576 712 512 750 Z" fill="url(#gold)"/>
-    <path d="M512 680 C 456 648 392 644 330 656 M512 702 C 456 672 392 668 330 680 M512 724 C 456 696 392 692 330 702" fill="none" stroke="#8A5A16" stroke-opacity="0.45" stroke-width="5" stroke-linecap="round"/>
-    <path d="M512 680 C 568 648 632 644 694 656 M512 702 C 568 672 632 668 694 680 M512 724 C 568 696 632 692 694 702" fill="none" stroke="#8A5A16" stroke-opacity="0.45" stroke-width="5" stroke-linecap="round"/>
-    <path d="M512 668 L 512 750" stroke="#8A5A16" stroke-opacity="0.6" stroke-width="6"/>
-  </g>
+  <!-- Drop of water at the root -->
+  <path d="M512 690 C 494 716 484 732 484 748 C 484 765 497 778 512 778 C 527 778 540 765 540 748 C 540 732 530 716 512 690 Z" fill="url(#water)" stroke="#E9F8FF" stroke-width="4"/>
+  <ellipse cx="502" cy="745" rx="6" ry="11" fill="#FFFFFF" fill-opacity="0.7"/>
+
+  <!-- Threshold -->
+  <rect x="300" y="796" width="424" height="22" rx="11" fill="url(#gold)"/>
+</g>
 </svg>
