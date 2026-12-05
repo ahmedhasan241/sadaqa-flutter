@@ -311,7 +311,7 @@ class _PlanScreenState extends State<PlanScreen> {
             setState(() => logs = l);
           }),
       ]),
-      IgnorePointer(child: Celebration(trigger: cheer)),
+      Celebration(trigger: cheer),
     ]);
   }
 }
