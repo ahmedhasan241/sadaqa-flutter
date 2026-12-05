@@ -28,6 +28,13 @@ class NotifySettings {
   bool challenges = true;
   bool streak = true;
   bool seasons = true;
+  // Alarms before each prayer: ring (looping) until the person stops them, on by default.
+  bool alarms = true;
+  List<String> alarmFor = const ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+  int alarmFajrBefore = 30; // minutes before the Fajr adhan
+  int alarmBefore = 15; // minutes before the other adhans
+  bool qiyamAlarm = false; // an alarm at the start of the last third of the night
+  String alarmSound = 'phone'; // phone (the phone's alarm tone) | chime
 
   Map<String, dynamic> toJson() => {
     'prayers': prayers,
@@ -56,6 +63,12 @@ class NotifySettings {
     'challenges': challenges,
     'streak': streak,
     'seasons': seasons,
+    'alarms': alarms,
+    'alarmFor': alarmFor,
+    'alarmFajrBefore': alarmFajrBefore,
+    'alarmBefore': alarmBefore,
+    'alarmSound': alarmSound,
+    'qiyamAlarm': qiyamAlarm,
   };
 
   static NotifySettings fromJson(Map<String, dynamic> j) {
@@ -87,7 +100,13 @@ class NotifySettings {
       ..salawatEvery = v('salawatEvery', s.salawatEvery)
       ..challenges = v('challenges', s.challenges)
       ..streak = v('streak', s.streak)
-      ..seasons = v('seasons', s.seasons);
+      ..seasons = v('seasons', s.seasons)
+      ..alarms = v('alarms', s.alarms)
+      ..alarmFor = j['alarmFor'] is List ? [for (final x in j['alarmFor'] as List) x.toString()] : s.alarmFor
+      ..alarmFajrBefore = v('alarmFajrBefore', s.alarmFajrBefore)
+      ..alarmBefore = v('alarmBefore', s.alarmBefore)
+      ..alarmSound = v('alarmSound', s.alarmSound)
+      ..qiyamAlarm = v('qiyamAlarm', s.qiyamAlarm);
     return s;
   }
 
@@ -114,5 +133,8 @@ class NotifySettings {
     }
     return s;
   }
+  /// Minutes the alarm for [prayer] rings ahead of its adhan (0 = no alarm).
+  int alarmMinutes(String prayer) => !alarms || !alarmFor.contains(prayer) ? 0 : (prayer == 'Fajr' ? alarmFajrBefore : alarmBefore);
+
   Future<void> save() => Store.set('notify', toJson());
 }

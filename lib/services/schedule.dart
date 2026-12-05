@@ -3,7 +3,7 @@ import 'prayer.dart';
 import 'settings.dart';
 
 /// Which Android channel (and so which sound) a planned alert uses.
-enum Ch { prayer, nudge, azkar, reminders }
+enum Ch { prayer, nudge, azkar, reminders, alarm }
 
 class Planned {
   final DateTime at;
@@ -13,13 +13,16 @@ class Planned {
   final int? id; // fixed id for prayer alerts (found again when the prayer is logged)
   final String? prayerKey, prayerDay; // set on prayer alerts → «صلّيت» buttons
   final bool sticky;
-  Planned(this.at, this.title, this.body, this.channel, {this.route, this.id, this.prayerKey, this.prayerDay, this.sticky = false});
+  /// Alarms: they ring (looping) until stopped, at the latest until this moment (just before the adhan).
+  final DateTime? until;
+  Planned(this.at, this.title, this.body, this.channel, {this.route, this.id, this.prayerKey, this.prayerDay, this.sticky = false, this.until});
 }
 
 /// Ids: prayer alerts are stable so their nudges can be cancelled when the prayer is logged.
 const followUps = 2;
 int _dayNum(String day) => DateTime.parse(day).difference(DateTime(2025)).inDays % 5000;
 int prayerAlertId(String day, String prayer, [int follow = 0]) => 1000000 + _dayNum(day) * 100 + prayerKeys.indexOf(prayer) * 10 + follow;
+int alarmId(String day, String prayer) => prayer == 'Qiyam' ? prayerAlertId(day, 'Isha', 8) : prayerAlertId(day, prayer, 9);
 const dhikrIdBase = 3000000;
 const salawatIdBase = 3500000;
 
@@ -53,6 +56,26 @@ List<Planned> buildSchedule(NotifySettings s, List<PrayerDay> days, DateTime now
     final isFriday = day.weekday == 5;
     final dk = dateKey(day.date);
 
+    // Alarms before the prayers: on by default; Fajr earlier. Each stops itself only a minute
+    // before the adhan, so it never sounds over it.
+    for (final key in prayerKeys) {
+      final mins = s.alarmMinutes(key);
+      if (mins <= 0) continue;
+      final adhan = t[key]!;
+      final name = isFriday && key == 'Dhuhr' ? 'الجمعة' : prayerNames[key]!;
+      add(Planned(
+        adhan.subtract(Duration(minutes: mins)),
+        key == 'Fajr' ? '⏰ منبه الفجر — الصلاة خيرٌ من النوم' : '⏰ منبه صلاة $name',
+        'باقٍ ${arCount(mins, minutesN)} على أذان $name — قم وتوضأ',
+        Ch.alarm,
+        route: '/alarm?p=$key&d=$dk',
+        id: alarmId(dk, key),
+        prayerKey: key,
+        prayerDay: dk,
+        until: adhan.subtract(const Duration(minutes: adhanQuietBefore)),
+      ));
+    }
+
     if (s.prayers) {
       for (var pi = 0; pi < prayerKeys.length; pi++) {
         final key = prayerKeys[pi], name = prayerNames[key]!;
@@ -69,7 +92,7 @@ List<Planned> buildSchedule(NotifySettings s, List<PrayerDay> days, DateTime now
           prayerDay: dk,
           sticky: s.prayerSticky,
         ));
-        if (s.preReminder > 0) {
+        if (s.preReminder > 0 && s.alarmMinutes(key) == 0) {
           add(Planned(adhan.subtract(Duration(minutes: s.preReminder)), '⏳ اقترب موعد صلاة ${jumuah ? 'الجمعة' : name}',
               'باقٍ ${toAr(s.preReminder)} ${s.preReminder <= 10 ? 'دقائق' : 'دقيقة'} على الأذان — استعد للصلاة', Ch.prayer, route: '/'));
         }
@@ -123,6 +146,14 @@ List<Planned> buildSchedule(NotifySettings s, List<PrayerDay> days, DateTime now
       }
     }
     if (s.deceased) add(Planned(_at(day.date, '21:00'), '🤍 لا تنسَ أحبابك من دعائك', 'دعوة منك اليوم صدقة جارية لهم', Ch.reminders, route: '/deceased'));
+
+    // Qiyam alarm: rings at the start of the last third of the night for up to 10 minutes.
+    if (s.qiyamAlarm && next != null) {
+      final start = t['Maghrib']!, end = next.t['Fajr']!;
+      final at = start.add(end.difference(start) * 2 ~/ 3);
+      add(Planned(at, '⏰ منبه قيام الليل', '«ينزل ربنا كل ليلة إلى السماء الدنيا حين يبقى ثلث الليل الآخر» — قم فصلِّ ركعتين', Ch.alarm,
+          route: '/alarm?p=Qiyam&d=$dk', id: alarmId(dk, 'Qiyam'), prayerKey: 'Qiyam', prayerDay: dk, until: at.add(const Duration(minutes: 10))));
+    }
 
     if (s.qiyam && next != null) {
       final start = t['Maghrib']!, end = next.t['Fajr']!;
@@ -218,6 +249,7 @@ class FillerSlot {
 }
 
 bool isAdhan(Planned p) => p.channel == Ch.prayer && p.prayerKey != null;
+bool isAlarm(Planned p) => p.channel == Ch.alarm;
 int _minuteOf(DateTime d) => d.millisecondsSinceEpoch ~/ 60000;
 DateTime _fromMinute(int m) => DateTime.fromMillisecondsSinceEpoch(m * 60000);
 
@@ -229,13 +261,15 @@ DateTime _fromMinute(int m) => DateTime.fromMillisecondsSinceEpoch(m * 60000);
 ({List<Planned> plan, List<FillerSlot> filler}) spaceOut(List<Planned> plan, {required int salawatEvery, required int dhikrEvery, required bool dhikrNight, required DateTime now, required int dhikrCount, required int dayOffset, required int budget, int horizonHours = 24}) {
   final nowMin = _minuteOf(now);
   final adhans = [for (final p in plan) if (isAdhan(p)) _minuteOf(p.at)];
-  bool quiet(int m) => adhans.any((a) => m >= a - adhanQuietBefore && m <= a + adhanQuietAfter);
-  final taken = <int>{...adhans};
+  // While an alarm may be ringing (from its minute until just before the adhan) nothing else sounds.
+  final ringing = [for (final p in plan) if (isAlarm(p)) (_minuteOf(p.at), _minuteOf(p.until ?? p.at))];
+  bool quiet(int m) => adhans.any((a) => m >= a - adhanQuietBefore && m <= a + adhanQuietAfter) || ringing.any((r) => m >= r.$1 && m <= r.$2);
+  final taken = <int>{...adhans, for (final r in ringing) r.$1};
   bool busy(int m) => taken.contains(m) || quiet(m);
 
   final placed = <Planned>[];
   for (final p in plan) {
-    if (isAdhan(p)) {
+    if (isAdhan(p) || isAlarm(p)) {
       placed.add(p);
       continue;
     }

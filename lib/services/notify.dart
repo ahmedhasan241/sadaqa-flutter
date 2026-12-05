@@ -15,7 +15,11 @@ import 'tracker.dart';
 
 final _plugin = FlutterLocalNotificationsPlugin();
 
-const _actPrayed = 'prayed', _actJamaah = 'prayed_jamaah', _actClose = 'close';
+const _actPrayed = 'prayed', _actJamaah = 'prayed_jamaah', _actClose = 'close', _actStop = 'alarm_stop', _actSnooze = 'alarm_snooze';
+
+/// Android FLAG_INSISTENT: the sound loops until the alarm is stopped.
+const _insistent = 4;
+const snoozeMinutes = 5;
 const _icon = 'ic_stat_sadaqa';
 
 /// Where a tapped notification wants to go; the app shell listens and navigates.
@@ -34,6 +38,10 @@ Future<void> onBackgroundResponse(NotificationResponse r) async {
 
 Future<bool> _handleAction(NotificationResponse r) async {
   final p = r.payload ?? '';
+  if (p.startsWith('alarm|')) {
+    if (r.actionId == _actSnooze) await Notify.snooze(p);
+    return r.actionId != null; // «إيقاف» is handled by Android (the notification is removed)
+  }
   if (!p.startsWith('prayer|') || r.actionId == null) return false;
   final parts = p.split('|'); // prayer|2026-12-03|Asr
   final day = parts[1], key = parts[2];
@@ -70,6 +78,7 @@ class Notify {
         final p = r.payload ?? '';
         if (p.startsWith('route|')) pendingRoute.value = p.substring(6);
         if (p.startsWith('prayer|')) pendingRoute.value = '/';
+        if (p.startsWith('alarm|')) pendingRoute.value = alarmRoute(p);
       },
       onDidReceiveBackgroundNotificationResponse: onBackgroundResponse,
     );
@@ -78,8 +87,15 @@ class Notify {
     if (launch?.didNotificationLaunchApp == true && lr != null && !(await _handleAction(lr))) {
       final p = lr.payload ?? '';
       if (p.startsWith('route|')) pendingRoute.value = p.substring(6);
+      if (p.startsWith('alarm|')) pendingRoute.value = alarmRoute(p);
     }
     _ready = true;
+  }
+
+  /// `alarm|2026-12-06|Fajr|untilMs` → the alarm screen.
+  static String alarmRoute(String payload) {
+    final x = payload.split('|');
+    return '/alarm?d=${x[1]}&p=${x[2]}';
   }
 
   static AndroidFlutterLocalNotificationsPlugin? get _android =>
@@ -98,9 +114,81 @@ class Notify {
   /// Opens «Alarms & reminders» so the adhan comes on the exact minute (Android 12+).
   static Future<void> requestExact() async => _android?.requestExactAlarmsPermission();
 
+  /// Lets the prayer alarm light up the screen over the lock screen, like a clock alarm (Android 14+).
+  static Future<void> requestFullScreen() async => _android?.requestFullScreenIntentPermission();
+
+  /// Stops a ringing (or upcoming) alarm for this prayer and day.
+  static Future<void> stopAlarm(String day, String key) async {
+    await init();
+    await _plugin.cancel(id: alarmId(day, key));
+    await _plugin.cancel(id: _snoozeId);
+  }
+
+  /// Is an alarm sounding right now? (Shown in the tray.)
+  static Future<bool> alarmShowing() async {
+    final list = await _android?.getActiveNotifications() ?? [];
+    return list.any((n) => (n.payload ?? '').startsWith('alarm|'));
+  }
+
+  static const _snoozeId = 4100000;
+
+  /// «غفوة»: the alarm comes back in [snoozeMinutes], unless the adhan is too close by then.
+  static Future<void> snooze(String payload) async {
+    final x = payload.split('|');
+    final until = DateTime.fromMillisecondsSinceEpoch(int.tryParse(x.length > 3 ? x[3] : '') ?? 0);
+    final when = DateTime.now().add(const Duration(minutes: snoozeMinutes));
+    if (!when.isBefore(until)) return;
+    tzdata.initializeTimeZones();
+    try {
+      tz.setLocalLocation(tz.getLocation((await FlutterTimezone.getLocalTimezone()).identifier));
+    } catch (_) {
+      tz.setLocalLocation(tz.getLocation('Africa/Cairo'));
+    }
+    final s = await NotifySettings.load();
+    final name = x[2] == 'Qiyam' ? 'قيام الليل' : prayerNames[x[2]] ?? 'الصلاة';
+    await _plugin.zonedSchedule(
+      id: _snoozeId,
+      scheduledDate: tz.TZDateTime.from(when, tz.local),
+      notificationDetails: NotificationDetails(android: _alarmDetails(_channel(Ch.alarm, s), until.difference(when))),
+      androidScheduleMode: AndroidScheduleMode.alarmClock,
+      title: '⏰ منبه ${x[2] == 'Qiyam' ? '' : 'صلاة '}$name (بعد الغفوة)',
+      body: 'قم الآن وتوضأ — اقترب الأذان',
+      payload: payload,
+    );
+  }
+
+  /// A real alarm: full screen over the lock screen, alarm volume, the tone loops until «إيقاف»
+  /// (or until just before the adhan, so it never sounds over it).
+  static AndroidNotificationDetails _alarmDetails(String channel, Duration rings) {
+    final spec = _channelSpec(channel);
+    return AndroidNotificationDetails(
+      channel,
+      spec.name,
+      icon: _icon,
+      importance: Importance.max,
+      priority: Priority.max,
+      sound: spec.sound,
+      playSound: true,
+      enableVibration: true,
+      vibrationPattern: Int64List.fromList([0, 800, 600, 800, 600, 800]),
+      audioAttributesUsage: AudioAttributesUsage.alarm,
+      category: AndroidNotificationCategory.alarm,
+      fullScreenIntent: true,
+      ongoing: true,
+      autoCancel: false,
+      visibility: NotificationVisibility.public,
+      additionalFlags: Int32List.fromList([_insistent]),
+      timeoutAfter: rings.inMilliseconds > 60000 ? rings.inMilliseconds : 60000,
+      actions: const [
+        AndroidNotificationAction(_actStop, '⏹ إيقاف المنبه', cancelNotification: true, showsUserInterface: false),
+        AndroidNotificationAction(_actSnooze, '💤 غفوة ٥ دقائق', cancelNotification: true),
+      ],
+    );
+  }
+
   // ---- Channels: Android fixes a channel's sound, so each kind × sound has its own ----
 
-  static const _soundLabel = {'adhan': 'أذان', 'chime': 'نغمة هادئة', 'default': 'صوت الهاتف', 'silent': 'صامت', 'voice': 'بصوت'};
+  static const _soundLabel = {'phone': 'نغمة منبه الهاتف', 'adhan': 'أذان', 'chime': 'نغمة هادئة', 'default': 'صوت الهاتف', 'silent': 'صامت', 'voice': 'بصوت'};
 
   static String _channel(Ch c, NotifySettings s) {
     final sound = switch (c) {
@@ -108,6 +196,7 @@ class Notify {
       Ch.nudge => s.reminderSound == 'silent' ? 'default' : s.reminderSound,
       _ => s.reminderSound,
     };
+    if (c == Ch.alarm) return 'alarm_${s.alarmSound}';
     // «prayer2»: the adhan channel plays on the alarm stream, so it is heard even with the ringer on vibrate.
     return '${c == Ch.prayer ? 'prayer2' : c.name}_$sound';
   }
@@ -117,12 +206,13 @@ class Notify {
 
   static AndroidNotificationChannel _channelSpec(String id) {
     final parts = id.split('_');
-    final alarm = parts.first == 'prayer2';
-    final kind = alarm ? 'prayer' : parts.first;
+    final alarm = parts.first == 'prayer2' || parts.first == 'alarm';
+    final kind = parts.first == 'prayer2' ? 'prayer' : parts.first;
     final sound = parts.sublist(1).join('_');
-    final names = {'prayer': 'مواقيت الصلاة', 'nudge': 'هل صلّيت؟ (بعد الأذان)', 'azkar': 'الأذكار', 'reminders': 'تذكيرات إسلامية', 'dhikr': 'أذكار متنوعة', 'salawat': 'صلّي على محمد ﷺ'};
-    final importance = sound == 'silent' ? Importance.low : (kind == 'prayer' ? Importance.max : (kind == 'reminders' || kind == 'dhikr' || kind == 'salawat' ? Importance.defaultImportance : Importance.high));
+    final names = {'prayer': 'مواقيت الصلاة', 'nudge': 'هل صلّيت؟ (بعد الأذان)', 'azkar': 'الأذكار', 'reminders': 'تذكيرات إسلامية', 'dhikr': 'أذكار متنوعة', 'salawat': 'صلّي على محمد ﷺ', 'alarm': 'منبه قبل الصلاة'};
+    final importance = sound == 'silent' ? Importance.low : (kind == 'prayer' || kind == 'alarm' ? Importance.max : (kind == 'reminders' || kind == 'dhikr' || kind == 'salawat' ? Importance.defaultImportance : Importance.high));
     AndroidNotificationSound? snd;
+    if (sound == 'phone') snd = const UriAndroidNotificationSound('content://settings/system/alarm_alert');
     if (sound == 'adhan') snd = const RawResourceAndroidNotificationSound('adhan');
     if (sound == 'chime') snd = const RawResourceAndroidNotificationSound('chime');
     if (sound.startsWith('voice')) snd = RawResourceAndroidNotificationSound(sound.replaceFirst('voice_', ''));
@@ -246,6 +336,18 @@ class Notify {
       final mode = exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
       var other = 2000000;
       for (final p in plan) {
+        if (p.channel == Ch.alarm) {
+          await _plugin.zonedSchedule(
+            id: p.id ?? other++,
+            scheduledDate: tz.TZDateTime.from(p.at, tz.local),
+            notificationDetails: NotificationDetails(android: _alarmDetails(_channel(Ch.alarm, s), (p.until ?? p.at).difference(p.at))),
+            androidScheduleMode: exact ? AndroidScheduleMode.alarmClock : mode,
+            title: p.title,
+            body: p.body,
+            payload: 'alarm|${p.prayerDay}|${p.prayerKey}|${(p.until ?? p.at).millisecondsSinceEpoch}',
+          );
+          continue;
+        }
         final isPrayer = p.prayerKey != null;
         // The adhan itself is an alarm clock: exact to the minute and never held back by battery saving.
         final adhan = isPrayer && p.channel == Ch.prayer;
@@ -328,6 +430,20 @@ class Notify {
       final d = voiced[DateTime.now().millisecond % voiced.length];
       final ch = s.dhikrSound == 'voice' ? 'dhikr_voice_${d['sound']}' : 'dhikr_${s.dhikrSound}';
       await _plugin.zonedSchedule(id: 4000001, scheduledDate: when, notificationDetails: NotificationDetails(android: _details(ch)), androidScheduleMode: mode, title: d['title'], body: d['text'], payload: 'route|/tasbih');
+      return true;
+    }
+    if (kind == 'alarm') {
+      await _ensureChannels(s);
+      final until = DateTime.now().add(const Duration(minutes: 3));
+      await _plugin.zonedSchedule(
+        id: alarmId(dateKey(), 'Fajr'),
+        scheduledDate: when,
+        notificationDetails: NotificationDetails(android: _alarmDetails(_channel(Ch.alarm, s), const Duration(minutes: 2))),
+        androidScheduleMode: await canExact() ? AndroidScheduleMode.alarmClock : mode,
+        title: '⏰ تجربة: منبه الفجر',
+        body: 'هكذا يرن المنبه قبل الصلاة — يظل يرن حتى تضغط «إيقاف»',
+        payload: 'alarm|${dateKey()}|Fajr|${until.millisecondsSinceEpoch}',
+      );
       return true;
     }
     final prayer = kind == 'prayer';

@@ -69,7 +69,10 @@ ThemeData buildTheme() {
       backgroundColor: C.bg,
       foregroundColor: C.text,
       elevation: 0,
-      scrolledUnderElevation: 0,
+      // A soft shadow appears under the title once the page scrolls under it.
+      scrolledUnderElevation: 3,
+      shadowColor: Color(0x33113C32),
+      surfaceTintColor: Colors.transparent,
       centerTitle: true,
       titleTextStyle: TextStyle(fontFamily: F.ui, fontWeight: FontWeight.w700, fontSize: 18, color: C.text),
     ),
@@ -85,6 +88,23 @@ ThemeData buildTheme() {
           color: s.contains(WidgetState.selected) ? C.primary : C.muted,
         ),
       ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: C.paper,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.xl)),
+      titleTextStyle: const TextStyle(fontFamily: F.ui, fontWeight: FontWeight.w700, fontSize: 19, color: C.text),
+      contentTextStyle: const TextStyle(fontFamily: F.ui, fontSize: 15, height: 1.7, color: C.text),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: C.primaryDark,
+      contentTextStyle: const TextStyle(fontFamily: F.ui, fontSize: 14, color: Colors.white),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: C.paper,
+      showDragHandle: true,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(R.xl))),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : null),

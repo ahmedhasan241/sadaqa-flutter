@@ -300,7 +300,10 @@ class _KeepVisible extends StatefulWidget {
 
 class _KeepVisibleState extends State<_KeepVisible> {
   void _show(Duration d) => WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) Scrollable.ensureVisible(context, alignment: 0.5, duration: d, curve: Curves.easeOutCubic);
+        // Only the chip bar's own sideways list moves — never the page around it.
+        final ro = mounted ? context.findRenderObject() : null;
+        final pos = mounted ? Scrollable.maybeOf(context)?.position : null;
+        if (ro != null && pos != null && ro.attached) pos.ensureVisible(ro, alignment: 0.5, duration: d, curve: Curves.easeOutCubic);
       });
 
   @override

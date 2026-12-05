@@ -4,6 +4,7 @@ import '../data/repo.dart';
 import '../routes.dart';
 import '../services/notify.dart';
 import '../services/plans.dart';
+import '../services/settings.dart';
 import '../services/challenges.dart';
 import '../services/prayer.dart';
 import '../services/seasons.dart';
@@ -46,6 +47,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int challengesActive = 0;
   ({bool during, int day, DateTime start, int startsIn, bool eid, int hijriYear})? ramadan;
   List<({Map plan, PlanStatus s, int done, int total})> plans = [];
+  (String, DateTime)? nextAlarm; // the next prayer alarm, or null when they are off
+  bool alarmsOn = true;
   int celebrate = 0; // stars burst when a prayer is marked as prayed
   final scroll = ScrollController();
 
@@ -103,6 +106,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final now0 = allSeasons(off).where((x) => x.active).firstOrNull;
     final chs = (await Challenges.store()).length;
     final ram = ramadanInfo(off);
+    final ns = await NotifySettings.load();
+    final tmr = Prayer.dayFor(c, DateTime.now().add(const Duration(days: 1)), hijriOffset: off);
+    final upcoming = <(String, DateTime)>[
+      for (final pd in [d, tmr])
+        for (final k in const ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'])
+          if (ns.alarmMinutes(k) > 0) (k, pd.t[k]!.subtract(Duration(minutes: ns.alarmMinutes(k)))),
+    ].where((x) => x.$2.isAfter(DateTime.now())).toList()
+      ..sort((a, b) => a.$2.compareTo(b.$2));
     final logs = await loadPlanLogs();
     final ps = [
       for (final pl in await loadPlans())
@@ -113,6 +124,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     setState(() {
       city = c;
       plans = ps;
+      nextAlarm = upcoming.firstOrNull;
+      alarmsOn = ns.alarms;
       today = d;
       prayed = p;
       ayah = {'s': pick[0], 'a': pick[1], 'text': text ?? '', 'surah': (q['surahs'] as List)[pick[0] - 1]['name']};
@@ -294,6 +307,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ]),
               ),
             ],
+            const SizedBox(height: S.md),
+            AppCard(
+              onTap: () async {
+                await go(context, routeFor('/alarms')!);
+                _load();
+              },
+              padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: S.md),
+              child: Row(children: [
+                Swing(child: Icon(alarmsOn ? Icons.alarm_on_rounded : Icons.alarm_off_rounded, color: alarmsOn ? C.gold : C.muted, size: 28)),
+                const SizedBox(width: S.md),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(nextAlarm == null ? 'منبهات الصلاة متوقفة' : 'المنبه القادم: ${prayerNames[nextAlarm!.$1]}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+                    Text(nextAlarm == null ? 'اضغط لتفعيل منبه قبل كل صلاة' : 'يرن الساعة ${toAr(nextAlarm!.$2.hour % 12 == 0 ? 12 : nextAlarm!.$2.hour % 12)}:${toAr(two(nextAlarm!.$2.minute))} ${nextAlarm!.$2.hour < 12 ? 'ص' : 'م'} حتى تُوقفه', style: mutedStyle),
+                  ]),
+                ),
+                const Icon(Icons.chevron_left_rounded, color: C.muted),
+              ]),
+            ),
             for (final x in plans) ...[
               const SizedBox(height: S.md),
               AppCard(

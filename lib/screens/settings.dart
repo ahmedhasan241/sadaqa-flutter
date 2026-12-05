@@ -9,6 +9,7 @@ import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/ui.dart';
+import '../routes.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -129,6 +130,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ]),
       ),
       const SectionTitle('الصلاة'),
+      AppCard(
+        onTap: () async {
+          await go(context, routeFor('/alarms')!);
+          _load();
+        },
+        child: Row(children: [
+          const IconCircle(Icons.alarm_rounded, bg: C.goldSoft, color: C.primary),
+          const SizedBox(width: S.md),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('منبهات قبل الصلاة', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            Text(v.alarms ? 'مفعّلة — الفجر قبل ${toAr(v.alarmFajrBefore)} د، وباقي الصلوات قبل ${toAr(v.alarmBefore)} د' : 'متوقفة — اضغط لتفعيلها', style: mutedStyle),
+          ])),
+          const Icon(Icons.chevron_left_rounded, color: C.muted),
+        ]),
+      ),
       AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SwitchRow(label: 'تنبيه عند دخول وقت كل صلاة', sub: 'الفجر، الظهر (الجمعة يوم الجمعة)، العصر، المغرب، العشاء', value: v.prayers, onChanged: (x) => _update((s) => s.prayers = x)),

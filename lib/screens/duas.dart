@@ -325,6 +325,7 @@ const searchPlaces = <(String, String, IconData, String)>[
   ('التقويم الهجري', 'تقويم هجري مناسبات', Icons.calendar_month_rounded, '/calendar'),
   ('أعمال بأجور عظيمة', 'اجور اعمال فضائل', Icons.workspace_premium_rounded, '/deeds'),
   ('متابعة العبادات', 'متابعه عبادات صلوات', Icons.task_alt_rounded, '/tracker'),
+  ('منبهات الصلاة', 'منبه فجر صلاه استيقاظ', Icons.alarm_rounded, '/alarms'),
   ('التنبيهات والإعدادات', 'تنبيهات اذان اعدادات منبه', Icons.notifications_rounded, '/settings'),
 ];
 
