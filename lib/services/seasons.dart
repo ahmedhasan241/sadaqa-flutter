@@ -42,7 +42,9 @@ class _Monthly extends _Window {
 final _windows = <String, _Window>{
   'muharram': _Range((1, 1), (1, 30)),
   'ashura': _Range((1, 9), (1, 10)),
+  'rajab': _Range((7, 1), (7, 30)),
   'shaban': _Range((8, 1), (8, 30)),
+  'dhulQadah': _Range((11, 1), (11, 30)),
   'ramadan': _Range((9, 1), (9, 30)),
   'last10': _Range((9, 21), (9, 30)),
   'eidFitr': _Range((10, 1), (10, 3)),
@@ -55,7 +57,10 @@ final _windows = <String, _Window>{
   'friday': _Weekly([5]),
 };
 
-const seasonPriority = ['ramadan', 'last10', 'eidFitr', 'arafah', 'dhulHijjah10', 'eidAdha', 'ashura', 'shawwal6', 'muharram', 'shaban', 'whiteDays', 'friday', 'mondayThursday'];
+/// (month, day) a range season starts on, e.g. Ramadan → (9, 1); null for weekly/monthly ones.
+(int, int)? seasonRangeStart(String id) => switch (_windows[id]) { _Range(:final from) => from, _ => null };
+
+const seasonPriority = ['ramadan', 'last10', 'eidFitr', 'arafah', 'dhulHijjah10', 'eidAdha', 'ashura', 'shawwal6', 'muharram', 'dhulQadah', 'rajab', 'shaban', 'whiteDays', 'friday', 'mondayThursday'];
 const recurringSeasons = ['whiteDays', 'mondayThursday', 'friday'];
 
 class SeasonStatus {

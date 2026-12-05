@@ -2,6 +2,11 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/repo.dart';
 import '../routes.dart';
+import 'seasons.dart';
+import 'quran_duas.dart';
+import 'plans.dart';
+import 'duas.dart';
+import '../services/plans.dart';
 import '../services/store.dart';
 import '../services/tracker.dart';
 import '../theme.dart';
@@ -235,16 +240,22 @@ class _AzkarFavoritesScreenState extends State<AzkarFavoritesScreen> {
       ]);
 }
 
-/// Search every dhikr: the daily collections and the whole Hisn al-Muslim.
+/// Search everything: every dhikr and du'a (daily adhkar, all of Hisn al-Muslim, Quranic and
+/// Prophetic du'as, du'as for the dead and of the seasons), the seasons and their acts, the plans,
+/// and the app's own sections (so «قبلة» or «زكاة» opens the right screen). Offline.
 class AzkarSearchScreen extends StatefulWidget {
   const AzkarSearchScreen({super.key});
   @override
   State<AzkarSearchScreen> createState() => _AzkarSearchScreenState();
 }
 
+typedef _Hit = ({String where, String text, String key, bool place, IconData? icon, VoidCallback open});
+
 class _AzkarSearchScreenState extends State<AzkarSearchScreen> {
-  List<(String where, String text, VoidCallback open)> all = [];
+  List<_Hit> all = [];
   String q = '';
+
+  static const _suggestions = ['الميت', 'الوالدين', 'رمضان', 'ليلة القدر', 'الكرب', 'الهم', 'السفر', 'المطر', 'المريض', 'النوم', 'الاستخارة', 'الأشهر الحرم', 'عرفة', 'الهداية', 'المغفرة'];
 
   @override
   void initState() {
@@ -253,18 +264,64 @@ class _AzkarSearchScreenState extends State<AzkarSearchScreen> {
   }
 
   Future<void> _load() async {
-    final out = <(String, String, VoidCallback)>[];
+    final out = <_Hit>[];
+    void place(String title, String where, IconData icon, String extra, VoidCallback open) =>
+        out.add((where: where, text: title, key: plain('$title $extra'), place: true, icon: icon, open: open));
+    void text(String where, String t, String extra, VoidCallback open) => out.add((where: where, text: t, key: plain('$t $where $extra'), place: false, icon: null, open: open));
+    void path(String p) {
+      final page = routeFor(p);
+      if (page != null) go(context, page);
+    }
+
+    for (final (title, kw, icon, href) in searchPlaces) {
+      place(title, 'قسم في التطبيق', icon, kw, () => path(href));
+    }
+    for (final p in await loadPlans()) {
+      place(p['title'], 'خطة جاهزة', Icons.checklist_rounded, p['subtitle'], () => go(context, PlanScreen(id: p['id'])));
+    }
+    final seasons = (await Repo.load('seasons'))['SEASONS'] as Map;
+    for (final e in seasons.entries) {
+      final sc = e.value as Map;
+      void open() => go(context, e.key == 'ramadan' ? const RamadanScreen() : SeasonScreen(id: e.key));
+      place(sc['title'], 'موسم طاعة', Icons.event_rounded, sc['subtitle'], open);
+      for (final a in sc['acts'] as List) {
+        text(sc['title'], '${a['title']}: ${a['detail']}', '', open);
+      }
+    }
     for (final c in await Repo.azkar()) {
       for (final it in c['items'] as List) {
-        out.add((c['title'], it['text'], () => go(context, AzkarReader(id: c['id']))));
+        text(c['title'], it['text'], '', () => go(context, AzkarReader(id: c['id'])));
       }
     }
     final h = await Repo.hisn();
     for (final g in h['groups'] as List) {
       for (final c in g['chapters'] as List) {
+        place(c['title'], 'باب من حصن المسلم · ${g['title']}', Icons.folder_open_rounded, '', () => go(context, HisnChapterScreen(chapter: c)));
         for (final it in c['items'] as List) {
-          out.add(('حصن المسلم · ${c['title']}', it['text'], () => go(context, HisnChapterScreen(chapter: c))));
+          text('حصن المسلم · ${c['title']}', it['text'], '', () => go(context, HisnChapterScreen(chapter: c)));
         }
+      }
+    }
+    for (final s in await DuaLibrary.sunnah()) {
+      place(s.title, 'جوامع الدعاء من السنة', Icons.auto_awesome_rounded, s.sub, () => go(context, DuaShelfScreen(id: 'sunnah', section: s.id)));
+      for (final d in s.items) {
+        text('جوامع الدعاء · ${d['title']}', d['text'], s.title, () => go(context, DuaShelfScreen(id: 'sunnah', section: s.id)));
+      }
+    }
+    for (final s in (await Repo.load('quran_duas'))['sections'] as List) {
+      for (final d in s['items'] as List) {
+        text('أدعية القرآن · ${d['title']}', d['text'], '', () => go(context, const QuranDuasScreen()));
+      }
+    }
+    for (final s in await DuaLibrary.deceased()) {
+      place(s.title, 'أدعية للميت', Icons.nightlight_round, s.sub, () => go(context, DuaShelfScreen(id: 'deceased', section: s.id)));
+      for (final d in s.items) {
+        text('أدعية للميت · ${d['title']}', d['text'], '${s.title} ${s.sub} ميت متوفي', () => go(context, DuaShelfScreen(id: 'deceased', section: s.id)));
+      }
+    }
+    for (final s in await DuaLibrary.seasons()) {
+      for (final d in s.items) {
+        text('${s.title} · ${d['title']}', d['text'], '', () => go(context, DuaShelfScreen(id: 'seasons', section: s.id)));
       }
     }
     if (mounted) setState(() => all = out);
@@ -272,23 +329,61 @@ class _AzkarSearchScreenState extends State<AzkarSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final pq = plain(q);
-    final res = q.length < 2 ? <(String, String, VoidCallback)>[] : all.where((x) => plain(x.$2).contains(pq) || plain(x.$1).contains(pq)).take(60).toList();
-    return AppPage(title: 'ابحث في الأذكار', children: [
+    // «الميت» also finds «ميت»: the article is dropped from longer words.
+    final words = plain(q).split(RegExp(r'\s+')).where((w) => w.length > 1).map((w) => w.startsWith('ال') && w.length > 4 ? w.substring(2) : w).toList();
+    final seen = <String>{};
+    final res = words.isEmpty
+        ? <_Hit>[]
+        : ([...all.where((x) => x.place), ...all.where((x) => !x.place)].where((x) => words.every(x.key.contains)).where((x) => seen.add(x.place ? 'p${x.where}${x.text}' : plain(x.text).substring(0, plain(x.text).length.clamp(0, 60)))).take(80).toList());
+    return AppPage(title: 'البحث في الأدعية وكل التطبيق', children: [
       TextField(
         autofocus: true,
+        controller: _ctl,
         onChanged: (v) => setState(() => q = v.trim()),
-        decoration: InputDecoration(hintText: 'ابحث في ${toAr(all.length)} ذكرًا ودعاءً…', prefixIcon: const Icon(Icons.search_rounded), filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md))),
+        decoration: InputDecoration(hintText: 'دعاء، مناسبة، موسم، أو قسم في التطبيق…', prefixIcon: const Icon(Icons.search_rounded), filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md))),
       ),
-      if (q.length >= 2 && res.isEmpty) const Text('لا توجد نتائج — جرّب كلمة أخرى', textAlign: TextAlign.center, style: mutedStyle),
-      for (final (where, text, open) in res)
+      if (words.isEmpty)
+        Wrap(spacing: S.sm, runSpacing: S.sm, children: [
+          for (final s in _suggestions)
+            ActionChip(
+              avatar: const Icon(Icons.search_rounded, size: 16, color: C.primary),
+              label: Text(s),
+              onPressed: () => setState(() {
+                _ctl.text = s;
+                q = s;
+              }),
+            ),
+        ]),
+      if (words.isNotEmpty && res.isEmpty) const Text('لا توجد نتائج — جرّب كلمة أخرى', textAlign: TextAlign.center, style: mutedStyle),
+      for (final r in res)
         AppCard(
-          onTap: open,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(where, style: const TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 12.5)),
-            Text(text, maxLines: 4, overflow: TextOverflow.ellipsis, style: serifStyle.copyWith(fontSize: 18)),
-          ]),
+          onTap: r.open,
+          padding: const EdgeInsets.all(S.md),
+          child: r.place
+              ? Row(children: [
+                  Icon(r.icon, color: C.gold),
+                  const SizedBox(width: S.md),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(r.text, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                      Text(r.where, style: mutedStyle.copyWith(fontSize: 12.5)),
+                    ]),
+                  ),
+                  const Icon(Icons.chevron_left_rounded, color: C.muted),
+                ])
+              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(r.text, maxLines: 4, overflow: TextOverflow.ellipsis, style: serifStyle.copyWith(fontSize: 18)),
+                  Text(r.where, style: const TextStyle(color: C.primary, fontWeight: FontWeight.w600, fontSize: 12.5)),
+                ]),
         ),
     ]);
+  }
+
+  final _ctl = TextEditingController();
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
   }
 }

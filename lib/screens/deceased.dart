@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/repo.dart';
 import '../routes.dart';
+import 'duas.dart';
 import '../services/api.dart';
 import '../services/store.dart';
 import '../theme.dart';
@@ -148,6 +149,16 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
     return Row(children: [Icon(icon, size: 16, color: color), const SizedBox(width: 4), Expanded(child: Text(text, style: TextStyle(color: color, fontSize: 13)))]);
   }
 
+  Widget _libCard(IconData icon, String title, String sub, VoidCallback onTap) => AppCard(
+        onTap: onTap,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(width: 40, height: 40, decoration: BoxDecoration(gradient: const LinearGradient(colors: G.night), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: C.gold, size: 20)),
+          const SizedBox(height: 6),
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+          Text(sub, style: mutedStyle.copyWith(fontSize: 12.5)),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
     final own = people.fold<int>(0, (n, p) => n + ((p['prayers'] ?? 0) as num).toInt());
@@ -195,6 +206,13 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
               ),
               const SizedBox(height: S.sm),
             ],
+          const SectionTitle('أدعية الأموات'),
+          const SizedBox(height: S.sm),
+          Row(children: [
+            Expanded(child: _libCard(Icons.nightlight_round, 'مكتبة أدعية الميت', 'من السنة والقرآن، للوالدين والطفل', () => go(context, const DuaShelfScreen(id: 'deceased')))),
+            const SizedBox(width: S.sm),
+            Expanded(child: _libCard(Icons.eco_rounded, 'عند الوفاة والدفن', 'ما يقوله أهل الميت، والتعزية', () => go(context, const DuaShelfScreen(id: 'deceased', section: 'deceased-funeral')))),
+          ]),
           const SectionTitle('أفكار لصدقة جارية'),
           const SizedBox(height: S.sm),
           AppCard(
@@ -262,7 +280,21 @@ Future<Map<String, dynamic>> deceasedDuas() async => (await Repo.load('deceased_
 
 String fillDua(Map d, String name, bool male) => ((male ? d['m'] : d['f']) as String).replaceAll('{n}', name);
 
+/// «والدي»، «أمي»، «الوالدة»… — the relation names a parent (same rule as the RN app).
+bool isParent(String? relation) =>
+    relation != null && RegExp(r'(^|s)(ال)?(والد|والدة|والدتي|والدي|أب|أبي|ابي|أبويا|بابا|أم|أمي|امي|ماما|الأب|الأم)(s|$)').hasMatch(relation.trim());
+
+/// Sections for this person: the parents' du'as first for a father or mother, left out otherwise.
+List sectionsFor(List all, String? relation) {
+  final parent = isParent(relation);
+  final list = all.where((s) => parent || s['forParents'] != true).toList();
+  return parent ? [...list.where((s) => s['forParents'] == true), ...list.where((s) => s['forParents'] != true)] : list;
+}
+
 const _sectionIcons = {
+  'parents': Icons.favorite_rounded,
+  'child': Icons.local_florist_rounded,
+  'funeral': Icons.eco_rounded,
   'sunnah': Icons.nightlight_round,
   'quran': Icons.menu_book_rounded,
   'general': Icons.favorite_rounded,
@@ -281,7 +313,7 @@ class DuaScreen extends StatefulWidget {
 
 class _DuaScreenState extends State<DuaScreen> {
   Map<String, dynamic>? data;
-  String section = 'sunnah';
+  String? section;
   final said = <String>{}; // "section:index" read in this sitting
   bool counted = false;
 
@@ -295,8 +327,11 @@ class _DuaScreenState extends State<DuaScreen> {
     deceasedDuas().then((d) => mounted ? setState(() => data = d) : null);
   }
 
-  List get sections => data!['sections'] as List;
-  int get totalDuas => sections.fold<int>(0, (n, s) => n + (s['duas'] as List).length);
+  List get sections => sectionsFor(data!['sections'] as List, widget.person['relation'] as String?);
+  /// The guided prayer and the progress cover the du'as said for the dead person (not the burial or condolence words).
+  List get guidedSections => sections.where((s) => s['guided'] != false).toList();
+  int get totalDuas => guidedSections.fold<int>(0, (n, s) => n + (s['duas'] as List).length);
+  int get saidCount => said.where((k) => guidedSections.any((s) => k.startsWith('${s['id']}:'))).length;
 
   Future<void> _prayed({bool pop = false}) async {
     if (counted) {
@@ -365,7 +400,7 @@ class _DuaScreenState extends State<DuaScreen> {
 
   void _guided() {
     final all = [
-      for (final s in sections)
+      for (final s in guidedSections)
         for (final d in s['duas'] as List) (s['title'] as String, d as Map),
     ];
     Navigator.of(context).push(MaterialPageRoute(
@@ -399,11 +434,11 @@ class _DuaScreenState extends State<DuaScreen> {
                   for (final s in sections) (s['id'] as String, s['title'] as String),
                   ('deeds', 'أعمال تنفعه${male ? '' : 'ا'}'),
                 ],
-                value: section,
+                value: section ?? sections.first['id'] as String,
                 onChanged: (v) => setState(() => section = v),
               ),
               const SizedBox(height: S.sm),
-              if (section == 'deeds') ..._deeds() else ..._duas(),
+              if (section == 'deeds') ..._deeds() else ..._duas(section ?? sections.first['id'] as String),
             ]),
       bottomNavigationBar: d == null
           ? null
@@ -439,12 +474,12 @@ class _DuaScreenState extends State<DuaScreen> {
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               _pill(toAr(prayers), 'دعوة ${h('له', 'لها')}'),
               const SizedBox(width: S.sm),
-              _pill('${toAr(said.length)}/${toAr(totalDuas)}', 'قرأتها الآن'),
+              _pill('${toAr(saidCount)}/${toAr(totalDuas)}', 'قرأتها الآن'),
             ]),
             const SizedBox(height: S.sm),
             ClipRRect(
               borderRadius: BorderRadius.circular(99),
-              child: LinearProgressIndicator(value: totalDuas == 0 ? 0 : said.length / totalDuas, minHeight: 6, color: C.gold, backgroundColor: Colors.white.withValues(alpha: 0.15)),
+              child: LinearProgressIndicator(value: totalDuas == 0 ? 0 : saidCount / totalDuas, minHeight: 6, color: C.gold, backgroundColor: Colors.white.withValues(alpha: 0.15)),
             ),
           ]),
         ),
@@ -461,8 +496,8 @@ class _DuaScreenState extends State<DuaScreen> {
         ])),
       );
 
-  List<Widget> _duas() {
-    final s = sections.firstWhere((x) => x['id'] == section);
+  List<Widget> _duas(String section) {
+    final s = sections.firstWhere((x) => x['id'] == section, orElse: () => sections.first);
     final quran = section == 'quran';
     return [
       Row(children: [

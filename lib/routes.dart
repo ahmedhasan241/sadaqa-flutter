@@ -14,6 +14,8 @@ import 'screens/prayer_guide.dart';
 import 'screens/quiz.dart';
 import 'screens/salawat.dart';
 import 'screens/deceased.dart';
+import 'screens/duas.dart';
+import 'screens/plans.dart';
 import 'screens/watch.dart';
 import 'screens/mushaf.dart';
 import 'screens/quran_extra.dart';
@@ -27,6 +29,9 @@ import 'screens/tracker.dart';
 Widget? routeFor(String path) {
   final p = Uri.parse(path).path;
   if (p.startsWith('/azkar/')) return AzkarReader(id: p.substring(7));
+  if (p.startsWith('/duas/')) return DuaShelfScreen(id: p.substring(6), section: Uri.parse(path).queryParameters['s']);
+  if (p.startsWith('/plans/')) return PlanScreen(id: p.substring(7));
+  if (p.startsWith('/seasons/')) return SeasonScreen(id: p.substring(9));
   return switch (p) {
     '/tasbih' => const TasbihScreen(),
     '/tracker' => const TrackerScreen(),
@@ -61,6 +66,9 @@ Widget? routeFor(String path) {
     '/quran-duas' => const QuranDuasScreen(),
     '/deeds' => const DeedsScreen(),
     '/deceased' => const DeceasedScreen(),
+    '/duas' => const DuaLibraryScreen(),
+    '/plans' => const PlansScreen(),
+    '/azkar-search' => const AzkarSearchScreen(),
     _ => null,
   };
 }

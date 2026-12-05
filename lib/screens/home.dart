@@ -297,6 +297,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               Tile(icon: Icons.healing_rounded, colors: const [Color(0xFF7BA05B), Color(0xFF4E7536)], label: 'الرقية الشرعية', onTap: () => go(context, routeFor('/ruqyah')!)),
               Tile(icon: Icons.menu_book_rounded, colors: const [Color(0xFF147A68), Color(0xFF0A4A40)], label: 'المصحف', onTap: () => go(context, routeFor('/mushaf')!)),
               Tile(icon: Icons.shield_rounded, colors: const [Color(0xFFD9A955), Color(0xFFB8822E)], label: 'حصن المسلم', onTap: () => go(context, routeFor('/hisn')!)),
+              Tile(icon: Icons.volunteer_activism_rounded, colors: const [Color(0xFF2B2F5E), Color(0xFF141633)], label: 'موسوعة الأدعية', onTap: () => go(context, routeFor('/duas')!)),
+              Tile(icon: Icons.checklist_rounded, colors: const [Color(0xFF6B4E8A), Color(0xFF3B2A52)], label: 'خطط جاهزة', onTap: () => go(context, routeFor('/plans')!)),
+              Tile(icon: Icons.search_rounded, colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], label: 'بحث شامل', onTap: () => go(context, routeFor('/azkar-search')!)),
+              Tile(icon: Icons.nightlight_round, colors: const [Color(0xFF24486B), Color(0xFF12273D)], label: 'أدعية الميت', onTap: () => go(context, routeFor('/duas/deceased')!)),
             ]),
             if (ayah != null) ...[
               const SectionTitle('آية اليوم'),

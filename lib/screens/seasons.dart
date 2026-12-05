@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
+import 'plans.dart';
 
 String _when(SeasonStatus s) => s.active
     ? (s.length > 1 ? 'اليوم ${toAr(s.day)} من ${toAr(s.length)}' : 'اليوم')
@@ -23,6 +24,8 @@ const _seasonIcon = {
   'ashura': Icons.water_drop_rounded,
   'muharram': Icons.calendar_month_rounded,
   'shaban': Icons.eco_rounded,
+  'rajab': Icons.shield_moon_rounded,
+  'dhulQadah': Icons.shield_moon_rounded,
   'shawwal6': Icons.restaurant_rounded,
   'whiteDays': Icons.brightness_3_rounded,
   'mondayThursday': Icons.restaurant_menu_rounded,
@@ -71,6 +74,33 @@ class _SeasonsScreenState extends State<SeasonsScreen> {
         );
     return AppPage(title: 'مواسم الطاعات', children: [
       const HeroBanner(kicker: 'أوّلًا بأوّل', title: 'مواسم الطاعات', subtitle: 'رمضان والعشر وعرفة وعاشوراء — كلٌّ في وقته بأعماله وأدعيته', icon: Icons.nightlight_round, colors: G.night),
+      AppCard(
+        onTap: () => go(context, const PlansScreen()),
+        child: const Row(children: [
+          IconCircle(Icons.checklist_rounded, bg: C.goldSoft, color: C.gold),
+          SizedBox(width: S.md),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('خطط العبادة الجاهزة', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              Text('الاستعداد لرمضان، ورمضان يومًا بيوم، والعشر، والأشهر الحرم', style: mutedStyle),
+            ]),
+          ),
+          Icon(Icons.chevron_left_rounded, color: C.muted),
+        ]),
+      ),
+      AppCard(
+        color: C.paper,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('الأشهر الحرم', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: C.primary)),
+          const SizedBox(height: 4),
+          const Text('﴿مِنْهَا أَرْبَعَةٌ حُرُمٌ ۚ ذَٰلِكَ الدِّينُ الْقَيِّمُ ۚ فَلَا تَظْلِمُوا فِيهِنَّ أَنفُسَكُمْ﴾', textAlign: TextAlign.center, style: TextStyle(fontFamily: F.quran, fontSize: 18, height: 1.9)),
+          const SizedBox(height: S.sm),
+          Wrap(alignment: WrapAlignment.center, spacing: S.sm, runSpacing: S.sm, children: [
+            for (final (id, label) in const [('rajab', 'رجب'), ('dhulQadah', 'ذو القعدة'), ('dhulHijjah10', 'ذو الحجة'), ('muharram', 'المحرم')])
+              ActionChip(label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, color: C.primary)), backgroundColor: C.card, onPressed: () => go(context, SeasonScreen(id: id))),
+          ]),
+        ]),
+      ),
       if (now.isNotEmpty) ...[const SectionTitle('الآن'), for (final s in now) card(s, big: true)],
       const SectionTitle('قادم'),
       for (final s in next) card(s),
@@ -421,6 +451,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
       ],
       Text(ram['intro'], style: bodyStyle),
       if (ram['virtue'] != null) _quote(ram['virtue']['text'], ram['virtue']['source']),
+      AppButton('خطط رمضان الجاهزة: الاستعداد، واليومية، والعشر', color: C.gold, icon: Icons.checklist_rounded, onPressed: () => go(context, const PlansScreen())),
       AppButton('كل مواسم الطاعات', outline: true, icon: Icons.calendar_month_rounded, onPressed: () => go(context, const SeasonsScreen())),
     ]);
   }

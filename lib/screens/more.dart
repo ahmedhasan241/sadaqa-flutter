@@ -27,6 +27,8 @@ import 'quran_extra.dart';
 import 'settings.dart';
 import 'tasbih.dart';
 import 'tracker.dart';
+import 'duas.dart';
+import 'plans.dart';
 
 /// «المزيد»: every section of the app, grouped.
 class MoreScreen extends StatefulWidget {
@@ -79,6 +81,8 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(icon: Icons.volunteer_activism_rounded, label: 'أدعية القرآن والأنبياء', onTap: () => go(context, const QuranDuasScreen())),
           Tile(icon: Icons.workspace_premium_rounded, label: 'أعمال بأجور عظيمة', onTap: () => go(context, const DeedsScreen())),
           Tile(icon: Icons.shield_rounded, label: 'حصن المسلم', onTap: () => go(context, const HisnScreen())),
+          Tile(icon: Icons.local_library_rounded, label: 'موسوعة الأدعية', onTap: () => go(context, const DuaLibraryScreen())),
+          Tile(icon: Icons.search_rounded, label: 'البحث في كل التطبيق', onTap: () => go(context, const AzkarSearchScreen())),
           Tile(icon: Icons.wb_sunny_rounded, label: 'أذكار الصباح', onTap: () => go(context, const AzkarReader(id: 'morning'))),
           Tile(icon: Icons.explore_rounded, label: 'القبلة', onTap: () => go(context, const QiblaScreen())),
           Tile(icon: Icons.calculate_rounded, label: 'حاسبة الزكاة', onTap: () => go(context, const ZakatScreen())),
@@ -101,6 +105,7 @@ class _MoreScreenState extends State<MoreScreen> {
         TileGrid([
           Tile(icon: Icons.nightlight_round, label: 'مواسم الطاعات', onTap: () => go(context, const SeasonsScreen())),
           Tile(icon: Icons.mode_night_rounded, label: 'رمضان', onTap: () => go(context, const RamadanScreen())),
+          Tile(icon: Icons.checklist_rounded, label: 'خطط العبادة', onTap: () => go(context, const PlansScreen())),
           Tile(icon: Icons.calendar_month_rounded, label: 'التقويم الهجري', onTap: () => go(context, const CalendarScreen())),
           Tile(icon: Icons.emoji_events_rounded, label: 'تحديات إيمانية', onTap: () => go(context, const ChallengesScreen())),
           Tile(icon: Icons.local_fire_department_rounded, label: 'رحلتي', onTap: () => go(context, const JourneyScreen())),
