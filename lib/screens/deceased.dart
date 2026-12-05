@@ -300,6 +300,13 @@ const _sectionIcons = {
   'general': Icons.favorite_rounded,
   'graves': Icons.eco_rounded,
   'deeds': Icons.volunteer_activism_rounded,
+  'grave': Icons.dark_mode_rounded,
+  'qiyama': Icons.balance_rounded,
+  'jannah': Icons.park_rounded,
+  'forgive': Icons.water_drop_rounded,
+  'names': Icons.auto_awesome_rounded,
+  'times': Icons.schedule_rounded,
+  'short': Icons.bolt_rounded,
 };
 
 /// One name: every dua grouped by source, tap «آمين» on each as you read it; a guided
@@ -330,8 +337,10 @@ class _DuaScreenState extends State<DuaScreen> {
   List get sections => sectionsFor(data!['sections'] as List, widget.person['relation'] as String?);
   /// The guided prayer and the progress cover the du'as said for the dead person (not the burial or condolence words).
   List get guidedSections => sections.where((s) => s['guided'] != false).toList();
-  int get totalDuas => guidedSections.fold<int>(0, (n, s) => n + (s['duas'] as List).length);
-  int get saidCount => said.where((k) => guidedSections.any((s) => k.startsWith('${s['id']}:'))).length;
+  /// Progress also counts the long extra sections (count:true) that the guided prayer skips.
+  List get countedSections => sections.where((s) => s['guided'] != false || s['count'] == true).toList();
+  int get totalDuas => countedSections.fold<int>(0, (n, s) => n + (s['duas'] as List).length);
+  int get saidCount => said.where((k) => countedSections.any((s) => k.startsWith('${s['id']}:'))).length;
 
   Future<void> _prayed({bool pop = false}) async {
     if (counted) {
@@ -431,7 +440,7 @@ class _DuaScreenState extends State<DuaScreen> {
               const SizedBox(height: S.md),
               ChipBar<String>(
                 items: [
-                  for (final s in sections) (s['id'] as String, s['title'] as String),
+                  for (final s in sections) (s['id'] as String, '${s['title']} · ${toAr((s['duas'] as List).length)}'),
                   ('deeds', 'أعمال تنفعه${male ? '' : 'ا'}'),
                 ],
                 value: section ?? sections.first['id'] as String,
