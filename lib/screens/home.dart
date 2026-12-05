@@ -9,6 +9,8 @@ import '../services/seasons.dart';
 import '../services/tracker.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
+import '../widgets/prayer_hero.dart';
 import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
 import 'azkar.dart';
@@ -35,6 +37,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Timer? timer;
   Map<String, dynamic>? ayah; // {s, a, text, surah}
   Map<String, dynamic>? nasiha;
+  Map? hadith; // an authentic hadith of the day (from the varied-reminders pool)
   int goalsDone = 0;
   SeasonStatus? season;
   Map? seasonContent;
@@ -79,6 +82,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (text != null) break;
     }
     final n = await Repo.nasiha();
+    // Only sayings of the Prophet ﷺ with their source (رواه… / متفق عليه), not duas or ayat.
+    final hs = ((await Repo.load('hourly'))['HOURLY'] as List).cast<Map>().where((h) {
+      final t = h['text'].toString();
+      return t.startsWith('«') && (t.contains('رواه') || t.contains('متفق عليه')) && !h['title'].toString().contains('دعاء');
+    }).toList();
     final rec = await Tracker.day(dateKey());
     final hb = rec['habits'] as Map;
     final goals = (p.length == 5 ? 1 : 0) + (hb['morningAzkar'] == true ? 1 : 0) + (hb['eveningAzkar'] == true ? 1 : 0) + (hb['quran'] == true ? 1 : 0);
@@ -94,6 +102,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       prayed = p;
       ayah = {'s': pick[0], 'a': pick[1], 'text': text ?? '', 'surah': (q['surahs'] as List)[pick[0] - 1]['name']};
       nasiha = n[doy % n.length];
+      hadith = hs.isEmpty ? null : hs[doy % hs.length];
       goalsDone = goals;
       season = now0;
       seasonContent = seasonsData;
@@ -116,6 +125,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final now = DateTime.now();
     String? nextKey;
     DateTime? nextAt;
+    DateTime? prevAt;
     if (d != null) {
       for (final k in prayerKeys) {
         if (d.t[k]!.isAfter(now)) {
@@ -129,65 +139,86 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         nextKey = 'Fajr';
         nextAt = tomorrow.t['Fajr'];
       }
+      // The sun/moon on the arc travels from the last time (sunrise counts) to the next prayer.
+      for (final k in ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']) {
+        if (!d.t[k]!.isAfter(now)) prevAt = d.t[k];
+      }
+      prevAt ??= Prayer.dayFor(city!, now.subtract(const Duration(days: 1))).t['Isha'];
     }
     final left = nextAt?.difference(now);
     final morning = now.hour < 12;
+    final span = (prevAt != null && nextAt != null) ? nextAt.difference(prevAt).inSeconds : 0;
+    final progress = span > 0 ? now.difference(prevAt!).inSeconds / span : 0.0;
 
-    return Scaffold(
-      body: SafeArea(
-        child: RefreshIndicator(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
+      child: Scaffold(
+        body: RefreshIndicator(
           onRefresh: _load,
-          child: ListView(padding: const EdgeInsets.fromLTRB(S.lg, S.md, S.lg, 40), children: [
-            Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('صدقة جارية', style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 26, color: C.primary)),
-                  Text('أجرٌ لا ينقطع', style: mutedStyle.copyWith(fontSize: 12)),
-                ]),
+          child: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
+            if (d != null && nextKey != null && left != null) ...[
+              PrayerHero(
+                nextName: prayerNames[nextKey]!,
+                city: city?.name ?? '',
+                hijri: '${weekdays[d.weekday]} ${toAr(d.hijriDay)} ${hijriMonths[d.hijriMonth - 1]} ${toAr(d.hijriYear)}هـ · ${toAr(now.day)} ${gregMonths[now.month - 1]}',
+                greeting: 'السلام عليكم ورحمة الله',
+                left: left,
+                progress: progress,
+                phase: skyPhase(d, now),
+                onSettings: () => go(context, const SettingsScreen()),
+                onBell: () => go(context, const SettingsScreen()),
+                onCity: () => go(context, const SettingsScreen()),
               ),
-              IconButton(onPressed: () => go(context, const SettingsScreen()), icon: const Icon(Icons.notifications_none_rounded, color: C.primary)),
-            ]),
-            const SizedBox(height: S.sm),
-            const Text('السلام عليكم ورحمة الله', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 19)),
-            if (d != null)
-              Text(
-                '${weekdays[d.weekday]} ${toAr(d.hijriDay)} ${hijriMonths[d.hijriMonth - 1]} ${toAr(d.hijriYear)}هـ · ${toAr(now.day)} ${gregMonths[now.month - 1]}',
-                style: mutedStyle,
+              Transform.translate(
+                offset: const Offset(0, -34),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: S.lg),
+                  child: PrayerStrip(day: d, nextKey: nextKey, prayed: prayed, onToggle: _togglePrayer),
+                ),
               ),
-            const SizedBox(height: S.md),
-            if (d != null && nextKey != null && left != null)
-              HeroBanner(
-                kicker: 'الصلاة القادمة · ${city?.name ?? ''}',
-                title: '${prayerNames[nextKey]} — ${clock(nextAt!)}',
-                subtitle: 'بعد ${toAr(left.inHours)} س ${toAr(left.inMinutes % 60)} د ${toAr(left.inSeconds % 60)} ث',
-                icon: Icons.mosque_rounded,
+            ] else
+              Container(height: 380 + MediaQuery.paddingOf(context).top, color: heroFrame, alignment: Alignment.center, child: const CircularProgressIndicator(color: C.gold)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: S.lg),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (d != null) Transform.translate(offset: const Offset(0, -26), child: Text('اضغط على الصلاة بعد أدائها لتسجيلها', textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 12))),
+            // Quick doors, as in the header of popular prayer apps.
+            Transform.translate(
+              offset: const Offset(0, -14),
+              child: AppCard(
+                padding: const EdgeInsets.symmetric(vertical: S.md, horizontal: S.sm),
                 child: Row(children: [
-                  for (final k in ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'])
+                  for (final (icon, label, open) in [
+                    (Icons.auto_awesome_rounded, 'الأذكار', () => pendingRoute.value = '/azkar'),
+                    (Icons.menu_book_rounded, 'القرآن', () => pendingRoute.value = '/quran'),
+                    (Icons.wb_sunny_rounded, 'يومي', () async {
+                      await go(context, const JourneyScreen());
+                      _load();
+                    }),
+                    (Icons.calendar_month_rounded, 'التقويم', () => go(context, routeFor('/calendar')!)),
+                  ])
                     Expanded(
-                      child: GestureDetector(
-                        onTap: k == 'Sunrise' ? null : () => _togglePrayer(k),
-                        child: Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 2),
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          decoration: BoxDecoration(
-                            color: k == nextKey ? C.goldSoft : Colors.white.withValues(alpha: 0.10),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(R.md),
+                        onTap: open,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Column(children: [
-                            Text(prayerNames[k]!, style: TextStyle(fontSize: 11, color: k == nextKey ? C.primaryDark : C.onPrimaryMuted)),
-                            Text(clock(d.t[k]!).split(' ').first, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: k == nextKey ? C.primaryDark : Colors.white)),
-                            Icon(
-                              k == 'Sunrise' ? Icons.wb_twilight_rounded : (prayed.contains(k) ? Icons.check_circle_rounded : Icons.radio_button_unchecked),
-                              size: 16,
-                              color: k == nextKey ? C.primary : (prayed.contains(k) ? C.gold : Colors.white54),
+                            Container(
+                              width: 50,
+                              height: 50,
+                              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [heroFrameLight, heroFrame], begin: Alignment.topCenter, end: Alignment.bottomCenter)),
+                              child: Icon(icon, color: const Color(0xFFE9C987), size: 24),
                             ),
+                            const SizedBox(height: 6),
+                            Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                           ]),
                         ),
                       ),
                     ),
                 ]),
               ),
-            if (d != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('اضغط على الصلاة بعد أدائها لتسجيلها', textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 12))),
+            ),
             const SizedBox(height: S.sm),
             AppCard(
               onTap: () async {
@@ -261,6 +292,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ]),
               ),
             ],
+            if (hadith != null) ...[
+              const SectionTitle('حديث اليوم'),
+              const SizedBox(height: S.sm),
+              Container(
+                padding: const EdgeInsets.all(S.lg),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(colors: [heroFrameLight, heroFrame], begin: Alignment.topRight, end: Alignment.bottomLeft),
+                  borderRadius: BorderRadius.circular(R.lg),
+                  boxShadow: raisedShadow,
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [
+                    const Icon(Icons.format_quote_rounded, color: C.gold, size: 22),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text(hadith!['title'].toString().replaceAll(RegExp(r'^[^؀-ۿ]+'), ''), style: const TextStyle(color: C.goldSoft, fontWeight: FontWeight.w700))),
+                    ShareCardButton(ShareContent(label: 'حديث اليوم', text: _hadithText(hadith!), source: _hadithSource(hadith!)), color: C.gold),
+                  ]),
+                  const SizedBox(height: 4),
+                  Text(_hadithText(hadith!), style: const TextStyle(fontFamily: F.serif, color: Colors.white, fontSize: 19, height: 1.9)),
+                  if (_hadithSource(hadith!).isNotEmpty) Text(_hadithSource(hadith!), style: const TextStyle(color: C.onPrimaryMuted, fontSize: 12.5)),
+                ]),
+              ),
+            ],
             if (nasiha != null) ...[
               const SectionTitle('نصيحة اليوم'),
               const SizedBox(height: S.sm),
@@ -299,9 +353,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               Tile(icon: Icons.auto_stories_rounded, label: 'المكتبة الإسلامية', onTap: () => go(context, const LibraryScreen())),
               Tile(icon: Icons.podcasts_rounded, label: 'البودكاست والدروس', onTap: () => go(context, routeFor('/podcasts')!)),
             ]),
+              ]),
+            ),
           ]),
         ),
       ),
     );
+  }
+
+  // «text» — رواه مسلم  →  text / رواه مسلم
+  static String _hadithText(Map h) => h['text'].toString().split(' — ').first.trim();
+  static String _hadithSource(Map h) {
+    final p = h['text'].toString().split(' — ');
+    return p.length > 1 ? p.sublist(1).join(' — ').trim() : '';
   }
 }

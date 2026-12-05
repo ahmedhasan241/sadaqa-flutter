@@ -106,16 +106,47 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         builder: (_, v, child) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 8 * (1 - v)), child: child)),
         child: IndexedStack(index: tab, children: pages),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: (i) => setState(() => tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'الرئيسية'),
-          NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book_rounded), label: 'القرآن'),
-          NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), selectedIcon: Icon(Icons.auto_awesome), label: 'الأذكار'),
-          NavigationDestination(icon: Icon(Icons.favorite_outline), selectedIcon: Icon(Icons.favorite), label: 'صدقة جارية'),
-          NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view_rounded), label: 'المزيد'),
-        ],
+      // A floating, rounded bar over the page (same five tabs).
+      bottomNavigationBar: Container(
+        color: C.bg,
+        padding: EdgeInsets.fromLTRB(12, 4, 12, 8 + MediaQuery.paddingOf(context).bottom),
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: C.border),
+            boxShadow: const [BoxShadow(color: Color(0x22113C32), blurRadius: 18, offset: Offset(0, 6))],
+          ),
+          child: SizedBox(
+            height: 64,
+            child: Row(children: [
+              for (final (i, icon, on, label) in const [
+                (0, Icons.home_outlined, Icons.home_rounded, 'الرئيسية'),
+                (1, Icons.menu_book_outlined, Icons.menu_book_rounded, 'القرآن'),
+                (2, Icons.auto_awesome_outlined, Icons.auto_awesome, 'الأذكار'),
+                (3, Icons.favorite_outline, Icons.favorite, 'صدقة جارية'),
+                (4, Icons.grid_view_outlined, Icons.grid_view_rounded, 'المزيد'),
+              ])
+                Expanded(
+                  child: InkWell(
+                    onTap: () => setState(() => tab = i),
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        padding: EdgeInsets.symmetric(horizontal: tab == i ? 18 : 0, vertical: 3),
+                        decoration: BoxDecoration(color: tab == i ? C.primarySoft : Colors.transparent, borderRadius: BorderRadius.circular(16)),
+                        child: Icon(tab == i ? on : icon, size: 23, color: tab == i ? C.primary : C.muted),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(label, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: tab == i ? FontWeight.w700 : FontWeight.w400, color: tab == i ? C.primary : C.muted)),
+                    ]),
+                  ),
+                ),
+            ]),
+          ),
+        ),
       ),
     );
   }
