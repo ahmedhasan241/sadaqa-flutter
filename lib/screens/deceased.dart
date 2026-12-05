@@ -282,13 +282,20 @@ String fillDua(Map d, String name, bool male) => ((male ? d['m'] : d['f']) as St
 
 /// «والدي»، «أمي»، «الوالدة»… — the relation names a parent (same rule as the RN app).
 bool isParent(String? relation) =>
-    relation != null && RegExp(r'(^|s)(ال)?(والد|والدة|والدتي|والدي|أب|أبي|ابي|أبويا|بابا|أم|أمي|امي|ماما|الأب|الأم)(s|$)').hasMatch(relation.trim());
+    relationIs(relation, 'والد|والدة|والدتي|والدي|أب|أبي|ابي|أبويا|بابا|أم|أمي|امي|ماما|الأب|الأم');
 
-/// Sections for this person: the parents' du'as first for a father or mother, left out otherwise.
+/// Does the relation name one of these words ('أخي|أختي|…')?
+bool relationIs(String? relation, String words) =>
+    // The relation starts with the word; «ابن عمي» / «بنت خالتي» (cousins) don't count as a son or daughter.
+    relation != null && RegExp(r'^(ال)?(' + words + r')(\s+(?!عم|خال)\S.*)?$').hasMatch(relation.trim());
+
+/// Sections for this person: the ones written for this relation (parents, siblings, spouse…) first,
+/// and those meant for another relation left out.
 List sectionsFor(List all, String? relation) {
   final parent = isParent(relation);
-  final list = all.where((s) => parent || s['forParents'] != true).toList();
-  return parent ? [...list.where((s) => s['forParents'] == true), ...list.where((s) => s['forParents'] != true)] : list;
+  bool mine(Map s) => (s['forParents'] == true && parent) || (s['rel'] != null && relationIs(relation, s['rel'] as String));
+  bool other(Map s) => !mine(s) && (s['forParents'] == true || s['rel'] != null);
+  return [...all.where((s) => mine(s as Map)), ...all.where((s) => !mine(s as Map) && !other(s))];
 }
 
 const _sectionIcons = {
@@ -308,6 +315,13 @@ const _sectionIcons = {
   'times': Icons.schedule_rounded,
   'short': Icons.bolt_rounded,
   'popular': Icons.forum_rounded,
+  'siblings': Icons.people_alt_rounded,
+  'spouse': Icons.favorite_rounded,
+  'children': Icons.child_care_rounded,
+  'grandparents': Icons.elderly_rounded,
+  'friends': Icons.handshake_rounded,
+  'death': Icons.eco_rounded,
+  'ayat': Icons.menu_book_rounded,
 };
 
 /// One name: every dua grouped by source, tap «آمين» on each as you read it; a guided
