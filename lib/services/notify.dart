@@ -107,7 +107,8 @@ class Notify {
       Ch.nudge => s.reminderSound == 'silent' ? 'default' : s.reminderSound,
       _ => s.reminderSound,
     };
-    return '${c.name}_$sound';
+    // «prayer2»: the adhan channel plays on the alarm stream, so it is heard even with the ringer on vibrate.
+    return '${c == Ch.prayer ? 'prayer2' : c.name}_$sound';
   }
 
   /// Android fixes a channel's sound once created, so a new sound needs a new channel id.
@@ -115,7 +116,8 @@ class Notify {
 
   static AndroidNotificationChannel _channelSpec(String id) {
     final parts = id.split('_');
-    final kind = parts.first;
+    final alarm = parts.first == 'prayer2';
+    final kind = alarm ? 'prayer' : parts.first;
     final sound = parts.sublist(1).join('_');
     final names = {'prayer': 'مواقيت الصلاة', 'nudge': 'هل صلّيت؟ (بعد الأذان)', 'azkar': 'الأذكار', 'reminders': 'تذكيرات إسلامية', 'dhikr': 'أذكار متنوعة', 'salawat': 'صلّي على محمد ﷺ'};
     final importance = sound == 'silent' ? Importance.low : (kind == 'prayer' ? Importance.max : (kind == 'reminders' || kind == 'dhikr' || kind == 'salawat' ? Importance.defaultImportance : Importance.high));
@@ -130,6 +132,7 @@ class Notify {
       playSound: sound != 'silent',
       sound: snd,
       enableVibration: sound != 'silent',
+      audioAttributesUsage: alarm ? AudioAttributesUsage.alarm : AudioAttributesUsage.notification,
     );
   }
 
@@ -138,6 +141,9 @@ class Notify {
     if (a == null) return;
     final ids = {for (final c in Ch.values) _channel(c, s)};
     await a.deleteNotificationChannel(channelId: 'salawat_voice_salawat'); // v1.4.1's computer voice
+    for (final old in const ['prayer_adhan', 'prayer_chime', 'prayer_default', 'prayer_silent']) {
+      await a.deleteNotificationChannel(channelId: old); // before v1.5 the adhan used the notification stream
+    }
     if (s.salawatEvery > 0) ids.add(s.dhikrSound == 'silent' ? 'dhikr_silent' : _salawatChannel);
     if (s.dhikrEvery > 0 || s.salawatEvery > 0) {
       ids.add('dhikr_chime');
@@ -164,6 +170,7 @@ class Notify {
       priority: sticky ? Priority.max : Priority.high,
       sound: spec.sound,
       playSound: spec.playSound,
+      audioAttributesUsage: spec.audioAttributesUsage,
       ongoing: sticky,
       autoCancel: !sticky,
       category: sticky ? AndroidNotificationCategory.reminder : null,
@@ -219,15 +226,18 @@ class Notify {
       if (plan.length > room) plan = plan.sublist(0, room);
 
       await _plugin.cancelAll();
-      final mode = await canExact() ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
+      final exact = await canExact();
+      final mode = exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
       var other = 2000000;
       for (final p in plan) {
         final isPrayer = p.prayerKey != null;
+        // The adhan itself is an alarm clock: exact to the minute and never held back by battery saving.
+        final adhan = isPrayer && p.channel == Ch.prayer;
         await _plugin.zonedSchedule(
           id: p.id ?? other++,
           scheduledDate: tz.TZDateTime.from(p.at, tz.local),
           notificationDetails: NotificationDetails(android: _details(_channel(p.channel, s), sticky: p.sticky, prayerButtons: isPrayer, big: p.body)),
-          androidScheduleMode: mode,
+          androidScheduleMode: adhan && exact ? AndroidScheduleMode.alarmClock : mode,
           title: p.title,
           body: p.body,
           payload: isPrayer ? 'prayer|${p.prayerDay}|${p.prayerKey}' : 'route|${p.route ?? '/'}',
@@ -309,11 +319,12 @@ class Notify {
       return true;
     }
     final prayer = kind == 'prayer';
+    if (prayer) await _ensureChannels(s);
     await _plugin.zonedSchedule(
       id: 4000000,
       scheduledDate: when,
       notificationDetails: NotificationDetails(android: _details(_channel(prayer ? Ch.prayer : Ch.reminders, s), sticky: prayer && s.prayerSticky, prayerButtons: prayer)),
-      androidScheduleMode: mode,
+      androidScheduleMode: prayer && await canExact() ? AndroidScheduleMode.alarmClock : mode,
       title: prayer ? '🕌 تجربة: حان موعد الصلاة' : '🔔 تجربة التنبيهات',
       body: prayer ? 'هكذا سيصلك تنبيه الصلاة — جرّب زر «صلّيت»' : 'سبحان الله وبحمده، سبحان الله العظيم',
       payload: prayer ? 'prayer|${dateKey()}|Sample' : 'route|/settings',

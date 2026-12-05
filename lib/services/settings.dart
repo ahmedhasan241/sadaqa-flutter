@@ -21,7 +21,7 @@ class NotifySettings {
   int remindersPerDay = 3;
   bool nasiha = true;
   String nasihaTime = '08:30';
-  int dhikrEvery = 60; // varied reminders (spoken adhkar, ayat, hadith, duas) every N minutes; 0 = off
+  int dhikrEvery = 15; // varied reminders (spoken adhkar, ayat, hadith, duas) every N minutes; 0 = off
   String dhikrSound = 'voice'; // voice | chime | silent
   bool dhikrNight = true;
   int salawatEvery = 2; // «صلِّ على سيدنا محمد ﷺ» every N minutes; 0 = off
@@ -105,6 +105,12 @@ class NotifySettings {
       s.salawatEvery = 2;
       await s.save();
       await Store.set('notifyV14', true);
+    }
+    // v1.5: varied adhkar every 15 minutes instead of hourly (kept if someone chose more often or turned them off).
+    if (!await Store.get<bool>('notifyV15', false)) {
+      if (s.dhikrEvery > 15) s.dhikrEvery = 15;
+      await s.save();
+      await Store.set('notifyV15', true);
     }
     return s;
   }
