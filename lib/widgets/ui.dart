@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import '../util/ar.dart';
@@ -254,24 +255,68 @@ class ChipBar<T> extends StatelessWidget {
         itemBuilder: (_, i) {
           final (v, label) = items[i];
           final on = v == value;
-          return GestureDetector(
-            onTap: () => onChanged(v),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: on ? C.primary : fill,
-                borderRadius: BorderRadius.circular(99),
-                border: Border.all(color: on ? C.primary : C.border),
+          return _KeepVisible(
+            on: on,
+            child: PressScale(
+              scale: 0.94,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                onChanged(v);
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOutCubic,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  gradient: on ? const LinearGradient(colors: G.primary) : null,
+                  color: on ? null : fill,
+                  borderRadius: BorderRadius.circular(99),
+                  border: Border.all(color: on ? C.primary : C.border),
+                  boxShadow: on ? const [BoxShadow(color: Color(0x33115A4C), blurRadius: 8, offset: Offset(0, 3))] : null,
+                ),
+                child: AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 220),
+                  style: TextStyle(fontFamily: F.ui, fontWeight: on ? FontWeight.w700 : FontWeight.w600, fontSize: 13, color: on ? Colors.white : C.text),
+                  child: Text(label),
+                ),
               ),
-              child: Text(label, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: on ? Colors.white : C.text)),
             ),
           );
         },
       ),
     );
   }
+}
+
+/// Glides the selected chip into view (centre of the bar) when it becomes selected.
+class _KeepVisible extends StatefulWidget {
+  final bool on;
+  final Widget child;
+  const _KeepVisible({required this.on, required this.child});
+  @override
+  State<_KeepVisible> createState() => _KeepVisibleState();
+}
+
+class _KeepVisibleState extends State<_KeepVisible> {
+  void _show(Duration d) => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Scrollable.ensureVisible(context, alignment: 0.5, duration: d, curve: Curves.easeOutCubic);
+      });
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.on) _show(Duration.zero);
+  }
+
+  @override
+  void didUpdateWidget(_KeepVisible old) {
+    super.didUpdateWidget(old);
+    if (widget.on && !old.on) _show(const Duration(milliseconds: 380));
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// A row in a settings card: label + optional subtitle + switch.
@@ -321,7 +366,16 @@ class AppButton extends StatelessWidget {
             textStyle: const TextStyle(fontFamily: F.ui, fontWeight: FontWeight.w700, fontSize: 15),
           );
     final child = icon == null ? Text(title) : Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 18), const SizedBox(width: 8), Text(title)]);
-    return outline ? OutlinedButton(onPressed: onPressed, style: style, child: child) : FilledButton(onPressed: onPressed, style: style, child: child);
+    final tap = onPressed == null
+        ? null
+        : () {
+            HapticFeedback.lightImpact();
+            onPressed!();
+          };
+    return PressScale(
+      scale: 0.97,
+      child: outline ? OutlinedButton(onPressed: tap, style: style, child: child) : FilledButton(onPressed: tap, style: style, child: child),
+    );
   }
 }
 

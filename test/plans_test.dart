@@ -32,4 +32,22 @@ void main() {
     expect(planStatus(plans['after-ramadan']!, {'stopped': true, 'done': {}}, 0, now).active, isFalse);
     expect(tasksFor(plans['ramadan-30']!, 2).length, 6 + 3);
   });
+
+  test('year-round plans wait for a start, then run their full length', () {
+    final now = DateTime(2026, 12, 5);
+    for (final id in ['prayer-21', 'khatma-30', 'adhkar-21', 'deceased-40', 'juz-amma-40']) {
+      final p = plans[id]!;
+      final idle = planStatus(p, null, 0, now);
+      expect((idle.active, idle.startsIn), (false, -1), reason: id);
+      expect(planLength(p), p['length'], reason: id);
+      final last = planStatus(p, {'started': '2026-12-05', 'done': {}}, 0, now.add(Duration(days: planLength(p) - 1)));
+      expect((last.active, last.day), (true, planLength(p)), reason: id);
+      expect(planStatus(p, {'started': '2026-12-05', 'done': {}}, 0, now.add(Duration(days: planLength(p)))).active, isFalse, reason: id);
+      // Task ids are unique within each day.
+      for (var d = 1; d <= planLength(p); d++) {
+        final ids = tasksFor(p, d).map((t) => t['id']).toList();
+        expect(ids.toSet().length, ids.length, reason: '$id day $d');
+      }
+    }
+  });
 }

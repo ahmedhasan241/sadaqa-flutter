@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/repo.dart';
 import '../routes.dart';
 import '../services/notify.dart';
+import '../services/plans.dart';
 import '../services/challenges.dart';
 import '../services/prayer.dart';
 import '../services/seasons.dart';
@@ -44,6 +45,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Map? seasonContent;
   int challengesActive = 0;
   ({bool during, int day, DateTime start, int startsIn, bool eid, int hijriYear})? ramadan;
+  List<({Map plan, PlanStatus s, int done, int total})> plans = [];
   int celebrate = 0; // stars burst when a prayer is marked as prayed
   final scroll = ScrollController();
 
@@ -101,9 +103,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final now0 = allSeasons(off).where((x) => x.active).firstOrNull;
     final chs = (await Challenges.store()).length;
     final ram = ramadanInfo(off);
+    final logs = await loadPlanLogs();
+    final ps = [
+      for (final pl in await loadPlans())
+        if (planStatus(pl, logs[pl['id']], off) case final st when st.active)
+          (plan: pl, s: st, done: doneOnDay(logs[pl['id']], DateTime.now()).length, total: tasksFor(pl, st.day).length),
+    ];
     if (!mounted) return;
     setState(() {
       city = c;
+      plans = ps;
       today = d;
       prayed = p;
       ayah = {'s': pick[0], 'a': pick[1], 'text': text ?? '', 'surah': (q['surahs'] as List)[pick[0] - 1]['name']};
@@ -281,6 +290,40 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   const IconCircle(Icons.mode_night_rounded, bg: C.goldSoft),
                   const SizedBox(width: S.md),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('اقترب رمضان', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)), Text('بعد ${arCount(ramadan!.startsIn, daysN)} — استعد بخطة ختمة', style: mutedStyle)])),
+                  const Icon(Icons.chevron_left_rounded, color: C.muted),
+                ]),
+              ),
+            ],
+            for (final x in plans) ...[
+              const SizedBox(height: S.md),
+              AppCard(
+                onTap: () async {
+                  await go(context, routeFor('/plans/${x.plan['id']}')!);
+                  _load();
+                },
+                child: Row(children: [
+                  SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Stack(alignment: Alignment.center, children: [
+                      SizedBox.expand(
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(end: x.total == 0 ? 0 : (x.done / x.total).clamp(0.0, 1.0)),
+                          duration: const Duration(milliseconds: 900),
+                          curve: Curves.easeOutCubic,
+                          builder: (_, v, _) => CircularProgressIndicator(value: v, strokeWidth: 5, strokeCap: StrokeCap.round, color: C.gold, backgroundColor: C.goldSoft),
+                        ),
+                      ),
+                      Text('${toAr(x.done)}/${toAr(x.total)}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: C.primary)),
+                    ]),
+                  ),
+                  const SizedBox(width: S.md),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(x.plan['title'], style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                      Text(x.done >= x.total && x.total > 0 ? 'أتممت مهام اليوم — تقبّل الله' : 'مهام اليوم ${toAr(x.s.day)} من خطتك', style: mutedStyle),
+                    ]),
+                  ),
                   const Icon(Icons.chevron_left_rounded, color: C.muted),
                 ]),
               ),

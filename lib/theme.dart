@@ -62,7 +62,8 @@ ThemeData buildTheme() {
   return base.copyWith(
     // Pages slide and fade forward smoothly (Android 15 style), instead of the default zoom.
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.android: FadeForwardsPageTransitionsBuilder(backgroundColor: C.bg),
+      TargetPlatform.android: SoftPageTransitions(),
+      TargetPlatform.iOS: SoftPageTransitions(),
     }),
     appBarTheme: const AppBarTheme(
       backgroundColor: C.bg,
@@ -90,4 +91,38 @@ ThemeData buildTheme() {
       trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? C.primary : null),
     ),
   );
+}
+
+/// New pages glide in from the reading side and fade up; going back plays it in reverse.
+/// Short (340 ms) with an ease-out curve so screens feel quick but never jump.
+class SoftPageTransitions extends PageTransitionsBuilder {
+  const SoftPageTransitions();
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 340);
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 280);
+
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final a = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    return FadeTransition(
+      opacity: CurvedAnimation(parent: animation, curve: const Interval(0, 0.7, curve: Curves.easeOut)),
+      child: SlideTransition(
+        position: Tween(begin: Offset(rtl ? -0.14 : 0.14, 0), end: Offset.zero).animate(a),
+        child: ScaleTransition(scale: Tween(begin: 0.985, end: 1.0).animate(a), child: child),
+      ),
+    );
+  }
+}
+
+/// Elastic, iOS-like scrolling on every list (no hard stop or glow at the edges).
+class SoftScroll extends MaterialScrollBehavior {
+  const SoftScroll();
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) => const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+  @override
+  Widget buildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details) => child;
 }

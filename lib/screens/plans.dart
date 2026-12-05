@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import '../routes.dart';
 import '../services/plans.dart';
 import '../services/prayer.dart';
@@ -15,6 +16,8 @@ const _icons = {
   'shield-checkmark': Icons.shield_moon_rounded,
   'leaf': Icons.eco_rounded,
 };
+
+IconData _icon(Map p) => _icons[p['icon']] ?? iconFor(p['icon'] as String?);
 
 List<Color> _colors(Map p) => [for (final c in p['colors'] as List) Color(int.parse('FF${(c as String).substring(1)}', radix: 16))];
 
@@ -54,7 +57,7 @@ class _PlansScreenState extends State<PlansScreen> {
     }
 
     return AppPage(title: 'خطط العبادة', children: [
-      const HeroBanner(kicker: 'جاهزة ومرتّبة يومًا بيوم', title: 'خطط العبادة', subtitle: 'رمضان والاستعداد له، والعشر الأواخر، وعشر ذي الحجة، والأشهر الحرم', icon: Icons.checklist_rounded, colors: G.night),
+      HeroBanner(kicker: 'جاهزة ومرتّبة يومًا بيوم', title: 'خطط العبادة', subtitle: 'للمواسم: رمضان والاستعداد له والعشر وذو الحجة والأشهر الحرم — وعلى مدار السنة: الصلاة والقرآن والأذكار وبرّ من فقدت', icon: Icons.checklist_rounded, colors: G.night, stats: [(d.length, 'خطة')]),
       if (active.isNotEmpty) const SectionTitle('جارية الآن'),
       for (final (i, (p, s)) in active.indexed)
         FadeIn(
@@ -66,30 +69,38 @@ class _PlansScreenState extends State<PlansScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Expanded(child: Text(planWhen(p, s), style: const TextStyle(color: C.goldSoft, fontWeight: FontWeight.w700, fontSize: 12.5))),
-                Pulse(child: Icon(_icons[p['icon']] ?? Icons.checklist_rounded, color: C.goldSoft, size: 28)),
+                Pulse(child: Icon(_icon(p), color: C.goldSoft, size: 28)),
               ]),
               Text(p['title'], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 21)),
               Text(p['subtitle'], style: const TextStyle(color: C.onPrimaryMuted, fontSize: 13.5)),
               const SizedBox(height: S.sm),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(99),
-                child: LinearProgressIndicator(value: s.day / planLength(p), minHeight: 6, color: C.gold, backgroundColor: Colors.white.withValues(alpha: 0.18)),
-              ),
+              _Bar(s.day / planLength(p)),
             ]),
           ),
         ),
-      const SectionTitle('كل الخطط'),
-      for (final (i, (p, s)) in rest.indexed)
-        FadeIn(
-          index: i + active.length,
-          child: AppCard(
-            onTap: () => open(p),
+      for (final (title, sub, group) in [
+        ('مع المواسم', 'تبدأ وحدها حين يأتي موسمها، ويمكنك بدؤها الآن', rest.where((x) => (x.$1['anchors'] as List).isNotEmpty).toList()),
+        ('في أي وقت من السنة', 'ابدأها متى شئت — عادات تثبت بالتدرّج', rest.where((x) => (x.$1['anchors'] as List).isEmpty).toList()),
+      ])
+        if (group.isNotEmpty) ...[
+          SectionTitle(title),
+          Text(sub, style: mutedStyle),
+          for (final (p, s) in group) _planRow(p, s, () => open(p)),
+        ],
+    ]);
+  }
+
+  Widget _planRow(Map p, PlanStatus s, VoidCallback onTap) => AppCard(
+            onTap: onTap,
             child: Row(children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(gradient: LinearGradient(colors: _colors(p)), borderRadius: BorderRadius.circular(15)),
-                child: Icon(_icons[p['icon']] ?? Icons.checklist_rounded, color: C.goldSoft, size: 22),
+              Hero(
+                tag: 'plan-${p['id']}',
+                child: Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(gradient: LinearGradient(colors: _colors(p), begin: Alignment.topRight, end: Alignment.bottomLeft), borderRadius: BorderRadius.circular(15), boxShadow: [BoxShadow(color: _colors(p).last.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 3))]),
+                  child: Icon(_icon(p), color: C.goldSoft, size: 22),
+                ),
               ),
               const SizedBox(width: S.md),
               Expanded(
@@ -104,10 +115,7 @@ class _PlansScreenState extends State<PlansScreen> {
                 Text(planLength(p) <= 10 ? 'أيام' : 'يومًا', style: mutedStyle.copyWith(fontSize: 11)),
               ]),
             ]),
-          ),
-        ),
-    ]);
-  }
+          );
 }
 
 /// One plan: today's checklist, where you are in it, and every stage ahead.
@@ -153,6 +161,7 @@ class _PlanScreenState extends State<PlanScreen> {
 
     Future<void> toggle(String id) async {
       final wasDone = done.contains(id);
+      wasDone ? HapticFeedback.selectionClick() : HapticFeedback.lightImpact();
       final next = await togglePlanTask(p['id'], id);
       final now = doneOnDay(next[p['id']] as Map?, DateTime.now());
       setState(() {
@@ -209,7 +218,14 @@ class _PlanScreenState extends State<PlanScreen> {
                       width: 74,
                       height: 74,
                       child: Stack(alignment: Alignment.center, children: [
-                        SizedBox.expand(child: CircularProgressIndicator(value: tasks.isEmpty ? 0 : doneCount / tasks.length, strokeWidth: 7, color: C.gold, backgroundColor: Colors.white.withValues(alpha: 0.18))),
+                        SizedBox.expand(
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween(end: tasks.isEmpty ? 0 : doneCount / tasks.length),
+                            duration: const Duration(milliseconds: 700),
+                            curve: Curves.easeOutCubic,
+                            builder: (_, v, _) => CircularProgressIndicator(value: v, strokeWidth: 7, strokeCap: StrokeCap.round, color: C.gold, backgroundColor: Colors.white.withValues(alpha: 0.18)),
+                          ),
+                        ),
                         Column(mainAxisSize: MainAxisSize.min, children: [
                           Text('${toAr(doneCount)}/${toAr(tasks.length)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                           const Text('اليوم', style: TextStyle(color: C.onPrimaryMuted, fontSize: 10.5)),
@@ -217,11 +233,11 @@ class _PlanScreenState extends State<PlanScreen> {
                       ]),
                     )
                   else
-                    Float(child: Icon(_icons[p['icon']] ?? Icons.checklist_rounded, color: C.goldSoft, size: 40)),
+                    Hero(tag: 'plan-${p['id']}', child: Float(child: Icon(_icon(p), color: C.goldSoft, size: 40))),
                 ]),
                 if (s.active) ...[
                   const SizedBox(height: S.sm),
-                  ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: s.day / len, minHeight: 6, color: C.gold, backgroundColor: Colors.white.withValues(alpha: 0.18))),
+                  _Bar(s.day / len),
                 ],
               ]),
             ),
@@ -237,7 +253,9 @@ class _PlanScreenState extends State<PlanScreen> {
           const SectionTitle('أيام الخطة'),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final d in runDays(p, log, s))
-              Container(
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 450),
+                curve: Curves.easeOutCubic,
                 width: 36,
                 height: 36,
                 alignment: Alignment.center,
@@ -280,12 +298,18 @@ class _PlanScreenState extends State<PlanScreen> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(st['title'], style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                    if ((st['days'] as int) > 1) Text('${toAr(st['days'])} أيام', style: mutedStyle.copyWith(fontSize: 12)),
+                    if ((st['days'] as int) > 1) Text('${toAr(st['days'])} ${(st['days'] as int) <= 10 ? 'أيام' : 'يومًا'}', style: mutedStyle.copyWith(fontSize: 12)),
                   ]),
                 ),
-                Icon(openStage == i ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: C.muted),
+                AnimatedRotation(turns: openStage == i ? 0.5 : 0, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic, child: const Icon(Icons.expand_more_rounded, color: C.muted)),
               ]),
-              if (openStage == i) ...[
+              AnimatedSize(
+                duration: const Duration(milliseconds: 320),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: openStage != i
+                    ? const SizedBox(width: double.infinity)
+                    : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const SizedBox(height: S.sm),
                 if (st['note'] != null) Text(st['note'], style: mutedStyle),
                 for (final t in st['tasks'] as List)
@@ -293,7 +317,8 @@ class _PlanScreenState extends State<PlanScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 3),
                     child: Row(children: [const Icon(Icons.circle, size: 7, color: C.gold), const SizedBox(width: S.sm), Expanded(child: Text(t['title'], style: const TextStyle(fontSize: 14.5)))]),
                   ),
-              ],
+                      ]),
+              ),
             ]),
           ),
         if (s.active)
@@ -314,4 +339,20 @@ class _PlanScreenState extends State<PlanScreen> {
       Celebration(trigger: cheer),
     ]);
   }
+}
+
+/// Progress bar that glides to its new value.
+class _Bar extends StatelessWidget {
+  final double value;
+  const _Bar(this.value);
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(end: value.clamp(0.0, 1.0)),
+        duration: const Duration(milliseconds: 900),
+        curve: Curves.easeOutCubic,
+        builder: (_, v, _) => ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: LinearProgressIndicator(value: v, minHeight: 6, color: C.gold, backgroundColor: Colors.white.withValues(alpha: 0.18)),
+        ),
+      );
 }

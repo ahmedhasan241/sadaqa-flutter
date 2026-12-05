@@ -13,14 +13,32 @@ class FadeIn extends StatefulWidget {
   State<FadeIn> createState() => _FadeInState();
 }
 
+/// When each screen first showed content, so items built later (scrolled into view) skip the
+/// stagger delay and appear with a quick, light fade instead of lagging behind the finger.
+final _routeOpened = Expando<DateTime>();
+
 class _FadeInState extends State<FadeIn> with SingleTickerProviderStateMixin {
-  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 450));
-  late final Animation<double> a = CurvedAnimation(parent: c, curve: Curves.easeOutBack);
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
+  late final Animation<double> a = CurvedAnimation(parent: c, curve: Curves.easeOutQuart);
+  bool started = false, tardy = false;
 
   @override
-  void initState() {
-    super.initState();
-    Future.delayed(Duration(milliseconds: math.min(widget.index, 8) * 45), () => mounted ? c.forward() : null);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (started) return;
+    started = true;
+    final route = ModalRoute.of(context);
+    final now = DateTime.now();
+    if (route != null) {
+      final opened = _routeOpened[route] ??= now;
+      tardy = now.difference(opened).inMilliseconds > 900;
+    }
+    if (tardy) {
+      c.duration = const Duration(milliseconds: 260);
+      c.forward();
+    } else {
+      Future.delayed(Duration(milliseconds: math.min(widget.index, 8) * 55), () => mounted ? c.forward() : null);
+    }
   }
 
   @override
@@ -35,8 +53,8 @@ class _FadeInState extends State<FadeIn> with SingleTickerProviderStateMixin {
     return AnimatedBuilder(
       animation: a,
       builder: (_, child) => Opacity(
-        opacity: (c.value / 0.6).clamp(0.0, 1.0),
-        child: Transform.translate(offset: Offset(0, 16 * (1 - a.value)), child: Transform.scale(scale: 0.97 + 0.03 * a.value, child: child)),
+        opacity: (c.value / 0.55).clamp(0.0, 1.0),
+        child: Transform.translate(offset: Offset(0, (tardy ? 8 : 22) * (1 - a.value)), child: Transform.scale(scale: (tardy ? 0.99 : 0.96) + (tardy ? 0.01 : 0.04) * a.value, child: child)),
       ),
       child: widget.child,
     );

@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/repo.dart';
 import '../routes.dart';
+import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/motion.dart';
@@ -44,7 +45,27 @@ class DuaLibrary {
     ];
   }
 
+  /// Du'as starred from any shelf, newest first.
+  static Future<List<Map>> favs() async => [for (final d in await Store.get<List>('favLibDuas', [])) Map.from(d as Map)];
+
+  static Future<bool> toggleFav(Map d) async {
+    final l = await favs();
+    final i = l.indexWhere((x) => x['text'] == d['text']);
+    i >= 0 ? l.removeAt(i) : l.insert(0, {'title': d['title'], 'text': d['text'], 'source': d['source']});
+    await Store.set('favLibDuas', l);
+    return i < 0;
+  }
+
+  /// One Prophetic du'a per day, the same for everyone on that date.
+  static Future<Map> ofTheDay() async {
+    final all = [for (final s in await sunnah()) ...s.items];
+    final now = DateTime.now();
+    final day = now.difference(DateTime(now.year)).inDays + now.year * 366;
+    return all[day % all.length];
+  }
+
   static Future<({String title, List<LibSection> sections})?> shelf(String id) async => switch (id) {
+        'fav' => (title: 'أدعيتي المفضلة', sections: [(id: 'fav', title: 'المفضلة', sub: 'ما حفظته بالنجمة من كل الرفوف — اضغط النجمة مرة أخرى لإزالته', quran: false, items: await favs())]),
         'sunnah' => (title: 'جوامع الدعاء من السنة', sections: await sunnah()),
         'deceased' => (title: 'أدعية للميت', sections: await deceased()),
         'seasons' => (title: 'أدعية المواسم', sections: await seasons()),
@@ -63,6 +84,8 @@ class DuaLibraryScreen extends StatefulWidget {
 
 class _DuaLibraryScreenState extends State<DuaLibraryScreen> {
   Map<String, int> counts = {};
+  Map? today;
+  int favCount = 0;
 
   @override
   void initState() {
@@ -86,13 +109,15 @@ class _DuaLibraryScreenState extends State<DuaLibraryScreen> {
       'deceased': DuaLibrary.count(await DuaLibrary.deceased()),
       'seasons': DuaLibrary.count(await DuaLibrary.seasons()),
     };
-    if (mounted) setState(() => counts = c);
+    final t = await DuaLibrary.ofTheDay();
+    final fc = (await DuaLibrary.favs()).length;
+    if (mounted) setState(() => (counts = c, today = t, favCount = fc));
   }
 
   @override
   Widget build(BuildContext context) {
     final shelves = <(String, String, String, IconData, List<Color>, Widget)>[
-      ('sunnah', 'جوامع الدعاء من السنة', 'أدعية النبي ﷺ الجامعة بأسانيد صحيحة', Icons.auto_awesome_rounded, const [Color(0xFF147A68), Color(0xFF0A4A40)], const DuaShelfScreen(id: 'sunnah')),
+      ('sunnah', 'جوامع الدعاء من السنة', 'المغفرة والهداية والكرب والشفاء والأهل والثناء — بأسانيد صحيحة', Icons.auto_awesome_rounded, const [Color(0xFF147A68), Color(0xFF0A4A40)], const DuaShelfScreen(id: 'sunnah')),
       ('quran', 'أدعية من القرآن', 'دعوات الأنبياء و«ربّنا» في كتاب الله', Icons.menu_book_rounded, const [Color(0xFF24486B), Color(0xFF12273D)], const QuranDuasScreen()),
       ('hisn', 'حصن المسلم كاملًا', 'أذكار اليوم والليلة وكل المناسبات', Icons.shield_rounded, const [Color(0xFFD9A955), Color(0xFF9C6A22)], const HisnScreen()),
       ('deceased', 'أدعية للميت', 'من السنة والقرآن، للوالدين والطفل، وعند الدفن والتعزية', Icons.nightlight_round, const [Color(0xFF2B2F5E), Color(0xFF141633)], const DuaShelfScreen(id: 'deceased')),
@@ -120,6 +145,21 @@ class _DuaLibraryScreenState extends State<DuaLibraryScreen> {
           ),
         ),
       ),
+      if (today != null) _DuaOfDay(today!),
+      if (favCount > 0)
+        AppCard(
+          onTap: () async {
+            await go(context, const DuaShelfScreen(id: 'fav'));
+            _load();
+          },
+          child: Row(children: [
+            const IconCircle(Icons.star_rounded, color: C.gold, bg: C.goldSoft),
+            const SizedBox(width: S.md),
+            const Expanded(child: Text('أدعيتي المفضلة', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+            Text(toAr(favCount), style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 18)),
+            const Icon(Icons.chevron_left_rounded, color: C.muted),
+          ]),
+        ),
       const SectionTitle('المكتبة'),
       for (final (i, (id, title, sub, icon, colors, page)) in shelves.indexed)
         FadeIn(
@@ -127,7 +167,10 @@ class _DuaLibraryScreenState extends State<DuaLibraryScreen> {
           child: AppCard(
             gradient: LinearGradient(colors: colors, begin: Alignment.topRight, end: Alignment.bottomLeft),
             shine: true,
-            onTap: () => go(context, page),
+            onTap: () async {
+              await go(context, page);
+              _load();
+            },
             child: Row(children: [
               Container(width: 48, height: 48, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(16)), child: Icon(icon, color: C.goldSoft)),
               const SizedBox(width: S.md),
@@ -168,17 +211,31 @@ class _DuaShelfScreenState extends State<DuaShelfScreen> {
   ({String title, List<LibSection> sections})? shelf;
   String? section;
   String copied = '';
+  double font = 20;
+  Set<String> favs = {};
 
   @override
   void initState() {
     super.initState();
-    DuaLibrary.shelf(widget.id).then((s) {
-      if (!mounted || s == null) return;
-      setState(() {
-        shelf = s;
-        section = s.sections.any((x) => x.id == widget.section) ? widget.section : s.sections.first.id;
-      });
+    Store.get<num>('duaFont', 20).then((v) => mounted ? setState(() => font = v.toDouble()) : null);
+    _load();
+  }
+
+  Future<void> _load() async {
+    final s = await DuaLibrary.shelf(widget.id);
+    final f = {for (final d in await DuaLibrary.favs()) d['text'] as String};
+    if (!mounted || s == null) return;
+    setState(() {
+      shelf = s;
+      favs = f;
+      section = s.sections.any((x) => x.id == (section ?? widget.section)) ? (section ?? widget.section) : s.sections.first.id;
     });
+  }
+
+  Future<void> _font(double d) async {
+    HapticFeedback.selectionClick();
+    setState(() => font = (font + d).clamp(16.0, 30.0));
+    await Store.set('duaFont', font);
   }
 
   @override
@@ -186,9 +243,13 @@ class _DuaShelfScreenState extends State<DuaShelfScreen> {
     final sh = shelf;
     if (sh == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final cur = sh.sections.firstWhere((x) => x.id == section, orElse: () => sh.sections.first);
-    return AppPage(title: sh.title, children: [
-      ChipBar<String>(items: [for (final s in sh.sections) (s.id, '${s.title} (${toAr(s.items.length)})')], value: cur.id, onChanged: (v) => setState(() => section = v)),
+    return AppPage(title: sh.title, actions: [
+      IconButton(tooltip: 'تصغير الخط', onPressed: font > 16 ? () => _font(-2) : null, icon: const Icon(Icons.text_decrease_rounded)),
+      IconButton(tooltip: 'تكبير الخط', onPressed: font < 30 ? () => _font(2) : null, icon: const Icon(Icons.text_increase_rounded)),
+    ], children: [
+      if (sh.sections.length > 1) ChipBar<String>(items: [for (final s in sh.sections) (s.id, '${s.title} (${toAr(s.items.length)})')], value: cur.id, onChanged: (v) => setState(() => section = v)),
       Text(cur.sub, style: mutedStyle),
+      if (cur.items.isEmpty) const AppCard(child: Text('لا شيء هنا بعد — اضغط النجمة على أي دعاء ليظهر هنا.', textAlign: TextAlign.center, style: mutedStyle)),
       if (widget.id == 'deceased')
         Container(
           padding: const EdgeInsets.all(S.sm),
@@ -208,7 +269,7 @@ class _DuaShelfScreenState extends State<DuaShelfScreen> {
                 Expanded(child: Text(d['title'] ?? '', style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 15.5))),
               ]),
               const SizedBox(height: S.sm),
-              Text(cur.quran ? '﴿${d['text']}﴾' : d['text'], textAlign: TextAlign.center, style: cur.quran ? const TextStyle(fontFamily: F.quran, fontSize: 21, height: 2) : serifStyle.copyWith(fontSize: 20)),
+              Text(cur.quran ? '﴿${d['text']}﴾' : d['text'], textAlign: TextAlign.center, style: cur.quran ? TextStyle(fontFamily: F.quran, fontSize: font + 1, height: 2) : serifStyle.copyWith(fontSize: font)),
               if ((d['source'] ?? '').toString().isNotEmpty) Text(d['source'], textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 12.5)),
               const Divider(height: S.lg),
               Row(children: [
@@ -221,6 +282,20 @@ class _DuaShelfScreenState extends State<DuaShelfScreen> {
                   icon: Icon(copied == '${cur.id}$i' ? Icons.check_rounded : Icons.copy_rounded, color: C.muted, size: 20),
                 ),
                 ShareCardButton(ShareContent(label: d['title'] ?? '', text: d['text'], source: d['source'] ?? '')),
+                const Spacer(),
+                IconButton(
+                  tooltip: 'المفضلة',
+                  onPressed: () async {
+                    final on = await DuaLibrary.toggleFav(d);
+                    on ? HapticFeedback.lightImpact() : HapticFeedback.selectionClick();
+                    widget.id == 'fav' ? _load() : setState(() => on ? favs.add(d['text']) : favs.remove(d['text']));
+                  },
+                  icon: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 280),
+                    transitionBuilder: (c, a) => ScaleTransition(scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack), child: c),
+                    child: Icon(favs.contains(d['text']) ? Icons.star_rounded : Icons.star_border_rounded, key: ValueKey(favs.contains(d['text'])), color: C.gold, size: 24),
+                  ),
+                ),
               ]),
             ]),
           ),
@@ -252,3 +327,51 @@ const searchPlaces = <(String, String, IconData, String)>[
   ('متابعة العبادات', 'متابعه عبادات صلوات', Icons.task_alt_rounded, '/tracker'),
   ('التنبيهات والإعدادات', 'تنبيهات اذان اعدادات منبه', Icons.notifications_rounded, '/settings'),
 ];
+
+/// «دعاء اليوم»: one Prophetic du'a a day on a warm gold card.
+class _DuaOfDay extends StatelessWidget {
+  final Map d;
+  const _DuaOfDay(this.d);
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [Color(0xFFFFF8E8), Color(0xFFF6E6C4)], begin: Alignment.topRight, end: Alignment.bottomLeft),
+        borderRadius: BorderRadius.circular(R.xl),
+        border: Border.all(color: const Color(0xFFEBD7A8)),
+        boxShadow: cardShadow,
+      ),
+      child: Stack(children: [
+        Positioned.fill(child: CustomPaint(painter: StarPattern(C.gold.withValues(alpha: 0.12)))),
+        const Shine(everyMs: 6000, opacity: 0.35),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(S.lg, S.md, S.lg, S.sm),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              const Swing(child: Icon(Icons.wb_twilight_rounded, color: C.gold, size: 22)),
+              const SizedBox(width: S.sm),
+              const Text('دعاء اليوم', style: TextStyle(color: Color(0xFF9C6A22), fontWeight: FontWeight.w700, fontSize: 13.5)),
+              const Spacer(),
+              Flexible(child: Text(d['title'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 13))),
+            ]),
+            const SizedBox(height: S.sm),
+            Text(d['text'], textAlign: TextAlign.center, style: serifStyle.copyWith(fontSize: 20.5, color: const Color(0xFF3A2A10))),
+            const SizedBox(height: S.xs),
+            Text(d['source'] ?? '', textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 12)),
+            Row(children: [
+              ShareCardButton(ShareContent(label: 'دعاء اليوم', text: d['text'], source: d['source'] ?? '')),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: () => go(context, const DuaShelfScreen(id: 'sunnah')),
+                icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                label: const Text('كل جوامع الدعاء'),
+                style: TextButton.styleFrom(foregroundColor: C.primary, textStyle: const TextStyle(fontFamily: F.ui, fontWeight: FontWeight.w700)),
+              ),
+            ]),
+          ]),
+        ),
+      ]),
+    );
+  }
+}

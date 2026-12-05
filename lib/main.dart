@@ -1,5 +1,6 @@
 import 'package:flutter_localizations/flutter_localizations.dart' hide GlobalMaterialLocalizations;
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'routes.dart';
 import 'screens/azkar.dart';
 import 'screens/deceased.dart';
@@ -36,6 +37,8 @@ class SadaqaApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       navigatorKey: navKey,
       theme: buildTheme(),
+      // Soft, elastic scrolling everywhere (lists glide and settle instead of stopping hard).
+      scrollBehavior: const SoftScroll(),
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar')],
       localizationsDelegates: const [
@@ -130,7 +133,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               ])
                 Expanded(
                   child: InkWell(
-                    onTap: () => setState(() => tab = i),
+                    onTap: () {
+                      if (tab != i) HapticFeedback.selectionClick();
+                      setState(() => tab = i);
+                    },
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                       AnimatedContainer(
                         duration: const Duration(milliseconds: 220),
