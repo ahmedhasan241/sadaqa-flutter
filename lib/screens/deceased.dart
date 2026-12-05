@@ -307,6 +307,7 @@ const _sectionIcons = {
   'names': Icons.auto_awesome_rounded,
   'times': Icons.schedule_rounded,
   'short': Icons.bolt_rounded,
+  'popular': Icons.forum_rounded,
 };
 
 /// One name: every dua grouped by source, tap «آمين» on each as you read it; a guided
