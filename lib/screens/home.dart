@@ -10,6 +10,7 @@ import '../services/tracker.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
+import '../widgets/motion.dart';
 import '../widgets/prayer_hero.dart';
 import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
@@ -43,6 +44,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Map? seasonContent;
   int challengesActive = 0;
   ({bool during, int day, DateTime start, int startsIn, bool eid, int hijriYear})? ramadan;
+  int celebrate = 0; // stars burst when a prayer is marked as prayed
+  final scroll = ScrollController();
+
+  static const _zikr = ['سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', 'لَا إِلَهَ إِلَّا اللَّهُ', 'اللَّهُ أَكْبَرُ', 'أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ', 'سُبْحَانَ اللَّهِ الْعَظِيمِ', 'الْحَمْدُ لِلَّهِ', 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ'];
 
   @override
   void initState() {
@@ -62,6 +67,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     timer?.cancel();
+    scroll.dispose();
     super.dispose();
   }
 
@@ -115,7 +121,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final done = prayed.contains(key);
     await Tracker.setPrayer(dateKey(), key, done ? 0 : 1);
     if (!done) await clearPrayerAlerts(dateKey(), key); // take down the alert and its nudges
-    setState(() => done ? prayed.remove(key) : prayed.add(key));
+    setState(() {
+      done ? prayed.remove(key) : prayed.add(key);
+      if (!done) celebrate++;
+    });
     Notify.sync();
   }
 
@@ -155,9 +164,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       child: Scaffold(
         body: RefreshIndicator(
           onRefresh: _load,
-          child: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
+          child: ListView(controller: scroll, padding: const EdgeInsets.only(bottom: 40), children: [
             if (d != null && nextKey != null && left != null) ...[
-              PrayerHero(
+              // Parallax: the hero drifts slower than the page and dims a little.
+              AnimatedBuilder(
+                animation: scroll,
+                builder: (_, child) {
+                  final y = scroll.hasClients ? scroll.offset.clamp(0.0, 420.0) : 0.0;
+                  return Transform.translate(offset: Offset(0, y * 0.36), child: Opacity(opacity: 1 - y / 420 * 0.45, child: child));
+                },
+                child: PrayerHero(
                 nextName: prayerNames[nextKey]!,
                 city: city?.name ?? '',
                 hijri: '${weekdays[d.weekday]} ${toAr(d.hijriDay)} ${hijriMonths[d.hijriMonth - 1]} ${toAr(d.hijriYear)}هـ · ${toAr(now.day)} ${gregMonths[now.month - 1]}',
@@ -169,11 +185,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 onBell: () => go(context, const SettingsScreen()),
                 onCity: () => go(context, const SettingsScreen()),
               ),
+              ),
               Transform.translate(
                 offset: const Offset(0, -34),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: S.lg),
-                  child: PrayerStrip(day: d, nextKey: nextKey, prayed: prayed, onToggle: _togglePrayer),
+                  child: Stack(clipBehavior: Clip.none, children: [
+                    PrayerStrip(day: d, nextKey: nextKey, prayed: prayed, onToggle: _togglePrayer),
+                    Celebration(trigger: celebrate, spread: 150),
+                  ]),
                 ),
               ),
             ] else
@@ -188,14 +208,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: AppCard(
                 padding: const EdgeInsets.symmetric(vertical: S.md, horizontal: S.sm),
                 child: Row(children: [
-                  for (final (icon, label, open) in [
-                    (Icons.auto_awesome_rounded, 'الأذكار', () => pendingRoute.value = '/azkar'),
-                    (Icons.menu_book_rounded, 'القرآن', () => pendingRoute.value = '/quran'),
-                    (Icons.wb_sunny_rounded, 'يومي', () async {
+                  for (final (i, icon, label, colors, open) in [
+                    (0, Icons.auto_awesome_rounded, 'الأذكار', const [Color(0xFF2E9C7E), Color(0xFF17674F)], () => pendingRoute.value = '/azkar'),
+                    (1, Icons.menu_book_rounded, 'القرآن', const [Color(0xFF3A8FB7), Color(0xFF1F5F86)], () => pendingRoute.value = '/quran'),
+                    (2, Icons.local_fire_department_rounded, 'يومي', const [Color(0xFFE2B15A), Color(0xFFB47A22)], () async {
                       await go(context, const JourneyScreen());
                       _load();
                     }),
-                    (Icons.calendar_month_rounded, 'التقويم', () => go(context, routeFor('/calendar')!)),
+                    (3, Icons.calendar_month_rounded, 'التقويم', const [Color(0xFFD77A8C), Color(0xFFA64A5D)], () => go(context, routeFor('/calendar')!)),
                   ])
                     Expanded(
                       child: InkWell(
@@ -204,12 +224,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Column(children: [
-                            Container(
-                              width: 50,
-                              height: 50,
-                              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [heroFrameLight, heroFrame], begin: Alignment.topCenter, end: Alignment.bottomCenter)),
-                              child: Icon(icon, color: const Color(0xFFE9C987), size: 24),
-                            ),
+                            Pop(delayMs: 250 + i * 90, child: Float(distance: 3, ms: 2800 + i * 350, delayMs: i * 250, child: GradientIcon(icon, colors, size: 52))),
                             const SizedBox(height: 6),
                             Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                           ]),
@@ -221,6 +236,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
             const SizedBox(height: S.sm),
             AppCard(
+              shine: true,
               onTap: () async {
                 await go(context, const JourneyScreen());
                 _load();
@@ -230,7 +246,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   width: 52,
                   height: 52,
                   child: Stack(alignment: Alignment.center, children: [
-                    CircularProgressIndicator(value: goalsDone / 4, strokeWidth: 5, color: C.gold, backgroundColor: C.goldSoft),
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: goalsDone / 4),
+                      duration: const Duration(milliseconds: 900),
+                      curve: Curves.easeOutCubic,
+                      builder: (_, v, _) => CircularProgressIndicator(value: v, strokeWidth: 5, color: C.gold, backgroundColor: C.goldSoft),
+                    ),
                     Text('${toAr(goalsDone)}/٤', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                   ]),
                 ),
@@ -268,14 +289,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             const SectionTitle('ابدأ يومك'),
             const SizedBox(height: S.sm),
             TileGrid(columns: 4, [
-              Tile(icon: morning ? Icons.wb_sunny_rounded : Icons.nightlight_round, label: morning ? 'أذكار الصباح' : 'أذكار المساء', onTap: () => go(context, AzkarReader(id: morning ? 'morning' : 'evening'))),
-              Tile(icon: Icons.fingerprint_rounded, label: 'المسبحة', onTap: () => go(context, const TasbihScreen())),
-              Tile(icon: Icons.checklist_rounded, label: 'صلواتي ${toAr(prayed.length)}/٥', onTap: () => go(context, const TrackerScreen())),
-              Tile(icon: Icons.explore_rounded, label: 'القبلة', onTap: () => go(context, const QiblaScreen())),
-              Tile(icon: Icons.favorite_rounded, label: 'صلِّ على النبي ﷺ', onTap: () => go(context, routeFor('/salawat')!)),
-              Tile(icon: Icons.healing_rounded, label: 'الرقية الشرعية', onTap: () => go(context, routeFor('/ruqyah')!)),
-              Tile(icon: Icons.menu_book_rounded, label: 'المصحف', onTap: () => go(context, routeFor('/mushaf')!)),
-              Tile(icon: Icons.shield_rounded, label: 'حصن المسلم', onTap: () => go(context, routeFor('/hisn')!)),
+              Tile(icon: morning ? Icons.wb_sunny_rounded : Icons.nightlight_round, colors: morning ? const [Color(0xFFF2BE5C), Color(0xFFD98A2B)] : const [Color(0xFF5A6FB5), Color(0xFF2E3F7E)], label: morning ? 'أذكار الصباح' : 'أذكار المساء', onTap: () => go(context, AzkarReader(id: morning ? 'morning' : 'evening'))),
+              Tile(icon: Icons.fingerprint_rounded, colors: const [Color(0xFFD77A8C), Color(0xFFA64A5D)], label: 'المسبحة', onTap: () => go(context, const TasbihScreen())),
+              Tile(icon: Icons.checklist_rounded, colors: const [Color(0xFF2E9C7E), Color(0xFF17674F)], label: 'صلواتي ${toAr(prayed.length)}/٥', onTap: () => go(context, const TrackerScreen())),
+              Tile(icon: Icons.explore_rounded, colors: const [Color(0xFF3A8FB7), Color(0xFF1F5F86)], label: 'القبلة', onTap: () => go(context, const QiblaScreen())),
+              Tile(icon: Icons.favorite_rounded, colors: const [Color(0xFFE07A6E), Color(0xFFB0574E)], label: 'صلِّ على النبي ﷺ', onTap: () => go(context, routeFor('/salawat')!)),
+              Tile(icon: Icons.healing_rounded, colors: const [Color(0xFF7BA05B), Color(0xFF4E7536)], label: 'الرقية الشرعية', onTap: () => go(context, routeFor('/ruqyah')!)),
+              Tile(icon: Icons.menu_book_rounded, colors: const [Color(0xFF147A68), Color(0xFF0A4A40)], label: 'المصحف', onTap: () => go(context, routeFor('/mushaf')!)),
+              Tile(icon: Icons.shield_rounded, colors: const [Color(0xFFD9A955), Color(0xFFB8822E)], label: 'حصن المسلم', onTap: () => go(context, routeFor('/hisn')!)),
             ]),
             if (ayah != null) ...[
               const SectionTitle('آية اليوم'),
@@ -296,15 +317,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               const SectionTitle('حديث اليوم'),
               const SizedBox(height: S.sm),
               Container(
-                padding: const EdgeInsets.all(S.lg),
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(colors: [heroFrameLight, heroFrame], begin: Alignment.topRight, end: Alignment.bottomLeft),
                   borderRadius: BorderRadius.circular(R.lg),
                   boxShadow: raisedShadow,
                 ),
+                child: Stack(children: [
+                  Positioned.fill(child: CustomPaint(painter: StarPattern(C.goldSoft.withValues(alpha: 0.06), step: 36, radius: 10))),
+                  const PositionedDirectional(end: 10, top: -30, child: Text('”', style: TextStyle(fontFamily: F.serif, fontSize: 120, color: Color(0x14FFFFFF)))),
+                  const Shine(everyMs: 6000, delayMs: 1200, opacity: 0.18),
+                  Padding(
+                padding: const EdgeInsets.all(S.lg),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Row(children: [
-                    const Icon(Icons.format_quote_rounded, color: C.gold, size: 22),
+                    const Float(distance: 2.5, ms: 2600, child: Icon(Icons.format_quote_rounded, color: C.gold, size: 22)),
                     const SizedBox(width: 6),
                     Expanded(child: Text(hadith!['title'].toString().replaceAll(RegExp(r'^[^؀-ۿ]+'), ''), style: const TextStyle(color: C.goldSoft, fontWeight: FontWeight.w700))),
                     ShareCardButton(ShareContent(label: 'حديث اليوم', text: _hadithText(hadith!), source: _hadithSource(hadith!)), color: C.gold),
@@ -314,6 +341,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   if (_hadithSource(hadith!).isNotEmpty) Text(_hadithSource(hadith!), style: const TextStyle(color: C.onPrimaryMuted, fontSize: 12.5)),
                 ]),
               ),
+                ]),
+              ),
             ],
             if (nasiha != null) ...[
               const SectionTitle('نصيحة اليوم'),
@@ -321,6 +350,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               AppCard(
                 onTap: () => go(context, NasihaDetail(item: nasiha!)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    const Icon(Icons.lightbulb_rounded, color: C.gold, size: 17),
+                    const SizedBox(width: 4),
+                    const Expanded(child: Text('نصيحة اليوم', style: TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 13))),
+                    Float(distance: 5, ms: 4200, child: Icon(Icons.nightlight_round, color: C.gold.withValues(alpha: 0.55), size: 30)),
+                  ]),
                   Text(nasiha!['title'], style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 22, color: C.primary)),
                   const SizedBox(height: 4),
                   Text(nasiha!['body'], maxLines: 4, overflow: TextOverflow.ellipsis, style: bodyStyle),
@@ -335,15 +370,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             const SizedBox(height: S.sm),
             AppCard(
               color: C.goldSoft,
+              shine: true,
               onTap: () async {
                 await go(context, const ChallengesScreen());
                 _load();
               },
               child: Row(children: [
-                const IconCircle(Icons.emoji_events_rounded, bg: Colors.white, color: C.gold),
+                const Float(distance: 3, ms: 1800, child: GradientIcon(Icons.emoji_events_rounded, [Color(0xFFE2B15A), Color(0xFFB47A22)], size: 46)),
                 const SizedBox(width: S.md),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('تحديات إيمانية', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)), Text(challengesActive > 0 ? 'لديك ${toAr(challengesActive)} من التحديات الجارية' : 'عمل قليل تداوم عليه: صلاة، ذكر، صدقة…', style: mutedStyle)])),
                 const Icon(Icons.chevron_left_rounded, color: C.muted),
+              ]),
+            ),
+            const SizedBox(height: S.sm),
+            AppCard(
+              color: C.roseSoft,
+              shine: true,
+              onTap: () => pendingRoute.value = '/deceased',
+              child: const Row(children: [
+                Pulse(scale: 1.12, ms: 1000, child: GradientIcon(Icons.favorite_rounded, [Color(0xFFD77A8C), Color(0xFFA64A5D)], size: 46)),
+                SizedBox(width: S.md),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('ادعُ لأحبابك الراحلين', style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 19, color: C.rose)),
+                    Text('دعوتك صدقة جارية تصلهم — وانشر أسماءهم ليدعو لهم المسلمون', style: mutedStyle),
+                  ]),
+                ),
+                Icon(Icons.chevron_left_rounded, color: C.muted),
               ]),
             ),
             const SizedBox(height: S.sm),
@@ -353,6 +406,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               Tile(icon: Icons.auto_stories_rounded, label: 'المكتبة الإسلامية', onTap: () => go(context, const LibraryScreen())),
               Tile(icon: Icons.podcasts_rounded, label: 'البودكاست والدروس', onTap: () => go(context, routeFor('/podcasts')!)),
             ]),
+            const SizedBox(height: S.md),
+            _ZikrCard(text: _zikr[now.day % _zikr.length], onTasbih: () => go(context, const TasbihScreen())),
               ]),
             ),
           ]),
@@ -367,4 +422,49 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final p = h['text'].toString().split(' — ');
     return p.length > 1 ? p.sublist(1).join(' — ').trim() : '';
   }
+}
+
+/// The dhikr of the day on a night sky, with swinging lanterns and a shining button.
+class _ZikrCard extends StatelessWidget {
+  final String text;
+  final VoidCallback onTasbih;
+  const _ZikrCard({required this.text, required this.onTasbih});
+  @override
+  Widget build(BuildContext context) => Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [heroFrameLight, heroFrame], begin: Alignment.topRight, end: Alignment.bottomLeft),
+          borderRadius: BorderRadius.circular(R.xl),
+          boxShadow: raisedShadow,
+        ),
+        child: Stack(children: [
+          Positioned.fill(child: CustomPaint(painter: StarPattern(C.goldSoft.withValues(alpha: 0.06), step: 36, radius: 10))),
+          const PositionedDirectional(end: 22, top: 0, child: Swing(degrees: 8, ms: 3600, child: Lantern(size: 30))),
+          const PositionedDirectional(end: 58, top: 0, child: Opacity(opacity: 0.7, child: Swing(degrees: 9, ms: 4200, delayMs: 500, child: Lantern(size: 22)))),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(S.xl, S.xl + 8, S.xl, S.xl),
+            child: Column(children: [
+              const Text('ذكر اليوم', style: TextStyle(color: C.gold, fontSize: 12.5, fontWeight: FontWeight.w600)),
+              Text(text, textAlign: TextAlign.center, style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 28, height: 1.8, color: Colors.white)),
+              const SizedBox(height: S.sm),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                PressScale(
+                  onTap: onTasbih,
+                  haptic: true,
+                  child: Container(
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(color: C.gold, borderRadius: BorderRadius.circular(99)),
+                    child: const Stack(children: [
+                      Shine(everyMs: 3000, opacity: 0.6),
+                      Padding(padding: EdgeInsets.symmetric(horizontal: S.xl, vertical: 7), child: Text('سبّح الآن', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
+                    ]),
+                  ),
+                ),
+                const SizedBox(width: S.sm),
+                ShareCardButton(ShareContent(label: 'ذكر اليوم', text: text, source: 'سبّح وشارك الأجر'), color: C.gold),
+              ]),
+            ]),
+          ),
+        ]),
+      );
 }

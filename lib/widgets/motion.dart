@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,8 +14,8 @@ class FadeIn extends StatefulWidget {
 }
 
 class _FadeInState extends State<FadeIn> with SingleTickerProviderStateMixin {
-  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 280));
-  late final Animation<double> a = CurvedAnimation(parent: c, curve: Curves.easeOutCubic);
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 450));
+  late final Animation<double> a = CurvedAnimation(parent: c, curve: Curves.easeOutBack);
 
   @override
   void initState() {
@@ -33,7 +34,10 @@ class _FadeInState extends State<FadeIn> with SingleTickerProviderStateMixin {
     if (MediaQuery.of(context).disableAnimations) return widget.child;
     return AnimatedBuilder(
       animation: a,
-      builder: (_, child) => Opacity(opacity: a.value, child: Transform.translate(offset: Offset(0, 14 * (1 - a.value)), child: child)),
+      builder: (_, child) => Opacity(
+        opacity: (c.value / 0.6).clamp(0.0, 1.0),
+        child: Transform.translate(offset: Offset(0, 16 * (1 - a.value)), child: Transform.scale(scale: 0.97 + 0.03 * a.value, child: child)),
+      ),
       child: widget.child,
     );
   }
@@ -126,5 +130,305 @@ class CountUp extends StatelessWidget {
         duration: const Duration(milliseconds: 700),
         curve: Curves.easeOutCubic,
         builder: (_, v, _) => Text(format(v.round()), style: style),
+      );
+}
+
+/// A repeating 0→1→0 animation handed to [builder] (still when animations are off).
+class Loop extends StatefulWidget {
+  final Duration period;
+  final Duration delay;
+  final bool reverse;
+  final bool active;
+  final Widget? child;
+  final Widget Function(BuildContext, double, Widget?) builder;
+  const Loop({super.key, required this.builder, this.child, this.period = const Duration(milliseconds: 2400), this.delay = Duration.zero, this.reverse = true, this.active = true});
+  @override
+  State<Loop> createState() => _LoopState();
+}
+
+class _LoopState extends State<Loop> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: widget.reverse ? widget.period ~/ 2 : widget.period);
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer(widget.delay, _start);
+  }
+
+  void _start() {
+    if (!mounted || !widget.active) return;
+    if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) return;
+    c.repeat(reverse: widget.reverse);
+  }
+
+  @override
+  void didUpdateWidget(covariant Loop old) {
+    super.didUpdateWidget(old);
+    if (old.active != widget.active) {
+      if (widget.active) {
+        _start();
+      } else {
+        c.stop();
+        c.value = 0;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: c,
+        child: widget.child,
+        builder: (ctx, child) => widget.builder(ctx, widget.reverse ? Curves.easeInOutSine.transform(c.value) : c.value, child),
+      );
+}
+
+/// Bobs gently up and down, like something floating.
+class Float extends StatelessWidget {
+  final Widget child;
+  final double distance;
+  final int ms, delayMs;
+  const Float({super.key, required this.child, this.distance = 3, this.ms = 3200, this.delayMs = 0});
+  @override
+  Widget build(BuildContext context) => Loop(
+        period: Duration(milliseconds: ms),
+        delay: Duration(milliseconds: delayMs),
+        child: child,
+        builder: (_, v, c) => Transform.translate(offset: Offset(0, -distance * v), child: c),
+      );
+}
+
+/// Softly grows and shrinks, to draw the eye.
+class Pulse extends StatelessWidget {
+  final Widget child;
+  final double scale;
+  final int ms;
+  final bool active;
+  const Pulse({super.key, required this.child, this.scale = 1.06, this.ms = 1800, this.active = true});
+  @override
+  Widget build(BuildContext context) => Loop(
+        period: Duration(milliseconds: ms),
+        active: active,
+        child: child,
+        builder: (_, v, c) => Transform.scale(scale: 1 + (scale - 1) * v, child: c),
+      );
+}
+
+/// Swings from its top like a hanging lantern.
+class Swing extends StatelessWidget {
+  final Widget child;
+  final double degrees;
+  final int ms, delayMs;
+  const Swing({super.key, required this.child, this.degrees = 7, this.ms = 3600, this.delayMs = 0});
+  @override
+  Widget build(BuildContext context) => Loop(
+        period: Duration(milliseconds: ms),
+        delay: Duration(milliseconds: delayMs),
+        child: child,
+        builder: (_, v, c) => Transform.rotate(angle: (v * 2 - 1) * degrees * math.pi / 180, alignment: Alignment.topCenter, child: c),
+      );
+}
+
+/// Turns round and round, slowly.
+class Spin extends StatelessWidget {
+  final Widget child;
+  final int ms;
+  const Spin({super.key, required this.child, this.ms = 9000});
+  @override
+  Widget build(BuildContext context) => Loop(
+        period: Duration(milliseconds: ms),
+        reverse: false,
+        child: child,
+        builder: (_, v, c) => Transform.rotate(angle: v * 2 * math.pi, child: c),
+      );
+}
+
+/// Springs in from small to full size after [delayMs].
+class Pop extends StatelessWidget {
+  final Widget child;
+  final int delayMs;
+  const Pop({super.key, required this.child, this.delayMs = 0});
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.of(context).disableAnimations) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 650 + delayMs),
+      curve: Interval(delayMs / (650 + delayMs), 1, curve: Curves.elasticOut),
+      child: child,
+      builder: (_, v, c) => Opacity(opacity: v.clamp(0.0, 1.0), child: Transform.scale(scale: 0.4 + 0.6 * v, child: c)),
+    );
+  }
+}
+
+/// A band of light that sweeps across its parent every few seconds (clip the parent).
+class Shine extends StatelessWidget {
+  final int everyMs, delayMs;
+  final double opacity;
+  const Shine({super.key, this.everyMs = 4200, this.delayMs = 0, this.opacity = 0.35});
+  @override
+  Widget build(BuildContext context) {
+    final total = everyMs + 1100;
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: LayoutBuilder(builder: (context, box) {
+          final w = box.maxWidth, band = math.max(60.0, w * 0.35);
+          return Loop(
+            period: Duration(milliseconds: total),
+            delay: Duration(milliseconds: delayMs),
+            reverse: false,
+            builder: (_, t, _) {
+              // Rest for most of the cycle, then sweep.
+              final p = ((t * total - everyMs) / 1100).clamp(0.0, 1.0);
+              if (p <= 0 || p >= 1) return const SizedBox.shrink();
+              final x = -band * 1.5 + (w + band * 2) * Curves.easeInOut.transform(p);
+              return Stack(clipBehavior: Clip.none, children: [
+                Positioned(
+                  left: x,
+                  top: -40,
+                  bottom: -40,
+                  width: band,
+                  child: Transform.rotate(
+                    angle: 0.32,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(colors: [Colors.white.withValues(alpha: 0), Colors.white.withValues(alpha: opacity), Colors.white.withValues(alpha: 0)]),
+                      ),
+                    ),
+                  ),
+                ),
+              ]);
+            },
+          );
+        }),
+      ),
+    );
+  }
+}
+
+/// Golden stars burst out of the middle whenever [trigger] changes (and is not 0).
+class Celebration extends StatefulWidget {
+  final int trigger;
+  final int count;
+  final double spread;
+  const Celebration({super.key, required this.trigger, this.count = 18, this.spread = 140});
+  @override
+  State<Celebration> createState() => _CelebrationState();
+}
+
+class _CelebrationState extends State<Celebration> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+  static const colors = [Color(0xFFC8963E), Color(0xFFF2C46D), Color(0xFF2E9C7E), Color(0xFFD77A8C), Color(0xFFFFFFFF)];
+
+  @override
+  void didUpdateWidget(covariant Celebration old) {
+    super.didUpdateWidget(old);
+    if (widget.trigger != old.trigger && widget.trigger != 0 && !(MediaQuery.maybeOf(context)?.disableAnimations ?? false)) c.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Positioned.fill(
+        child: IgnorePointer(
+          child: AnimatedBuilder(
+            animation: c,
+            builder: (_, _) => c.value == 0 || c.value == 1 ? const SizedBox.shrink() : CustomPaint(painter: _Burst(Curves.easeOutCubic.transform(c.value), widget.count, widget.spread)),
+          ),
+        ),
+      );
+}
+
+class _Burst extends CustomPainter {
+  final double t, spread;
+  final int count;
+  _Burst(this.t, this.count, this.spread);
+  @override
+  void paint(Canvas canvas, Size s) {
+    final o = Offset(s.width / 2, s.height / 2);
+    final fade = t < 0.15 ? t / 0.15 : (t > 0.75 ? (1 - t) / 0.25 : 1.0);
+    for (var i = 0; i < count; i++) {
+      final a = math.pi * 2 * i / count + (i.isOdd ? 0.25 : -0.1);
+      final d = spread * (0.55 + ((i * 37) % 45) / 100) * t;
+      final size = (8 + (i * 13) % 9) * (t < 0.3 ? 0.3 + t / 0.3 * 0.85 : 1.15 - (t - 0.3) * 0.64);
+      final p = o + Offset(math.cos(a) * d, math.sin(a) * d - 20 * t);
+      canvas.save();
+      canvas.translate(p.dx, p.dy);
+      canvas.rotate((i.isOdd ? 1 : -1) * t * 3.8);
+      final path = Path();
+      for (var k = 0; k < 16; k++) {
+        final r = k.isEven ? size : size * 0.45;
+        final ang = k * math.pi / 8;
+        final pt = Offset(math.cos(ang) * r, math.sin(ang) * r);
+        k == 0 ? path.moveTo(pt.dx, pt.dy) : path.lineTo(pt.dx, pt.dy);
+      }
+      canvas.drawPath(path..close(), Paint()..color = _CelebrationState.colors[i % 5].withValues(alpha: fade.clamp(0.0, 1.0)));
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _Burst old) => old.t != t;
+}
+
+/// A brass lantern on its chain.
+class Lantern extends StatelessWidget {
+  final double size;
+  final Color color, glow;
+  const Lantern({super.key, this.size = 22, this.color = const Color(0xFFC8963E), this.glow = const Color(0xFFF6EBD3)});
+  @override
+  Widget build(BuildContext context) => SizedBox(width: size, height: size * 1.7, child: CustomPaint(painter: _LanternPainter(color, glow)));
+}
+
+class _LanternPainter extends CustomPainter {
+  final Color color, glow;
+  _LanternPainter(this.color, this.glow);
+  @override
+  void paint(Canvas c, Size s) {
+    c.scale(s.width / 60, s.height / 102);
+    final p = Paint()..color = color;
+    c.drawRect(const Rect.fromLTWH(29, 0, 2, 16), p);
+    c.drawCircle(const Offset(30, 18), 4, Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2);
+    c.drawPath(Path()..moveTo(18, 30)..lineTo(30, 22)..lineTo(42, 30)..close(), p);
+    c.drawPath(Path()..moveTo(16, 32)..lineTo(44, 32)..lineTo(50, 52)..lineTo(44, 76)..lineTo(16, 76)..lineTo(10, 52)..close(), p);
+    c.drawPath(Path()..moveTo(22, 36)..lineTo(38, 36)..lineTo(42, 52)..lineTo(38, 72)..lineTo(22, 72)..lineTo(18, 52)..close(), Paint()..color = glow.withValues(alpha: 0.9));
+    c.drawPath(Path()..moveTo(18, 78)..lineTo(42, 78)..lineTo(36, 88)..lineTo(24, 88)..close(), p);
+    c.drawCircle(const Offset(30, 94), 4, p);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
+}
+
+/// An icon on a rounded square with a colour gradient and a matching soft shadow.
+class GradientIcon extends StatelessWidget {
+  final IconData icon;
+  final List<Color> colors;
+  final double size;
+  const GradientIcon(this.icon, this.colors, {super.key, this.size = 50});
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(size * 0.34),
+          gradient: LinearGradient(colors: colors, begin: Alignment.topRight, end: Alignment.bottomLeft),
+          boxShadow: [BoxShadow(color: colors.last.withValues(alpha: 0.33), blurRadius: 12, offset: const Offset(0, 5))],
+        ),
+        child: Icon(icon, color: Colors.white, size: size * 0.46),
       );
 }

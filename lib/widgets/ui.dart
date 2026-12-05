@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import '../util/ar.dart';
@@ -34,13 +35,17 @@ class AppCard extends StatelessWidget {
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
   final Color color;
-  const AppCard({super.key, required this.child, this.onTap, this.padding = const EdgeInsets.all(S.lg), this.color = C.card});
+  /// A band of light sweeps across now and then, for the cards that matter most.
+  final bool shine;
+  final Gradient? gradient;
+  const AppCard({super.key, required this.child, this.onTap, this.padding = const EdgeInsets.all(S.lg), this.color = C.card, this.shine = false, this.gradient});
 
   @override
   Widget build(BuildContext context) {
     final box = AnimatedContainer(
       duration: const Duration(milliseconds: 220),
-      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(R.lg), boxShadow: cardShadow),
+      clipBehavior: shine ? Clip.antiAlias : Clip.none,
+      decoration: BoxDecoration(color: color, gradient: gradient, borderRadius: BorderRadius.circular(R.lg), boxShadow: cardShadow),
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(R.lg),
@@ -49,7 +54,7 @@ class AppCard extends StatelessWidget {
           onTap: onTap,
           splashColor: C.primary.withValues(alpha: 0.06),
           highlightColor: C.primary.withValues(alpha: 0.03),
-          child: Padding(padding: padding, child: child),
+          child: shine ? Stack(children: [const Shine(everyMs: 5200, opacity: 0.5), Padding(padding: padding, child: child)]) : Padding(padding: padding, child: child),
         ),
       ),
     );
@@ -70,7 +75,7 @@ class SectionTitle extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: S.sm),
       child: Row(children: [
-        const Icon(Icons.star_rounded, color: C.gold, size: 20),
+        const Spin(child: Icon(Icons.star_rounded, color: C.gold, size: 20)),
         const SizedBox(width: S.sm),
         Expanded(child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18))),
         if (action != null) GestureDetector(onTap: onAction, child: Text(action!, style: const TextStyle(color: C.primary, fontWeight: FontWeight.w600, fontSize: 13))),
@@ -100,6 +105,7 @@ class HeroBanner extends StatelessWidget {
       ),
       child: Stack(children: [
         Positioned.fill(child: CustomPaint(painter: StarPattern(Colors.white.withValues(alpha: 0.07)))),
+        const Shine(everyMs: 5500, opacity: 0.22),
         // A soft light blob, like the RN banners' Blobs.
         PositionedDirectional(start: -40, bottom: -50, child: Container(width: 160, height: 160, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.06)))),
         if (icon != null)
@@ -111,7 +117,7 @@ class HeroBanner extends StatelessWidget {
               duration: const Duration(milliseconds: 600),
               curve: Curves.elasticOut,
               builder: (_, s, child) => Transform.scale(scale: s, child: child),
-              child: Icon(icon, size: 64, color: Colors.white.withValues(alpha: 0.22)),
+              child: Float(distance: 5, ms: 4000, child: Icon(icon, size: 64, color: Colors.white.withValues(alpha: 0.22))),
             ),
           ),
         Padding(
@@ -165,23 +171,51 @@ class IconCircle extends StatelessWidget {
 }
 
 /// Square shortcut: icon + short label (3 per row on phones).
-class Tile extends StatelessWidget {
+class Tile extends StatefulWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final Color tint, bg;
-  const Tile({super.key, required this.icon, required this.label, required this.onTap, this.tint = C.primary, this.bg = C.primarySoft});
+  /// When set, the icon sits on a colourful gradient square instead of a tinted circle.
+  final List<Color>? colors;
+  const Tile({super.key, required this.icon, required this.label, required this.onTap, this.tint = C.primary, this.bg = C.primarySoft, this.colors});
+  @override
+  State<Tile> createState() => _TileState();
+}
+
+class _TileState extends State<Tile> with SingleTickerProviderStateMixin {
+  // The icon gives a happy little wiggle and hop when the tile is touched.
+  late final AnimationController w = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
+
+  @override
+  void dispose() {
+    w.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return AppCard(
-      onTap: onTap,
+    final icon = widget.colors != null ? GradientIcon(widget.icon, widget.colors!, size: 44) : IconCircle(widget.icon, color: widget.tint, bg: widget.bg);
+    return Listener(
+      onPointerDown: (_) => MediaQuery.of(context).disableAnimations ? null : w.forward(from: 0),
+      child: AppCard(
+      onTap: widget.onTap,
       padding: const EdgeInsets.symmetric(vertical: S.lg, horizontal: S.xs),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        IconCircle(icon, color: tint, bg: bg),
+        AnimatedBuilder(
+          animation: w,
+          child: icon,
+          builder: (_, c) {
+            final t = Curves.easeOutQuad.transform(w.value);
+            final hop = t < 0.3 ? -5 * t / 0.3 : (t < 0.7 ? -5 * (0.7 - t) / 0.4 : 0.0);
+            final rot = w.value == 0 || w.value == 1 ? 0.0 : math.sin(t * math.pi * 4) * (1 - t) * 0.21;
+            return Transform.translate(offset: Offset(0, hop), child: Transform.rotate(angle: rot, child: c));
+          },
+        ),
         const SizedBox(height: S.sm),
-        Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, height: 1.5)),
+        Text(widget.label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, height: 1.5)),
       ]),
+      ),
     );
   }
 }

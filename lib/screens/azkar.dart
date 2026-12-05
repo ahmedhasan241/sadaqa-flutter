@@ -7,6 +7,7 @@ import '../services/tracker.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/ui.dart';
+import '../widgets/motion.dart';
 import '../widgets/share_card.dart';
 import 'hisn.dart';
 import 'tasbih.dart';
@@ -61,7 +62,7 @@ class _AzkarScreenState extends State<AzkarScreen> {
         AppCard(
           onTap: () => go(context, const HisnScreen()),
           child: Row(children: [
-            const IconCircle(Icons.shield_rounded),
+            const Float(distance: 2.5, ms: 2600, child: GradientIcon(Icons.shield_rounded, G.primary, size: 46)),
             const SizedBox(width: S.md),
             const Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -84,17 +85,40 @@ class _BigCard extends StatelessWidget {
   const _BigCard({required this.cat, required this.colors, required this.icon});
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    final hour = DateTime.now().hour;
+    final now = (cat['id'] == 'morning' && hour < 12) || (cat['id'] == 'evening' && hour >= 12);
+    return PressScale(
       onTap: () => go(context, AzkarReader(id: cat['id'])),
+      haptic: true,
       child: Container(
         height: 130,
-        padding: const EdgeInsets.all(S.lg),
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(gradient: LinearGradient(colors: colors, begin: Alignment.topRight, end: Alignment.bottomLeft), borderRadius: BorderRadius.circular(R.lg), boxShadow: raisedShadow),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, color: Colors.white, size: 30),
-          const Spacer(),
-          Text(cat['title'], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18)),
-          Text(arCount((cat['items'] as List).length, dhikrsN), style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+        child: Stack(children: [
+          Positioned.fill(child: CustomPaint(painter: StarPattern(Colors.white.withValues(alpha: 0.08), step: 38, radius: 10))),
+          if (now) const Shine(everyMs: 4000, opacity: 0.4),
+          Padding(
+            padding: const EdgeInsets.all(S.lg),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Float(distance: 3, ms: 2800, child: Icon(icon, color: Colors.white, size: 30)),
+                const Spacer(),
+                if (now)
+                  Pulse(
+                    scale: 1.08,
+                    ms: 1400,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(99)),
+                      child: const Text('وقتها الآن', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+              ]),
+              const Spacer(),
+              Text(cat['title'], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18)),
+              Text(arCount((cat['items'] as List).length, dhikrsN), style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+            ]),
+          ),
         ]),
       ),
     );

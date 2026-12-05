@@ -137,7 +137,18 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                         curve: Curves.easeOutCubic,
                         padding: EdgeInsets.symmetric(horizontal: tab == i ? 18 : 0, vertical: 3),
                         decoration: BoxDecoration(color: tab == i ? C.primarySoft : Colors.transparent, borderRadius: BorderRadius.circular(16)),
-                        child: Icon(tab == i ? on : icon, size: 23, color: tab == i ? C.primary : C.muted),
+                        // The picked icon hops and grows a little.
+                        child: AnimatedScale(
+                          scale: tab == i ? 1.12 : 1,
+                          duration: const Duration(milliseconds: 450),
+                          curve: Curves.elasticOut,
+                          child: AnimatedSlide(
+                            offset: Offset(0, tab == i ? -0.06 : 0),
+                            duration: const Duration(milliseconds: 450),
+                            curve: Curves.elasticOut,
+                            child: Icon(tab == i ? on : icon, size: 23, color: tab == i ? C.primary : C.muted),
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 3),
                       Text(label, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: tab == i ? FontWeight.w700 : FontWeight.w400, color: tab == i ? C.primary : C.muted)),

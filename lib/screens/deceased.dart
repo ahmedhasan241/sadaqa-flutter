@@ -181,7 +181,7 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
                   _load();
                 },
                 child: Row(children: [
-                  const IconCircle(Icons.favorite_rounded, color: C.rose, bg: C.roseSoft),
+                  const Pulse(scale: 1.1, ms: 1000, child: IconCircle(Icons.favorite_rounded, color: C.rose, bg: C.roseSoft)),
                   const SizedBox(width: S.md),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -427,7 +427,9 @@ class _DuaScreenState extends State<DuaScreen> {
       ),
       child: Stack(children: [
         Positioned.fill(child: CustomPaint(painter: StarPattern(Colors.white.withValues(alpha: 0.06)))),
-        const PositionedDirectional(end: 14, top: 10, child: Icon(Icons.nightlight_round, color: C.gold, size: 34)),
+        const PositionedDirectional(end: 14, top: 10, child: Float(distance: 4, ms: 3600, child: Icon(Icons.nightlight_round, color: C.gold, size: 34))),
+        const PositionedDirectional(start: 18, top: 0, child: Swing(degrees: 8, ms: 3800, child: Lantern(size: 24))),
+        const Shine(everyMs: 5500, opacity: 0.18),
         Padding(
           padding: const EdgeInsets.fromLTRB(S.xl, S.xl, S.xl, S.lg),
           child: Column(children: [
