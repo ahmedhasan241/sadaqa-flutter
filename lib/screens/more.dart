@@ -131,7 +131,7 @@ class _MoreScreenState extends State<MoreScreen> {
           ]),
         ),
         const SizedBox(height: S.lg),
-        const Text('صدقة جارية · الإصدار ١٫١٦ · صدقة عن كل من ساهم فيه', textAlign: TextAlign.center, style: mutedStyle),
+        const Text('صدقة جارية · الإصدار ١٫١٧ · صدقة عن كل من ساهم فيه', textAlign: TextAlign.center, style: mutedStyle),
       ]),
     );
   }

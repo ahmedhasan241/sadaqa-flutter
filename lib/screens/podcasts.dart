@@ -543,7 +543,7 @@ class _PodcastScreenState extends State<PodcastScreen> {
   }
 }
 
-/// Search across the 685+ podcasts and YouTube channels on the server.
+/// Search across the 1,300+ podcasts and YouTube channels on the server.
 class PodcastSearchScreen extends StatefulWidget {
   const PodcastSearchScreen({super.key});
   @override
