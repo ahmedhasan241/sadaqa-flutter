@@ -1,0 +1,115 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../theme.dart';
+import '../util/ar.dart';
+import '../widgets/ui.dart';
+import 'library.dart' show libraryCredit;
+
+/// Shown in «المزيد» and here; keep in step with `version:` in pubspec.yaml.
+const appVersion = '1.20.0';
+
+/// Where the app's content comes from, with each source's licence where it is known.
+const _sources = <({String name, String use, String? licence, String url})>[
+  (name: 'مشروع OpenITI (الإصدار 2025.1.9)', use: 'المكتبة الإسلامية: نصوص أكثر من ٤٠٠٠ كتاب من التراث. $libraryCredit', licence: 'CC BY-NC-SA 4.0', url: 'https://openiti.org'),
+  (name: 'hadith-api — fawazahmed0', use: 'كتب الحديث: نصوص البخاري ومسلم والسنن والموطأ والأربعين النووية والأحاديث القدسية، مع أحكام الشيخ الألباني حيث وُجدت (عبر cdn.jsdelivr.net).', licence: null, url: 'https://github.com/fawazahmed0/hadith-api'),
+  (name: 'Open-Hadith-Data', use: 'مسند الإمام أحمد وسنن الدارمي في «التحقق من حديث».', licence: 'ODbL', url: 'https://github.com/mhashim6/Open-Hadith-Data'),
+  (name: 'Al Quran Cloud / Islamic Network', use: 'نص القرآن الكريم والتفاسير الستة (api.alquran.cloud)، وتلاوة الآية الواحدة (cdn.islamic.network).', licence: null, url: 'https://alquran.cloud'),
+  (name: 'mp3quran.net', use: 'تلاوات القرّاء وإذاعات القرآن الكريم.', licence: null, url: 'https://mp3quran.net'),
+  (name: 'QuranicAudio', use: 'تلاوات إضافية: تراويح الحرمين، وروايات أخرى، والتلاوات مع الترجمة.', licence: null, url: 'https://quranicaudio.com'),
+  (name: 'حصن المسلم', use: 'أذكار حصن المسلم من تأليف الشيخ سعيد بن علي بن وهف القحطاني، والتسجيلات الصوتية من موقع حصن المسلم.', licence: null, url: 'https://www.hisnmuslim.com'),
+  (name: 'مكتبة adhan', use: 'حساب مواقيت الصلاة واتجاه القبلة على الهاتف.', licence: 'MIT', url: 'https://pub.dev/packages/adhan'),
+  (name: 'مكتبة hijri', use: 'التاريخ الهجري وفق تقويم أم القرى، ومحوّل التاريخ.', licence: 'BSD-2-Clause', url: 'https://pub.dev/packages/hijri'),
+  (name: 'Open-Meteo Geocoding', use: 'البحث عن المدن باسمها في الإعدادات.', licence: null, url: 'https://open-meteo.com'),
+  (name: 'BigDataCloud', use: 'معرفة اسم مدينتك من موقعك لحساب المواقيت.', licence: null, url: 'https://www.bigdatacloud.com'),
+  (name: 'YouTube وApple Podcasts', use: 'الدروس والبودكاست: المحتوى ملك أصحابه، والتطبيق يعرض الروابط والخلاصات العامة فقط.', licence: null, url: 'https://www.youtube.com'),
+  (name: 'خطّا Amiri وCairo', use: 'خطوط النصوص العربية في التطبيق.', licence: 'SIL OFL 1.1', url: 'https://fonts.google.com'),
+];
+
+/// «عن التطبيق والمصادر»: free for the sake of Allah, what is (and isn't) sent anywhere, and credits.
+class AboutScreen extends StatelessWidget {
+  const AboutScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => AppPage(title: 'عن التطبيق والمصادر', children: [
+        const HeroBanner(
+          kicker: 'صدقة جارية',
+          title: 'أجرٌ لا ينقطع',
+          subtitle: 'تطبيق يجمع القرآن والأذكار والعلم النافع، صدقةً عن كل من ساهم فيه وعن أحبابنا الراحلين',
+          icon: Icons.volunteer_activism_rounded,
+        ),
+        AppCard(
+          color: C.primarySoft,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: const [
+            Icon(Icons.verified_rounded, color: C.primary, size: 28),
+            SizedBox(width: S.md),
+            Expanded(
+              child: Text(
+                'التطبيق مجاني بالكامل لوجه الله تعالى: بلا إعلانات، ولا اشتراكات، ولا تبرعات، ولا أي مدفوعات — ولا يجمع بياناتك الشخصية.',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, height: 1.8, color: C.primaryDark),
+              ),
+            ),
+          ]),
+        ),
+        AppCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Row(children: [Icon(Icons.lock_rounded, color: C.gold, size: 20), SizedBox(width: S.sm), Text('خصوصيتك', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16.5))]),
+            const SizedBox(height: S.sm),
+            for (final t in const [
+              'لا نطلب حسابًا ولا بريدًا ولا رقم هاتف.',
+              'قائمة أحبابك الراحلين تبقى على هاتفك؛ والأسماء التي تختار نشرها في «ادع للجميع» تُرسل إلى خادمنا للمراجعة فقط.',
+              'يُستخدم معرّف عشوائي مجهول للجهاز لمنع إساءة الاستخدام، وتُرسل تقارير الأعطال التقنية بلا أي بيانات شخصية.',
+              'موقعك يُستخدم لحساب مواقيت الصلاة واتجاه القبلة، ولا يُرسل منه إلا الإحداثيات إلى خدمة معرفة اسم المدينة.',
+              'المحفوظات والإعدادات وسجل عباداتك محفوظة على هاتفك وحده.',
+            ])
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Padding(padding: EdgeInsets.only(top: 9), child: Icon(Icons.circle, size: 6, color: C.gold)),
+                  const SizedBox(width: S.sm),
+                  Expanded(child: Text(t, style: const TextStyle(fontSize: 14, height: 1.8))),
+                ]),
+              ),
+          ]),
+        ),
+        const SectionTitle('المصادر والتراخيص'),
+        for (final s in _sources)
+          AppCard(
+            padding: const EdgeInsets.all(S.md),
+            onTap: () => launchUrl(Uri.parse(s.url), mode: LaunchMode.externalApplication),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(child: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, color: C.primary))),
+                if (s.licence != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                    decoration: BoxDecoration(color: C.goldSoft, borderRadius: BorderRadius.circular(99)),
+                    child: Text(s.licence!, textDirection: TextDirection.ltr, style: const TextStyle(color: Color(0xFF9C6A22), fontWeight: FontWeight.w700, fontSize: 11.5)),
+                  ),
+              ]),
+              Text(s.use, style: mutedStyle),
+              Row(children: [
+                const Icon(Icons.open_in_new_rounded, size: 14, color: C.sky),
+                const SizedBox(width: 4),
+                Flexible(child: Text(s.url.replaceFirst('https://', ''), textDirection: TextDirection.ltr, style: const TextStyle(color: C.sky, fontSize: 12.5))),
+              ]),
+            ]),
+          ),
+        AppButton(
+          'تراخيص المكتبات البرمجية',
+          outline: true,
+          icon: Icons.code_rounded,
+          onPressed: () => showLicensePage(context: context, applicationName: 'صدقة جارية', applicationVersion: toAr(appVersion)),
+        ),
+        AppCard(
+          color: C.goldSoft,
+          child: const Text(
+            'المحتوى الشرعي مبسّط للتعلّم العام وفق ما عليه جمهور العلماء، والأحاديث منسوبة إلى مصادرها مع درجتها حيث وُجدت. وللمسائل الشخصية اسأل عالمًا موثوقًا أو دار الإفتاء في بلدك.',
+            style: TextStyle(fontSize: 13, height: 1.8),
+          ),
+        ),
+        Column(children: [
+          Text('الإصدار ${toAr(appVersion)}', style: mutedStyle),
+          const Text('صدقة جارية — أجرٌ لا ينقطع', style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 18, color: C.primary)),
+        ]),
+      ]);
+}

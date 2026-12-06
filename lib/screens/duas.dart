@@ -12,6 +12,7 @@ import 'azkar.dart';
 import 'hisn.dart';
 import 'plans.dart';
 import 'quran_duas.dart';
+import 'search.dart';
 
 /// A shelf section: title, short description, and its du'as ({title, text, source}).
 typedef LibSection = ({String id, String title, String sub, bool quran, List<Map> items});
@@ -137,7 +138,7 @@ class _DuaLibraryScreenState extends State<DuaLibraryScreen> {
           borderRadius: BorderRadius.circular(99),
           child: InkWell(
             borderRadius: BorderRadius.circular(99),
-            onTap: () => go(context, const AzkarSearchScreen()),
+            onTap: () => go(context, const UniversalSearchScreen(group: SearchGroup.duas)),
             child: const Padding(
               padding: EdgeInsets.symmetric(horizontal: S.lg, vertical: 12),
               child: Row(children: [Icon(Icons.search_rounded, color: C.primary), SizedBox(width: S.sm), Text('ابحث في كل الأدعية والأذكار…', style: mutedStyle)]),
@@ -341,6 +342,26 @@ const searchPlaces = <(String, String, IconData, String)>[
   ('آداب الدعاء وأوقات الإجابة', 'اداب دعاء اوقات اجابه استجابه', Icons.back_hand_rounded, '/dua-guide'),
   ('منبهات الصلاة', 'منبه فجر صلاه استيقاظ', Icons.alarm_rounded, '/alarms'),
   ('التنبيهات والإعدادات', 'تنبيهات اذان اعدادات منبه', Icons.notifications_rounded, '/settings'),
+  ('معجم المصطلحات الشرعية', 'معجم مصطلحات مصطلح تعريف تعريفات قاموس معني', Icons.translate_rounded, '/glossary'),
+  ('محوّل التاريخ الهجري والميلادي', 'تحويل محول تاريخ هجري ميلادي تقويم', Icons.event_repeat_rounded, '/date-converter'),
+  ('قضاء الفوائت والفدية', 'قضاء صيام صوم صلاه صلوات فائته فوائت فديه رمضان', Icons.history_rounded, '/qada'),
+  ('المحفوظات', 'محفوظات مفضله مفضلات علامات حفظ نجمه', Icons.bookmarks_rounded, '/saved'),
+  ('المكتبة الإسلامية', 'مكتبه كتب كتاب تراث قراءه', Icons.auto_stories_rounded, '/library'),
+  ('المرجع الديني', 'مرجع موسوعه فقه عقيده سيره تعلم', Icons.local_library_rounded, '/learn'),
+  ('البحث في القرآن', 'بحث ايه ايات قران', Icons.manage_search_rounded, '/quran-search'),
+  ('الحفظ والمراجعة', 'حفظ تحفيظ مراجعه تسميع', Icons.school_rounded, '/hifz'),
+  ('الإذاعات', 'اذاعه راديو بث مباشر', Icons.radio_rounded, '/radio'),
+  ('البودكاست', 'بودكاست حلقات استماع', Icons.podcasts_rounded, '/podcasts'),
+  ('دروس ومحاضرات', 'دروس محاضرات يوتيوب فيديو مشايخ علماء', Icons.smart_display_rounded, '/lessons'),
+  ('كتب الحديث', 'حديث احاديث بخاري مسلم سنن نوويه', Icons.menu_book_rounded, '/hadith'),
+  ('التحقق من حديث', 'تحقق حديث صحيح ضعيف موضوع تخريج', Icons.verified_rounded, '/hadith-check'),
+  ('حصن المسلم', 'حصن مسلم اذكار ادعيه', Icons.shield_rounded, '/hisn'),
+  ('أدعية القرآن والأنبياء', 'ادعيه قرانيه ربنا انبياء', Icons.volunteer_activism_rounded, '/quran-duas'),
+  ('مواعظ ونصائح', 'نصيحه نصائح موعظه مواعظ', Icons.lightbulb_rounded, '/nasiha'),
+  ('اختبر نفسك', 'اختبار مسابقه اسئله', Icons.quiz_rounded, '/quiz'),
+  ('تحديات إيمانية', 'تحدي تحديات', Icons.emoji_events_rounded, '/challenges'),
+  ('رحلتي', 'رحله ايام متتاليه انجازات اوسمه', Icons.local_fire_department_rounded, '/journey'),
+  ('عن التطبيق والمصادر', 'عن التطبيق مصادر تراخيص خصوصيه مجاني حقوق', Icons.info_rounded, '/about'),
 ];
 
 /// «دعاء اليوم»: one Prophetic du'a a day on a warm gold card.

@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/ui.dart';
 import '../routes.dart';
+import 'about.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -240,6 +241,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SwitchRow(label: 'مواسم الطاعات', sub: 'قبل رمضان والعشر والعيدين وعرفة ورأس السنة', value: v.seasons, onChanged: (x) => _update((s) => s.seasons = x)),
           SwitchRow(label: 'التحديات الإيمانية', sub: 'تذكير مسائي ما دام لديك تحدٍّ', value: v.challenges, onChanged: (x) => _update((s) => s.challenges = x)),
           SwitchRow(label: 'سلسلة أيامك', sub: 'تذكير مسائي إن لم تسجّل عملًا اليوم', value: v.streak, onChanged: (x) => _update((s) => s.streak = x)),
+        ]),
+      ),
+      AppCard(
+        onTap: () => go(context, const AboutScreen()),
+        child: Row(children: [
+          const IconCircle(Icons.info_rounded, bg: C.goldSoft, color: C.gold),
+          const SizedBox(width: S.md),
+          const Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('عن التطبيق والمصادر', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              Text('مجاني بالكامل · الخصوصية · المصادر والتراخيص', style: mutedStyle),
+            ]),
+          ),
+          Text(toAr(appVersion), style: mutedStyle),
+          const Icon(Icons.chevron_left_rounded, color: C.muted),
         ]),
       ),
     ]);

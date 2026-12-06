@@ -123,7 +123,9 @@ class NasihaDetail extends StatelessWidget {
 // ---------------- 99 Names ----------------
 
 class NamesScreen extends StatefulWidget {
-  const NamesScreen({super.key});
+  /// Index (0–98) of a name to open right away, e.g. from the search.
+  final int? open;
+  const NamesScreen({super.key, this.open});
   @override
   State<NamesScreen> createState() => _NamesScreenState();
 }
@@ -135,7 +137,12 @@ class _NamesScreenState extends State<NamesScreen> {
   @override
   void initState() {
     super.initState();
-    Repo.load('asma').then((v) => mounted ? setState(() => (names = v['ASMA'] as List, meanings = (v['MEANINGS'] as List?) ?? [])) : null);
+    Repo.load('asma').then((v) {
+      if (!mounted) return;
+      setState(() => (names = v['ASMA'] as List, meanings = (v['MEANINGS'] as List?) ?? []));
+      final i = widget.open;
+      if (i != null && i >= 0 && i < names.length) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _open(i) : null);
+    });
   }
 
   String _meaning(int i) => i < meanings.length ? meanings[i] as String : '';

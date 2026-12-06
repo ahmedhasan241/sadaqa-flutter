@@ -1,15 +1,28 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
 
 /// Loads the bundled JSON content (exported from the React Native app) once and keeps it in memory.
 class Repo {
   static final Map<String, dynamic> _cache = {};
 
+  static final Map<String, Future<dynamic>> _loading = {};
+
   static Future<dynamic> load(String name) async {
     if (_cache.containsKey(name)) return _cache[name];
-    final raw = await rootBundle.loadString('assets/data/$name.json');
-    return _cache[name] = jsonDecode(raw);
+    // Several screens may ask for the same file at once: they share one read.
+    return _loading[name] ??= () async {
+      try {
+        final raw = await rootBundle.loadString('assets/data/$name.json');
+        // The big files (Quran, encyclopedia…) are decoded off the UI thread so nothing stutters.
+        return _cache[name] = raw.length > 150000 ? await compute(_decode, raw) : jsonDecode(raw);
+      } finally {
+        _loading.remove(name);
+      }
+    }();
   }
+
+  static dynamic _decode(String raw) => jsonDecode(raw);
 
   /// Already-loaded data (call [load] first, e.g. via [preload]).
   static dynamic get(String name) => _cache[name];

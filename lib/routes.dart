@@ -26,6 +26,11 @@ import 'screens/tasbih.dart';
 import 'screens/tracker.dart';
 import 'screens/alarms.dart';
 import 'screens/sunnah.dart';
+import 'screens/about.dart';
+import 'screens/glossary.dart';
+import 'screens/saved.dart';
+import 'screens/search.dart';
+import 'screens/tools.dart';
 import 'util/ar.dart';
 
 /// Screens reachable from a notification or a link, by the same paths the RN app uses.
@@ -78,7 +83,12 @@ Widget? routeFor(String path) {
     '/deceased' => const DeceasedScreen(),
     '/duas' => const DuaLibraryScreen(),
     '/plans' => const PlansScreen(),
-    '/azkar-search' => const AzkarSearchScreen(),
+    '/azkar-search' || '/search' => const UniversalSearchScreen(),
+    '/glossary' => const GlossaryScreen(),
+    '/date-converter' => const DateConverterScreen(),
+    '/qada' => const QadaScreen(),
+    '/saved' => const SavedScreen(),
+    '/about' => const AboutScreen(),
     _ => null,
   };
 }

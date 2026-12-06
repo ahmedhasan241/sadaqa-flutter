@@ -29,6 +29,11 @@ import 'tasbih.dart';
 import 'tracker.dart';
 import 'duas.dart';
 import 'plans.dart';
+import 'about.dart';
+import 'glossary.dart';
+import 'saved.dart';
+import 'search.dart';
+import 'tools.dart';
 
 /// «المزيد»: every section of the app, grouped.
 class MoreScreen extends StatefulWidget {
@@ -51,6 +56,15 @@ class _MoreScreenState extends State<MoreScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('المزيد')),
       body: ListView(padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 40), children: [
+        GestureDetector(
+          onTap: () => go(context, const UniversalSearchScreen()),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: S.md),
+            padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: 12),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(R.md), border: Border.all(color: C.border)),
+            child: const Row(children: [Icon(Icons.search_rounded, color: C.muted), SizedBox(width: 8), Expanded(child: Text('ابحث في القرآن والأذكار والموسوعة وكل التطبيق…', style: mutedStyle))]),
+          ),
+        ),
         HeroBanner(
           title: 'رحلتك مع صدقة جارية',
           subtitle: 'اضغط لترى صلواتك وأعمالك اليوم',
@@ -85,10 +99,18 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFFD9A955), Color(0xFF9C6A22)], icon: Icons.workspace_premium_rounded, label: 'أعمال بأجور عظيمة', onTap: () => go(context, const DeedsScreen())),
           Tile(colors: const [Color(0xFF2B3A6B), Color(0xFF0B1226)], icon: Icons.shield_rounded, label: 'حصن المسلم', onTap: () => go(context, const HisnScreen())),
           Tile(colors: const [Color(0xFF1B5E55), Color(0xFF123E39)], icon: Icons.local_library_rounded, label: 'موسوعة الأدعية', onTap: () => go(context, const DuaLibraryScreen())),
-          Tile(colors: const [Color(0xFFD9A955), Color(0xFF9C6A22)], icon: Icons.search_rounded, label: 'البحث في كل التطبيق', onTap: () => go(context, const AzkarSearchScreen())),
           Tile(colors: const [Color(0xFF2B3A6B), Color(0xFF0B1226)], icon: Icons.wb_sunny_rounded, label: 'أذكار الصباح', onTap: () => go(context, const AzkarReader(id: 'morning'))),
-          Tile(colors: const [Color(0xFF1B5E55), Color(0xFF123E39)], icon: Icons.explore_rounded, label: 'القبلة', onTap: () => go(context, const QiblaScreen())),
+          Tile(colors: const [Color(0xFF1B5E55), Color(0xFF123E39)], icon: Icons.history_rounded, label: 'قضاء الفوائت', onTap: () => go(context, const QadaScreen())),
+        ]),
+        const SectionTitle('أدوات ومحفوظات'),
+        const SizedBox(height: S.sm),
+        TileGrid([
+          Tile(colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], icon: Icons.manage_search_rounded, label: 'البحث الشامل', onTap: () => go(context, const UniversalSearchScreen())),
+          Tile(colors: const [Color(0xFFD9A955), Color(0xFF9C6A22)], icon: Icons.bookmarks_rounded, label: 'المحفوظات', onTap: () => go(context, const SavedScreen())),
+          Tile(colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], icon: Icons.event_repeat_rounded, label: 'محوّل التاريخ', onTap: () => go(context, const DateConverterScreen())),
           Tile(colors: const [Color(0xFFD9A955), Color(0xFF9C6A22)], icon: Icons.calculate_rounded, label: 'حاسبة الزكاة', onTap: () => go(context, const ZakatScreen())),
+          Tile(colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], icon: Icons.explore_rounded, label: 'القبلة', onTap: () => go(context, const QiblaScreen())),
+          Tile(colors: const [Color(0xFFD9A955), Color(0xFF9C6A22)], icon: Icons.info_rounded, label: 'عن التطبيق والمصادر', onTap: () => go(context, const AboutScreen())),
         ]),
         const SectionTitle('العلم والمعرفة'),
         const SizedBox(height: S.sm),
@@ -102,6 +124,7 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.smart_display_rounded, label: 'دروس ومحاضرات', onTap: () => go(context, const LessonsScreen())),
           Tile(colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], icon: Icons.auto_awesome_rounded, label: 'أسماء الله الحسنى', onTap: () => go(context, const NamesScreen())),
           Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.quiz_rounded, label: 'اختبر نفسك', onTap: () => go(context, const QuizScreen())),
+          Tile(colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], icon: Icons.translate_rounded, label: 'معجم المصطلحات', onTap: () => go(context, const GlossaryScreen())),
         ]),
         const SectionTitle('المواسم والهمّة'),
         const SizedBox(height: S.sm),
@@ -130,8 +153,23 @@ class _MoreScreenState extends State<MoreScreen> {
             const Icon(Icons.chevron_left_rounded, color: C.muted),
           ]),
         ),
+        const SizedBox(height: S.sm),
+        AppCard(
+          onTap: () => go(context, const AboutScreen()),
+          child: const Row(children: [
+            IconCircle(Icons.info_rounded, bg: C.goldSoft, color: C.gold),
+            SizedBox(width: S.md),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('عن التطبيق والمصادر', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                Text('مجاني بالكامل بلا إعلانات ولا مدفوعات · الخصوصية · المصادر والتراخيص', style: mutedStyle),
+              ]),
+            ),
+            Icon(Icons.chevron_left_rounded, color: C.muted),
+          ]),
+        ),
         const SizedBox(height: S.lg),
-        const Text('صدقة جارية · الإصدار ١٫١٩ · صدقة عن كل من ساهم فيه', textAlign: TextAlign.center, style: mutedStyle),
+        Text('صدقة جارية · الإصدار ${toAr(appVersion)} · صدقة عن كل من ساهم فيه', textAlign: TextAlign.center, style: mutedStyle),
       ]),
     );
   }
