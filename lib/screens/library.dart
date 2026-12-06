@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import '../routes.dart';
@@ -7,6 +8,8 @@ import '../services/store.dart';
 import '../services/tracker.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../util/search_match.dart';
+import '../widgets/highlight.dart';
 import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
 
@@ -350,6 +353,15 @@ class _BookScreenState extends State<BookScreen> {
           ),
           IconButton(onPressed: () => SharePlus.instance.share(ShareParams(text: '📖 «${b['t']}» — ${b['a']}\nاقرأه كاملًا في المكتبة الإسلامية بتطبيق «صدقة جارية» · $appLink')), icon: const Icon(Icons.share_rounded, color: C.primary)),
         ]),
+        AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: 12),
+          onTap: () => go(context, BookSearchScreen(book: b)),
+          child: const Row(children: [
+            Icon(Icons.manage_search_rounded, color: C.primary),
+            SizedBox(width: S.sm),
+            Expanded(child: Text('ابحث في نص الكتاب…', style: mutedStyle)),
+          ]),
+        ),
         if ((i['toc'] as List).isNotEmpty) const SectionTitle('الفهرس'),
         for (final t in i['toc'] as List)
           InkWell(
@@ -373,7 +385,11 @@ class _BookScreenState extends State<BookScreen> {
 class ReaderScreen extends StatefulWidget {
   final Map book;
   final int part;
-  const ReaderScreen({super.key, required this.book, required this.part});
+  /// Words to mark (from «ابحث في نص الكتاب»); the reader scrolls to the first paragraph holding them.
+  final List<String> find;
+  /// The excerpt that was tapped, to pick the right paragraph when several hold the words.
+  final String? hint;
+  const ReaderScreen({super.key, required this.book, required this.part, this.find = const [], this.hint});
   @override
   State<ReaderScreen> createState() => _ReaderScreenState();
 }
@@ -385,6 +401,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
   Object? error;
   double size = 19;
   final scroll = ScrollController();
+  late List<String> find = widget.find;
+  int? _target; // block to scroll to
+  final _targetKey = GlobalKey();
+  final _built = <int>{};
 
   @override
   void initState() {
@@ -397,12 +417,50 @@ class _ReaderScreenState extends State<ReaderScreen> {
     setState(() => (blocks = null, error = null));
     try {
       final r = await Api.call('/api/books/${Uri.encodeComponent(widget.book['id'])}/parts/$part');
-      if (mounted) setState(() => (blocks = r['blocks'], parts = r['parts']));
+      if (mounted) setState(() => (blocks = r['blocks'], parts = r['parts'], _target = part == widget.part ? _findTarget(r['blocks'] as List) : null));
       if (scroll.hasClients) scroll.jumpTo(0);
+      if (_target != null) _reveal();
       await _remember(widget.book, part);
       await Tracker.markActive();
     } catch (e) {
       if (mounted) setState(() => error = e);
+    }
+  }
+
+  /// The paragraph the search pointed at: holds every word, and the tapped excerpt when there is one.
+  int? _findTarget(List b) {
+    if (find.isEmpty) return null;
+    final hint = widget.hint == null ? '' : searchKey(widget.hint!.replaceAll('…', '').trim());
+    final probe = hint.length > 40 ? hint.substring(0, 40) : hint;
+    int? first;
+    for (var i = 0; i < b.length; i++) {
+      final key = searchKey('${b[i]['p'] ?? b[i]['t'] ?? ''}');
+      if (!find.every(key.contains)) continue;
+      first ??= i;
+      if (probe.isEmpty || key.contains(probe)) return i;
+    }
+    return first;
+  }
+
+  /// Scrolls the lazily built list until the target paragraph is built, then brings it into view.
+  Future<void> _reveal() async {
+    final t = _target;
+    if (t == null) return;
+    await WidgetsBinding.instance.endOfFrame;
+    var dir = 1;
+    for (var i = 0; i < 60 && mounted; i++) {
+      final ctx = _targetKey.currentContext;
+      if (ctx != null) {
+        if (ctx.mounted) await Scrollable.ensureVisible(ctx, alignment: 0.15, duration: const Duration(milliseconds: 250));
+        return;
+      }
+      if (!scroll.hasClients) return;
+      final p = scroll.position;
+      if (_built.isNotEmpty) dir = _built.reduce(max) < t + 1 ? 1 : -1;
+      _built.clear();
+      final to = i == 0 ? p.maxScrollExtent * t / max(1, blocks?.length ?? 1) : p.pixels + dir * p.viewportDimension * 0.8;
+      scroll.jumpTo(to.clamp(0.0, p.maxScrollExtent));
+      await WidgetsBinding.instance.endOfFrame;
     }
   }
 
@@ -413,6 +471,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   void _go(int d) {
     part += d;
+    find = const [];
     _fetch();
   }
 
@@ -425,6 +484,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         backgroundColor: C.paper,
         title: Text(widget.book['t'], maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
+          IconButton(tooltip: 'ابحث في الكتاب', onPressed: () => go(context, BookSearchScreen(book: widget.book)), icon: const Icon(Icons.search_rounded)),
           TextButton(onPressed: () => _zoom(-2), child: const Text('أ-', style: TextStyle(fontWeight: FontWeight.w700))),
           TextButton(onPressed: () => _zoom(2), child: const Text('أ+', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18))),
         ],
@@ -438,36 +498,165 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 40),
                   itemCount: b.length + 2,
                   itemBuilder: (_, i) {
-                    if (i == 0) return Text('الجزء ${toAr(part + 1)} من ${toAr(parts)}', textAlign: TextAlign.center, style: mutedStyle);
-                    if (i == b.length + 1) {
-                      return Padding(
-                        padding: const EdgeInsets.only(top: S.lg),
-                        child: Row(children: [
-                          Expanded(child: AppButton('السابق', outline: true, onPressed: part == 0 ? null : () => _go(-1))),
-                          const SizedBox(width: S.sm),
-                          Expanded(child: AppButton(part + 1 >= parts ? 'تمّ الكتاب' : 'التالي', onPressed: part + 1 >= parts ? null : () => _go(1))),
-                        ]),
-                      );
+                    _built.add(i);
+                    if (i == (_target ?? -2) + 1) {
+                      return KeyedSubtree(key: _targetKey, child: _block(b, i));
                     }
-                    final x = b[i - 1];
-                    if (x['t'] != null) {
-                      return Padding(
-                        padding: const EdgeInsets.only(top: S.md, bottom: S.sm),
-                        child: Text(x['t'], textAlign: TextAlign.center, style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, color: C.primary, fontSize: x['h'] == 1 ? 22 : (x['h'] == 2 ? 19 : 17))),
-                      );
-                    }
-                    return GestureDetector(
-                      onLongPress: () => shareCard(context, ShareContent(label: widget.book['t'], text: x['p'], source: widget.book['a'] ?? '')),
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Text(x['p'], textAlign: TextAlign.justify, style: TextStyle(fontFamily: F.serif, fontSize: size, height: 1.95, color: C.text)),
-                      ),
-                    );
+                    return _block(b, i);
                   },
                 ),
-      bottomNavigationBar: const SafeArea(
-        child: Padding(padding: EdgeInsets.all(4), child: Text('اضغط مطولًا على أي فقرة لمشاركتها كصورة', textAlign: TextAlign.center, style: TextStyle(color: C.muted, fontSize: 11.5))),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Text(find.isNotEmpty ? 'الكلمات المطلوبة مظلّلة · اضغط مطولًا على فقرة لمشاركتها' : 'اضغط مطولًا على أي فقرة لمشاركتها كصورة', textAlign: TextAlign.center, style: const TextStyle(color: C.muted, fontSize: 11.5)),
+        ),
       ),
+    );
+  }
+
+  Widget _block(List b, int i) {
+    if (i == 0) return Text('الجزء ${toAr(part + 1)} من ${toAr(parts)}', textAlign: TextAlign.center, style: mutedStyle);
+    if (i == b.length + 1) {
+      return Padding(
+        padding: const EdgeInsets.only(top: S.lg),
+        child: Row(children: [
+          Expanded(child: AppButton('السابق', outline: true, onPressed: part == 0 ? null : () => _go(-1))),
+          const SizedBox(width: S.sm),
+          Expanded(child: AppButton(part + 1 >= parts ? 'تمّ الكتاب' : 'التالي', onPressed: part + 1 >= parts ? null : () => _go(1))),
+        ]),
+      );
+    }
+    final x = b[i - 1];
+    if (x['t'] != null) {
+      return Padding(
+        padding: const EdgeInsets.only(top: S.md, bottom: S.sm),
+        child: Text.rich(
+          highlighted(x['t'], find, TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, color: C.primary, fontSize: x['h'] == 1 ? 22 : (x['h'] == 2 ? 19 : 17))),
+          textAlign: TextAlign.center,
+        ),
+      );
+    }
+    return GestureDetector(
+      onLongPress: () => shareCard(context, ShareContent(label: widget.book['t'], text: x['p'], source: widget.book['a'] ?? '')),
+      child: Container(
+        padding: const EdgeInsets.only(bottom: 10),
+        decoration: i == (_target ?? -2) + 1 ? const BoxDecoration(border: BorderDirectional(start: BorderSide(color: C.gold, width: 3))) : null,
+        child: Padding(
+          padding: EdgeInsetsDirectional.only(start: i == (_target ?? -2) + 1 ? 8 : 0),
+          child: Text.rich(highlighted(x['p'], find, TextStyle(fontFamily: F.serif, fontSize: size, height: 1.95, color: C.text)), textAlign: TextAlign.justify),
+        ),
+      ),
+    );
+  }
+}
+
+/// Search inside one book: every word must be in the paragraph (or chapter heading); each place
+/// found opens the reader on its part, scrolled to it, with the words marked.
+class BookSearchScreen extends StatefulWidget {
+  final Map book;
+  const BookSearchScreen({super.key, required this.book});
+  @override
+  State<BookSearchScreen> createState() => _BookSearchScreenState();
+}
+
+class _BookSearchScreenState extends State<BookSearchScreen> {
+  final ctl = TextEditingController();
+  Timer? t;
+  Map? res;
+  bool loading = false;
+  Object? error;
+  List<String> words = [];
+  int _req = 0;
+
+  @override
+  void dispose() {
+    t?.cancel();
+    ctl.dispose();
+    super.dispose();
+  }
+
+  void _changed(String v, {bool now = false}) {
+    t?.cancel();
+    t = Timer(Duration(milliseconds: now ? 0 : 450), _search);
+  }
+
+  Future<void> _search() async {
+    final q = ctl.text.trim();
+    final id = ++_req;
+    if (plain(q).replaceAll(RegExp(r'\s'), '').length < 2) return setState(() => (res = null, error = null, words = []));
+    setState(() => (loading = true, error = null));
+    try {
+      final r = await Api.bookSearch(widget.book['id'], q);
+      if (mounted && id == _req) setState(() => (res = r, words = highlightWords(q)));
+    } catch (e) {
+      if (mounted && id == _req) setState(() => (res = null, error = e));
+    }
+    if (mounted && id == _req) setState(() => loading = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = ((res?['items'] as List?) ?? []).cast<Map>();
+    final total = ((res?['total'] ?? 0) as num).toInt();
+    return Scaffold(
+      appBar: AppBar(title: Text('ابحث في «${widget.book['t']}»', maxLines: 1, overflow: TextOverflow.ellipsis)),
+      body: ListView(padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 60), children: [
+        TextField(
+          controller: ctl,
+          autofocus: true,
+          textInputAction: TextInputAction.search,
+          onChanged: _changed,
+          onSubmitted: (v) => _changed(v, now: true),
+          decoration: InputDecoration(
+            hintText: 'كلمة أو أكثر من نص الكتاب…',
+            prefixIcon: const Icon(Icons.search_rounded),
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md)),
+          ),
+        ),
+        const SizedBox(height: S.sm),
+        if (loading) const LinearProgressIndicator(minHeight: 2),
+        if (error != null) ...[
+          Text(error is ApiError && (error as ApiError).code == 'too_short' ? 'اكتب حرفين على الأقل' : apiErrorMessage(error!), textAlign: TextAlign.center, style: const TextStyle(color: C.danger)),
+          TextButton(onPressed: _search, child: const Text('إعادة المحاولة')),
+        ],
+        if (res == null && error == null && !loading)
+          const Padding(padding: EdgeInsets.all(S.lg), child: Text('تظهر هنا المواضع التي فيها كل الكلمات التي تكتبها، بلا اعتبار للتشكيل.', textAlign: TextAlign.center, style: mutedStyle)),
+        if (res != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: S.sm),
+            child: Text(
+              total == 0 ? 'لا توجد هذه الكلمات معًا في الكتاب — جرّب كلمة أخرى' : (total > items.length ? '${toAr(total)} موضعًا — تظهر أول ${toAr(items.length)}' : '${toAr(total)} ${total <= 10 ? 'مواضع' : 'موضعًا'}'),
+              style: mutedStyle,
+            ),
+          ),
+        for (final x in items) ...[
+          AppCard(
+            padding: const EdgeInsets.all(S.md),
+            onTap: () => go(context, ReaderScreen(book: widget.book, part: (x['part'] as num).toInt(), find: words, hint: x['snippet'] as String?)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                Icon(x['chapter'] == true ? Icons.bookmark_rounded : Icons.format_quote_rounded, size: 17, color: C.gold),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: x['chapter'] == true
+                      ? Text.rich(highlighted('${x['heading']}', words, const TextStyle(fontWeight: FontWeight.w700, color: C.primary, fontSize: 15)), maxLines: 2, overflow: TextOverflow.ellipsis)
+                      : Text(x['heading'] != null ? '${x['heading']}' : 'الجزء ${toAr((x['part'] as num).toInt() + 1)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: C.primary, fontSize: 14)),
+                ),
+                Text('الجزء ${toAr((x['part'] as num).toInt() + 1)}', style: mutedStyle.copyWith(fontSize: 12)),
+              ]),
+              if (x['snippet'] != null) ...[
+                const SizedBox(height: 4),
+                Text.rich(highlighted('${x['snippet']}', words, const TextStyle(fontFamily: F.serif, fontSize: 16.5, height: 1.8, color: C.text))),
+              ],
+            ]),
+          ),
+          const SizedBox(height: S.sm),
+        ],
+        const SizedBox(height: S.md),
+        const Text(libraryCredit, style: TextStyle(fontSize: 11.5, color: C.muted, height: 1.7)),
+      ]),
     );
   }
 }

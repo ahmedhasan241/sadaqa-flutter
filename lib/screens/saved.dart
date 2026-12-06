@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/ui.dart';
 import 'duas.dart';
+import 'hadith_reader.dart';
 import 'hisn.dart';
 import 'learn.dart';
 import 'library.dart';
@@ -27,7 +28,9 @@ typedef _Section = ({String id, String title, IconData icon, String hint, List<_
 /// «المحفوظات»: everything the person starred or saved across the app, in one place — Quran
 /// bookmarks, favourite adhkar and du'as, encyclopedia topics, advice, books, reciters and podcasts.
 class SavedScreen extends StatefulWidget {
-  const SavedScreen({super.key});
+  /// Section to open on (e.g. 'hadith' from the hadith books).
+  final String? tab;
+  const SavedScreen({super.key, this.tab});
   @override
   State<SavedScreen> createState() => _SavedScreenState();
 }
@@ -35,7 +38,7 @@ class SavedScreen extends StatefulWidget {
 class _SavedScreenState extends State<SavedScreen> {
   List<_Section> sections = [];
   bool loaded = false;
-  String? tab;
+  late String? tab = widget.tab;
 
   @override
   void initState() {
@@ -107,6 +110,12 @@ class _SavedScreenState extends State<SavedScreen> {
           if (qd[id] case final d?) (title: '${d['text']}', sub: 'أدعية القرآن · ${d['title']}', look: _Look.quran, page: () => const QuranDuasScreen()),
       ];
     });
+    await add('hadith', 'الأحاديث', Icons.local_library_rounded, 'اضغط علامة الحفظ تحت أي حديث في «كتب الحديث» أو نتائج البحث', () async {
+      return [
+        for (final h in await SavedHadith.all())
+          (title: '${h['text']}', sub: [hadithRef(h), h['grade']].where((x) => x != null).join(' · '), look: _Look.serif, page: () => HadithReaderScreen(book: h['book'], name: h['bookName'] ?? '', number: h['number'] as num)),
+      ];
+    });
     await add('topics', 'مواضيع المرجع الديني', Icons.local_library_rounded, 'اضغط النجمة أعلى أي موضوع في المرجع الديني', () async {
       final ids = List<String>.from(await Store.get<List>('savedTopics', []));
       if (ids.isEmpty) return [];
@@ -167,7 +176,7 @@ class _SavedScreenState extends State<SavedScreen> {
       HeroBanner(
         kicker: 'كل ما حفظته في مكان واحد',
         title: 'المحفوظات',
-        subtitle: 'الآيات والأذكار والأدعية والمواضيع والكتب والقرّاء التي حفظتها بالنجمة أو بالعلامة',
+        subtitle: 'الآيات والأذكار والأدعية والأحاديث والمواضيع والكتب والقرّاء التي حفظتها بالنجمة أو بالعلامة',
         icon: Icons.bookmarks_rounded,
         colors: G.gold,
         stats: [if (loaded) (total, 'محفوظ')],

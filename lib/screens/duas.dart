@@ -353,7 +353,7 @@ const searchPlaces = <(String, String, IconData, String)>[
   ('الإذاعات', 'اذاعه راديو بث مباشر', Icons.radio_rounded, '/radio'),
   ('البودكاست', 'بودكاست حلقات استماع', Icons.podcasts_rounded, '/podcasts'),
   ('دروس ومحاضرات', 'دروس محاضرات يوتيوب فيديو مشايخ علماء', Icons.smart_display_rounded, '/lessons'),
-  ('كتب الحديث', 'حديث احاديث بخاري مسلم سنن نوويه', Icons.menu_book_rounded, '/hadith'),
+  ('كتب الحديث', 'حديث احاديث بخاري مسلم سنن نوويه موطا مسند احمد دارمي دهلوي قدسيه قراءه تصفح', Icons.menu_book_rounded, '/hadith'),
   ('التحقق من حديث', 'تحقق حديث صحيح ضعيف موضوع تخريج', Icons.verified_rounded, '/hadith-check'),
   ('حصن المسلم', 'حصن مسلم اذكار ادعيه', Icons.shield_rounded, '/hisn'),
   ('أدعية القرآن والأنبياء', 'ادعيه قرانيه ربنا انبياء', Icons.volunteer_activism_rounded, '/quran-duas'),

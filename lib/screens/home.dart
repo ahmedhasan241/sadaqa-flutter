@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 import '../data/repo.dart';
 import '../routes.dart';
 import '../services/notify.dart';
@@ -18,6 +19,7 @@ import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
 import 'azkar.dart';
 import 'challenges.dart';
+import 'hadith_reader.dart';
 import 'seasons.dart';
 import 'learn.dart';
 import 'library.dart';
@@ -40,7 +42,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Timer? timer;
   Map<String, dynamic>? ayah; // {s, a, text, surah}
   Map<String, dynamic>? nasiha;
-  Map? hadith; // an authentic hadith of the day (from the varied-reminders pool)
+  Map? hadith; // an authentic hadith of the day (from the varied-reminders pool), used offline
+  Map? dayHadith; // today's hadith from the server — the same for everyone
   int goalsDone = 0;
   SeasonStatus? season;
   Map? seasonContent;
@@ -139,6 +142,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       challengesActive = chs;
       ramadan = ram;
     });
+    final dh = await dailyHadith();
+    if (mounted && dh != null) setState(() => dayHadith = dh);
   }
 
   Future<void> _togglePrayer(String key) async {
@@ -398,36 +403,32 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ]),
               ),
             ],
-            if (hadith != null) ...[
+            if (dayHadith != null || hadith != null) ...[
               const SectionTitle('حديث اليوم'),
               const SizedBox(height: S.sm),
-              Container(
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: [heroFrameLight, heroFrame], begin: Alignment.topRight, end: Alignment.bottomLeft),
-                  borderRadius: BorderRadius.circular(R.lg),
-                  boxShadow: raisedShadow,
+              if (dayHadith != null)
+                _hadithCard(
+                  title: hadithRef(dayHadith!),
+                  text: '${dayHadith!['text']}',
+                  lines: 6,
+                  grade: dayHadith!['grade'] as String?,
+                  share: hadithShareable(dayHadith!['grade'] as String?)
+                      ? ShareCardButton(ShareContent(label: 'حديث اليوم', text: '${dayHadith!['text']}', source: '${hadithRef(dayHadith!)} · ${dayHadith!['grade']}'), color: C.gold)
+                      : IconButton(
+                          tooltip: 'مشاركة كنص',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => SharePlus.instance.share(ShareParams(text: '${dayHadith!['text']}\n(${hadithRef(dayHadith!)})\n— من تطبيق «صدقة جارية» · $appLink')),
+                          icon: const Icon(Icons.share_rounded, size: 20, color: C.gold),
+                        ),
+                  onTap: () => go(context, HadithReaderScreen(book: dayHadith!['book'], name: dayHadith!['bookName'] ?? '', number: dayHadith!['number'] as num)),
+                )
+              else
+                _hadithCard(
+                  title: hadith!['title'].toString().replaceAll(RegExp(r'^[^؀-ۿ]+'), ''),
+                  text: _hadithText(hadith!),
+                  source: _hadithSource(hadith!),
+                  share: ShareCardButton(ShareContent(label: 'حديث اليوم', text: _hadithText(hadith!), source: _hadithSource(hadith!)), color: C.gold),
                 ),
-                child: Stack(children: [
-                  Positioned.fill(child: CustomPaint(painter: StarPattern(C.goldSoft.withValues(alpha: 0.06), step: 36, radius: 10))),
-                  const PositionedDirectional(end: 10, top: -30, child: Text('”', style: TextStyle(fontFamily: F.serif, fontSize: 120, color: Color(0x14FFFFFF)))),
-                  const Shine(everyMs: 6000, delayMs: 1200, opacity: 0.18),
-                  Padding(
-                padding: const EdgeInsets.all(S.lg),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Row(children: [
-                    const Float(distance: 2.5, ms: 2600, child: Icon(Icons.format_quote_rounded, color: C.gold, size: 22)),
-                    const SizedBox(width: 6),
-                    Expanded(child: Text(hadith!['title'].toString().replaceAll(RegExp(r'^[^؀-ۿ]+'), ''), style: const TextStyle(color: C.goldSoft, fontWeight: FontWeight.w700))),
-                    ShareCardButton(ShareContent(label: 'حديث اليوم', text: _hadithText(hadith!), source: _hadithSource(hadith!)), color: C.gold),
-                  ]),
-                  const SizedBox(height: 4),
-                  Text(_hadithText(hadith!), style: const TextStyle(fontFamily: F.serif, color: Colors.white, fontSize: 19, height: 1.9)),
-                  if (_hadithSource(hadith!).isNotEmpty) Text(_hadithSource(hadith!), style: const TextStyle(color: C.onPrimaryMuted, fontSize: 12.5)),
-                ]),
-              ),
-                ]),
-              ),
             ],
             if (nasiha != null) ...[
               const SectionTitle('نصيحة اليوم'),
@@ -502,6 +503,52 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
     );
   }
+
+  /// The gold-on-green card of today's hadith.
+  Widget _hadithCard({required String title, required String text, String source = '', String? grade, int? lines, required Widget share, VoidCallback? onTap}) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [heroFrameLight, heroFrame], begin: Alignment.topRight, end: Alignment.bottomLeft),
+            borderRadius: BorderRadius.circular(R.lg),
+            boxShadow: raisedShadow,
+          ),
+          child: Stack(children: [
+            Positioned.fill(child: CustomPaint(painter: StarPattern(C.goldSoft.withValues(alpha: 0.06), step: 36, radius: 10))),
+            const PositionedDirectional(end: 10, top: -30, child: Text('”', style: TextStyle(fontFamily: F.serif, fontSize: 120, color: Color(0x14FFFFFF)))),
+            const Shine(everyMs: 6000, delayMs: 1200, opacity: 0.18),
+            Padding(
+              padding: const EdgeInsets.all(S.lg),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  const Float(distance: 2.5, ms: 2600, child: Icon(Icons.format_quote_rounded, color: C.gold, size: 22)),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(title, style: const TextStyle(color: C.goldSoft, fontWeight: FontWeight.w700))),
+                  share,
+                ]),
+                const SizedBox(height: 4),
+                Text(text, maxLines: lines, overflow: lines == null ? null : TextOverflow.ellipsis, style: const TextStyle(fontFamily: F.serif, color: Colors.white, fontSize: 19, height: 1.9)),
+                if (source.isNotEmpty) Text(source, style: const TextStyle(color: C.onPrimaryMuted, fontSize: 12.5)),
+                if (grade != null || onTap != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Row(children: [
+                      if (grade != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(99)),
+                          child: Text(grade, style: const TextStyle(color: C.goldSoft, fontWeight: FontWeight.w700, fontSize: 12)),
+                        ),
+                      const Spacer(),
+                      if (onTap != null) const Text('اقرأه كاملًا ←', style: TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 13)),
+                    ]),
+                  ),
+              ]),
+            ),
+          ]),
+        ),
+      );
 
   // «text» — رواه مسلم  →  text / رواه مسلم
   static String _hadithText(Map h) => h['text'].toString().split(' — ').first.trim();

@@ -33,3 +33,15 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Qada & fidya «قضاء الفوائت» | `screens/tools.dart` | Owed fasts and prayers counters (on the phone), fidya calculator |
 | About & sources «عن التطبيق والمصادر» | `screens/about.dart` | Free for the sake of Allah (no ads, subscriptions, donations or payments), privacy notes, every data source with its licence where known, open-source licences page |
 | Data | `daily_ayat.json`, `hijri.json` | Verse of the day: 54 → 267 (all checked against `quran.json`); 8 more calendar occasions |
+
+## New in v1.21.0 (Flutter only)
+
+| Area | Flutter | Server endpoint | Notes |
+|---|---|---|---|
+| Today's hadith on home | `screens/home.dart`, `screens/hadith_reader.dart` (`dailyHadith`) | `GET /api/hadith/daily?date=` | Same hadith for everyone per local date, kept on the phone for a week (offline); 6 lines, book · number, grade; tap opens the reader there. Falls back to the built-in pool when never loaded. Image sharing only for graded, accepted hadiths. |
+| Hadith books reader «كتب الحديث» | `screens/hadith.dart` (`HadithBooksScreen`), `screens/hadith_reader.dart` | `GET /api/hadith/books`, `/api/hadith/book/:id?offset=&limit=`, `/api/hadith/:book/:number` | 12 books with counts (Musnad Ahmad, ad-Darimi marked ungraded); endless scroll, «الأحاديث السابقة», jump to a number (interpolates over skipped numbers), «تابع القراءة», save to «المحفوظات», search in this book; the old chapter-by-chapter reader stays behind the «الأبواب» button. |
+| Hadith search filters | `screens/hadith.dart` (`HadithCheckScreen`) | `GET /api/hadith/search?book=&accepted=1` | Book dropdown, «الصحيح والحسن فقط», 50 results with a capped/total note, «في الكتاب» opens the reader. Server ignores `offset`, so no paging. |
+| Search inside a library book | `screens/library.dart` (`BookSearchScreen`, `ReaderScreen(find:)`) | `GET /api/books/:id/search?q=` | Headings/snippets with the words marked; the reader opens the part, scrolls to the paragraph and marks the words. OpenITI credit shown. |
+| Shared names sort | `screens/deceased.dart` | `GET /api/deceased?sort=new|prayers|random` | «الأحدث / الأكثر دعاءً / عشوائي» chips; «أسماء أخرى» for random. |
+| Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
+| Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |

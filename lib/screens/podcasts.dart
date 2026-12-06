@@ -5,6 +5,7 @@ import '../services/player.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../util/search_match.dart';
 import '../widgets/ui.dart';
 import 'watch.dart';
 
@@ -102,6 +103,26 @@ class PodcastCover extends StatelessWidget {
 
 Future<List<int>> getFollows() async => [for (final x in await Store.get<List>('podcastFollows', [])) (x as num).toInt()];
 
+/// Drops a followed podcast the server no longer has (it answers 404), without any message.
+Future<void> unfollowGone(int id) async {
+  final f = await getFollows();
+  if (f.remove(id)) await Store.set('podcastFollows', f);
+}
+
+/// Followed podcasts missing from the catalog are checked one by one; those the server no longer
+/// has are dropped quietly (a network failure keeps them).
+Future<List<int>> pruneFollows(List catalog) async {
+  final have = {for (final p in catalog) (p['id'] as num).toInt()};
+  for (final id in [for (final id in await getFollows()) if (!have.contains(id)) id]) {
+    try {
+      await Api.podcast(id);
+    } on ApiError catch (e) {
+      if (e.status == 404) await unfollowGone(id);
+    } catch (_) {}
+  }
+  return getFollows();
+}
+
 void playEpisode(BuildContext context, Map e) {
   if ((e['videoId'] as String?)?.isNotEmpty == true) {
     go(context, WatchScreen(videoId: e['videoId'], title: e['title'], channel: e['podcastTitle'] ?? ''));
@@ -166,7 +187,8 @@ class EpisodeRow extends StatelessWidget {
   Widget _ph() => Container(width: 64, height: 64, color: C.primarySoft, child: const Icon(Icons.podcasts_rounded, color: C.primary));
 }
 
-/// All podcasts of one section: sortable grid of covers.
+/// All podcasts of one section: search, sort and audio/video filters over a lazily built grid of
+/// covers (the Quran section alone has hundreds, full mushafs included).
 class PodcastCategoryScreen extends StatefulWidget {
   final String category;
   final List podcasts;
@@ -178,7 +200,9 @@ class PodcastCategoryScreen extends StatefulWidget {
 class _PodcastCategoryScreenState extends State<PodcastCategoryScreen> {
   String sort = 'latest';
   String kind = 'all';
+  String q = '';
   List<int> follows = [];
+  late final keys = {for (final p in widget.podcasts) p['id']: searchKey('${p['title'] ?? ''} ${p['author'] ?? ''}')};
 
   @override
   void initState() {
@@ -190,40 +214,65 @@ class _PodcastCategoryScreenState extends State<PodcastCategoryScreen> {
   Widget build(BuildContext context) {
     final look = sectionLook(widget.category);
     final hasVideo = widget.podcasts.any((p) => p['video'] == 1 || p['video'] == true);
+    final words = searchWords(q);
     final list = widget.podcasts.where((p) {
       final v = p['video'] == 1 || p['video'] == true;
-      return kind == 'all' || (kind == 'video') == v;
+      return (kind == 'all' || (kind == 'video') == v) && (words.isEmpty || words.every((keys[p['id']] ?? '').contains));
     }).toList()
       ..sort((a, b) => switch (sort) {
             'episodes' => ((b['episodeCount'] ?? 0) as num).compareTo((a['episodeCount'] ?? 0) as num),
             'name' => ((a['title'] ?? '') as String).compareTo((b['title'] ?? '') as String),
             _ => ((b['latestAt'] ?? '') as String).compareTo((a['latestAt'] ?? '') as String),
           });
+    final wide = MediaQuery.sizeOf(context).width > 600;
     return Scaffold(
       appBar: AppBar(title: Text(widget.category)),
-      body: ListView(padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 100), children: [
-        HeroBanner(
-          kicker: 'قسم من البودكاست',
-          title: widget.category,
-          icon: look.$1,
-          colors: look.$2,
-          stats: [(widget.podcasts.length, 'بودكاست وقناة')],
+      body: CustomScrollView(slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 0),
+          sliver: SliverList.list(children: [
+            HeroBanner(
+              kicker: 'قسم من البودكاست',
+              title: widget.category,
+              icon: look.$1,
+              colors: look.$2,
+              stats: [(widget.podcasts.length, 'بودكاست وقناة')],
+            ),
+            const SizedBox(height: S.md),
+            TextField(
+              onChanged: (v) => setState(() => q = v),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: widget.category == 'القرآن والتجويد' ? 'ابحث باسم القارئ أو الرواية أو السلسلة…' : 'ابحث في هذا القسم…',
+                prefixIcon: const Icon(Icons.search_rounded),
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding: const EdgeInsets.symmetric(vertical: 6),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md)),
+              ),
+            ),
+            const SizedBox(height: S.sm),
+            ChipBar<String>(items: const [('latest', 'الأحدث نشاطًا'), ('episodes', 'الأكثر حلقات'), ('name', 'أبجديًا')], value: sort, onChanged: (v) => setState(() => sort = v)),
+            if (hasVideo) ...[
+              const SizedBox(height: S.sm),
+              ChipBar<String>(items: const [('all', 'الكل'), ('audio', 'صوتي'), ('video', 'فيديو')], value: kind, onChanged: (v) => setState(() => kind = v)),
+            ],
+            const SizedBox(height: S.sm),
+            Text(list.isEmpty ? 'لا نتائج — جرّب كلمة أخرى، أو البحث في كل البودكاست من الأعلى' : (list.length == widget.podcasts.length ? '' : '${toAr(list.length)} من ${toAr(widget.podcasts.length)}'), style: mutedStyle),
+            const SizedBox(height: S.sm),
+          ]),
         ),
-        const SizedBox(height: S.md),
-        ChipBar<String>(items: const [('latest', 'الأحدث نشاطًا'), ('episodes', 'الأكثر حلقات'), ('name', 'أبجديًا')], value: sort, onChanged: (v) => setState(() => sort = v)),
-        if (hasVideo) ...[
-          const SizedBox(height: S.sm),
-          ChipBar<String>(items: const [('all', 'الكل'), ('audio', 'صوتي'), ('video', 'فيديو')], value: kind, onChanged: (v) => setState(() => kind = v)),
-        ],
-        const SizedBox(height: S.md),
-        LayoutBuilder(builder: (_, cs) {
-          final cols = cs.maxWidth > 600 ? 4 : 2;
-          final w = (cs.maxWidth - S.md * (cols - 1)) / cols;
-          return Wrap(spacing: S.md, runSpacing: S.md, children: [
-            for (final p in list)
-              SizedBox(
-                width: w,
-                child: GestureDetector(
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(S.lg, 0, S.lg, 100),
+          sliver: SliverLayoutBuilder(builder: (_, cs) {
+            final cols = wide ? 4 : 2;
+            final w = (cs.crossAxisExtent - S.md * (cols - 1)) / cols;
+            return SliverGrid.builder(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: cols, mainAxisSpacing: S.md, crossAxisSpacing: S.md, mainAxisExtent: w + 64),
+              itemCount: list.length,
+              itemBuilder: (_, i) {
+                final p = list[i];
+                return GestureDetector(
                   onTap: () async {
                     await go(context, PodcastScreen(id: p['id']));
                     final f = await getFollows();
@@ -235,14 +284,15 @@ class _PodcastCategoryScreenState extends State<PodcastCategoryScreen> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       PodcastCover(p, size: w - S.sm * 2, followed: follows.contains(p['id'])),
                       const SizedBox(height: 6),
-                      Text(p['title'] ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.5)),
+                      Expanded(child: Text(p['title'] ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.5))),
                       Text(arCount(((p['episodeCount'] ?? 0) as num).toInt(), _episodesN), style: mutedStyle.copyWith(fontSize: 11.5)),
                     ]),
                   ),
-                ),
-              ),
-          ]);
-        }),
+                );
+              },
+            );
+          }),
+        ),
       ]),
     );
   }
@@ -276,6 +326,7 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
       final seen = await Store.get<String?>('podcastLastSeen', null);
       if (mounted) setState(() => (podcasts = p, latest = l, follows = f, lastSeen = seen, error = null));
       Store.set('podcastLastSeen', DateTime.now().toUtc().toIso8601String());
+      pruneFollows(p).then((f2) => mounted && f2.length != f.length ? setState(() => follows = f2) : null);
     } catch (e) {
       if (mounted) setState(() => error = e);
     }
@@ -471,7 +522,8 @@ class PodcastScreen extends StatefulWidget {
 class _PodcastScreenState extends State<PodcastScreen> {
   Map? podcast;
   List episodes = [];
-  bool following = false, more = true, loading = false;
+  bool following = false, more = true, loading = false, gone = false;
+  Object? error;
 
   @override
   void initState() {
@@ -493,8 +545,16 @@ class _PodcastScreenState extends State<PodcastScreen> {
           following = f.contains(widget.id);
         });
       }
+    } on ApiError catch (e) {
+      // Removed from the catalog: drop it from «متابعاتي» quietly and say so here.
+      if (e.status == 404) {
+        await unfollowGone(widget.id);
+        if (mounted) setState(() => (gone = true, more = false));
+      } else if (mounted) {
+        setState(() => (error = e, more = false));
+      }
     } catch (e) {
-      if (mounted && podcast == null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+      if (mounted) setState(() => (error = e, more = false));
     }
     loading = false;
   }
@@ -509,6 +569,23 @@ class _PodcastScreenState extends State<PodcastScreen> {
   @override
   Widget build(BuildContext context) {
     final p = podcast;
+    if (p == null && gone) {
+      return AppPage(title: 'البودكاست', children: [
+        const SizedBox(height: S.lg),
+        const Icon(Icons.podcasts_rounded, size: 48, color: C.muted),
+        const Text('هذا البودكاست لم يعد متاحًا في التطبيق — حُذف من القائمة لأن مصدره توقف.', textAlign: TextAlign.center, style: mutedStyle),
+        AppButton('تصفح البودكاست', onPressed: () => Navigator.pop(context)),
+      ]);
+    }
+    if (p == null && error != null) {
+      return AppPage(title: 'البودكاست', children: [
+        Text(apiErrorMessage(error!), textAlign: TextAlign.center),
+        AppButton('إعادة المحاولة', onPressed: () {
+          setState(() => (error = null, more = true));
+          _load();
+        }),
+      ]);
+    }
     if (p == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     return Scaffold(
       appBar: AppBar(title: Text(p['title'] ?? '')),

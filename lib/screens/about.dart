@@ -6,15 +6,15 @@ import '../widgets/ui.dart';
 import 'library.dart' show libraryCredit;
 
 /// Shown in «المزيد» and here; keep in step with `version:` in pubspec.yaml.
-const appVersion = '1.20.0';
+const appVersion = '1.21.0';
 
 /// Where the app's content comes from, with each source's licence where it is known.
 const _sources = <({String name, String use, String? licence, String url})>[
   (name: 'مشروع OpenITI (الإصدار 2025.1.9)', use: 'المكتبة الإسلامية: نصوص أكثر من ٤٠٠٠ كتاب من التراث. $libraryCredit', licence: 'CC BY-NC-SA 4.0', url: 'https://openiti.org'),
-  (name: 'hadith-api — fawazahmed0', use: 'كتب الحديث: نصوص البخاري ومسلم والسنن والموطأ والأربعين النووية والأحاديث القدسية، مع أحكام الشيخ الألباني حيث وُجدت (عبر cdn.jsdelivr.net).', licence: null, url: 'https://github.com/fawazahmed0/hadith-api'),
-  (name: 'Open-Hadith-Data', use: 'مسند الإمام أحمد وسنن الدارمي في «التحقق من حديث».', licence: 'ODbL', url: 'https://github.com/mhashim6/Open-Hadith-Data'),
+  (name: 'hadith-api — fawazahmed0', use: 'كتب الحديث: نصوص البخاري ومسلم والسنن والموطأ والأربعين النووية والأحاديث القدسية والأربعين للدهلوي، مع أحكام الشيخ الألباني حيث وُجدت — في قارئ كتب الحديث، وحديث اليوم، والبحث، والقراءة بالأبواب (عبر cdn.jsdelivr.net).', licence: null, url: 'https://github.com/fawazahmed0/hadith-api'),
+  (name: 'Open-Hadith-Data', use: 'مسند الإمام أحمد وسنن الدارمي في قارئ كتب الحديث وفي «التحقق من حديث»، بلا حكم على أحاديثهما.', licence: 'ODbL', url: 'https://github.com/mhashim6/Open-Hadith-Data'),
   (name: 'Al Quran Cloud / Islamic Network', use: 'نص القرآن الكريم والتفاسير الستة (api.alquran.cloud)، وتلاوة الآية الواحدة (cdn.islamic.network).', licence: null, url: 'https://alquran.cloud'),
-  (name: 'mp3quran.net', use: 'تلاوات القرّاء وإذاعات القرآن الكريم.', licence: null, url: 'https://mp3quran.net'),
+  (name: 'mp3quran.net', use: 'تلاوات القرّاء وإذاعات القرآن الكريم، والمصاحف الكاملة لعشرات القرّاء في قسم «القرآن والتجويد» بالبودكاست.', licence: null, url: 'https://mp3quran.net'),
   (name: 'QuranicAudio', use: 'تلاوات إضافية: تراويح الحرمين، وروايات أخرى، والتلاوات مع الترجمة.', licence: null, url: 'https://quranicaudio.com'),
   (name: 'حصن المسلم', use: 'أذكار حصن المسلم من تأليف الشيخ سعيد بن علي بن وهف القحطاني، والتسجيلات الصوتية من موقع حصن المسلم.', licence: null, url: 'https://www.hisnmuslim.com'),
   (name: 'مكتبة adhan', use: 'حساب مواقيت الصلاة واتجاه القبلة على الهاتف.', licence: 'MIT', url: 'https://pub.dev/packages/adhan'),

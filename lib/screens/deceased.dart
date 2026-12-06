@@ -29,6 +29,7 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
   int total = 0;
   bool loadingPublic = false;
   String q = '', publicError = '';
+  String sort = 'new'; // new | prayers | random
   Timer? debounce;
 
   @override
@@ -81,8 +82,11 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
   Future<void> _fetchPublic({bool more = false}) async {
     setState(() => (loadingPublic = true, publicError = ''));
     try {
-      final r = await Api.deceasedList(q: q, offset: more ? public.length : 0);
-      if (mounted) setState(() => (public = more ? [...public, ...r['items']] : r['items'], total = r['total'] ?? 0));
+      final r = await Api.deceasedList(q: q, offset: more ? public.length : 0, sort: sort);
+      final got = r['items'] as List;
+      // A random order can repeat names across pages; keep each name once.
+      final seen = {for (final d in public) d['id']};
+      if (mounted) setState(() => (public = more ? [...public, ...got.where((d) => !seen.contains(d['id']))] : got, total = r['total'] ?? 0));
     } catch (e) {
       if (mounted) setState(() => publicError = apiErrorMessage(e));
     }
@@ -237,6 +241,15 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
             },
             decoration: InputDecoration(hintText: 'ابحث عن اسم…', prefixIcon: const Icon(Icons.search_rounded), filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md))),
           ),
+          const SizedBox(height: S.sm),
+          ChipBar<String>(
+            items: const [('new', 'الأحدث'), ('prayers', 'الأكثر دعاءً'), ('random', 'عشوائي')],
+            value: sort,
+            onChanged: (v) {
+              setState(() => (sort = v, public = []));
+              _fetchPublic();
+            },
+          ),
           const SizedBox(height: S.md),
           if (publicError.isNotEmpty) ...[Text(publicError, textAlign: TextAlign.center), AppButton('إعادة المحاولة', onPressed: _fetchPublic)],
           if (!loadingPublic && public.isEmpty && publicError.isEmpty)
@@ -268,7 +281,8 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
             const SizedBox(height: S.sm),
           ],
           if (loadingPublic) const Center(child: Padding(padding: EdgeInsets.all(S.lg), child: CircularProgressIndicator())),
-          if (!loadingPublic && public.length < total) AppButton('المزيد', outline: true, onPressed: () => _fetchPublic(more: true)),
+          if (!loadingPublic && sort == 'random' && public.isNotEmpty) AppButton('أسماء أخرى', outline: true, icon: Icons.shuffle_rounded, onPressed: _fetchPublic)
+          else if (!loadingPublic && public.length < total) AppButton('المزيد', outline: true, onPressed: () => _fetchPublic(more: true)),
         ],
       ]),
     );

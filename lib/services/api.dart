@@ -92,7 +92,9 @@ class Api {
   }
 
   // ---- Shared prayer list («ادع للجميع») ----
-  static Future<Map> deceasedList({String q = '', int offset = 0}) async => await call('/api/deceased?limit=20&offset=$offset&q=${Uri.encodeComponent(q)}');
+  /// [sort]: new (default) | old | prayers | random.
+  static Future<Map> deceasedList({String q = '', int offset = 0, String sort = 'new'}) async =>
+      await call('/api/deceased?limit=20&offset=$offset&sort=$sort&q=${Uri.encodeComponent(q)}', cache: sort != 'random');
   static Future<Map> publish(String name, String gender) async => await call('/api/deceased', method: 'POST', body: {'name': name, 'gender': gender});
   static Future<Map> pray(int id) async => await call('/api/deceased/$id/pray', method: 'POST');
   static Future<Map> report(int id) async => await call('/api/deceased/$id/report', method: 'POST');
@@ -112,7 +114,23 @@ class Api {
   static Future<int> importPodcast(int itunesId) async => ((await call('/api/podcasts/import', method: 'POST', body: {'itunesId': itunesId}, cache: false))['id'] as num).toInt();
 
   // ---- Hadith ----
-  static Future<Map> hadithSearch(String q) async => await call('/api/hadith/search?q=${Uri.encodeComponent(q)}&limit=30', cache: false);
+  /// Hadiths holding every word of [q]: {total, capped, items}. [book] limits it to one book;
+  /// [accepted] keeps only authentic and good (صحيح / حسن) grades.
+  static Future<Map> hadithSearch(String q, {String? book, bool accepted = false, int limit = 30}) async =>
+      await call('/api/hadith/search?q=${Uri.encodeComponent(q)}&limit=$limit${book != null ? '&book=$book' : ''}${accepted ? '&accepted=1' : ''}', cache: false);
+  /// {ready, items: [{id, name, count, graded}]}
+  static Future<Map> hadithBooks() async => await call('/api/hadith/books');
+  /// {book: {id, name, count}, items: [...]} — a book read in order, [limit] at a time.
+  static Future<Map> hadithPage(String book, int offset, {int limit = 30}) async => await call('/api/hadith/book/$book?offset=$offset&limit=$limit');
+  /// {item, prev, next} — one hadith and the numbers around it (null at either end).
+  static Future<Map> hadithOne(String book, int number) async => await call('/api/hadith/$book/$number');
+  /// {date, item} — the same hadith for everyone on [date] (YYYY-MM-DD).
+  static Future<Map> hadithDaily(String date) async => await call('/api/hadith/daily?date=$date', cache: false);
+
+  // ---- Library ----
+  /// Places in one book holding every word of [q]: {total, items: [{part, heading, snippet} | {part, heading, chapter: true}]}.
+  static Future<Map> bookSearch(String id, String q, {int limit = 100}) async =>
+      await call('/api/books/${Uri.encodeComponent(id)}/search?q=${Uri.encodeComponent(q)}&limit=$limit');
 
   // ---- Crash reports (anonymous) ----
   static Future<void> crash(Map<String, dynamic> report) async {

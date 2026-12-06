@@ -16,6 +16,7 @@ import 'azkar.dart';
 import 'duas.dart';
 import 'glossary.dart';
 import 'hadith.dart';
+import 'hadith_reader.dart';
 import 'hisn.dart';
 import 'learn.dart';
 import 'library.dart';
@@ -698,6 +699,7 @@ class _UniversalSearchScreenState extends State<UniversalSearchScreen> {
 
   /// A hadith from the search: full text, its grade, and sharing when it is authentic.
   static void _hadithSheet(BuildContext context, Map h) {
+    SavedHadith.ensure();
     final grade = h['grade'] as String?;
     final shareable = grade != null && !RegExp('ضعيف|موضوع|منكر|لم يُحكم').hasMatch(grade);
     showModalBottomSheet(
@@ -726,8 +728,31 @@ class _UniversalSearchScreenState extends State<UniversalSearchScreen> {
                 const Text('لا تنشره قبل التثبت من صحته وسؤال أهل العلم.', style: TextStyle(color: C.danger, fontSize: 12.5)),
               Row(children: [
                 if (shareable) ShareCardButton(ShareContent(label: 'حديث شريف', text: '${h['text']}', source: '${h['bookName']} (${toAr(h['number'] ?? '')}) · $grade')),
+                ValueListenableBuilder(
+                  valueListenable: SavedHadith.keys,
+                  builder: (_, keys, _) {
+                    final saved = keys.contains(SavedHadith.keyOf(h));
+                    return IconButton(
+                      tooltip: saved ? 'إزالة من المحفوظات' : 'احفظه',
+                      onPressed: () => SavedHadith.toggle(h),
+                      icon: Icon(saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, color: saved ? C.gold : C.muted),
+                    );
+                  },
+                ),
                 const Spacer(),
-                TextButton.icon(
+                if (h['book'] != null && h['number'] != null)
+                  TextButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      go(context, HadithReaderScreen(book: '${h['book']}', name: '${h['bookName'] ?? ''}', number: h['number'] as num));
+                    },
+                    icon: const Icon(Icons.menu_book_rounded, size: 18),
+                    label: const Text('اقرأه في الكتاب'),
+                  ),
+              ]),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton.icon(
                   onPressed: () {
                     Navigator.pop(ctx);
                     go(context, const HadithCheckScreen());
@@ -735,7 +760,7 @@ class _UniversalSearchScreenState extends State<UniversalSearchScreen> {
                   icon: const Icon(Icons.verified_rounded, size: 18),
                   label: const Text('تحقق من حديث آخر'),
                 ),
-              ]),
+              ),
             ]),
           ),
         ),

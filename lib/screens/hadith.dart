@@ -9,6 +9,8 @@ import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
+import 'hadith_reader.dart';
+import 'saved.dart';
 
 const hadithBooks = [
   ('nawawi', 'الأربعون النووية', '٤٢ حديثًا جامعًا'),
@@ -67,40 +69,110 @@ Future<List<Map<String, dynamic>>> hadithSection(String book, int section) async
   return list;
 }
 
-class HadithBooksScreen extends StatelessWidget {
+/// «كتب الحديث»: the check, where you stopped, and every book on the server to read in order.
+class HadithBooksScreen extends StatefulWidget {
   const HadithBooksScreen({super.key});
   @override
-  Widget build(BuildContext context) => AppPage(title: 'كتب الحديث', children: [
-        AppCard(
-          color: C.goldSoft,
-          onTap: () => go(context, const HadithCheckScreen()),
-          child: const Row(children: [
-            IconCircle(Icons.verified_rounded, bg: Colors.white),
-            SizedBox(width: S.md),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('هل هذا الحديث صحيح؟', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                Text('ابحث بكلمات من الحديث لتعرف درجته قبل أن تنشره', style: mutedStyle),
-              ]),
-            ),
-          ]),
-        ),
-        for (final (id, name, about) in hadithBooks)
-          AppCard(
-            onTap: () => go(context, HadithBookScreen(book: id, name: name)),
-            child: Row(children: [
-              const IconCircle(Icons.local_library_rounded, bg: C.goldSoft),
-              const SizedBox(width: S.md),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
-                  Text(about, style: mutedStyle),
-                ]),
-              ),
-              const Icon(Icons.chevron_left_rounded, color: C.muted),
+  State<HadithBooksScreen> createState() => _HadithBooksScreenState();
+}
+
+class _HadithBooksScreenState extends State<HadithBooksScreen> {
+  List<Map> books = [];
+  Map? last;
+  int saved = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final b = await loadHadithBooks();
+    final l = await lastHadithPlace();
+    final s = await SavedHadith.all();
+    if (mounted) setState(() => (books = b, last = l, saved = s.length));
+  }
+
+  Future<void> _open(Widget page) async {
+    await go(context, page);
+    _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final total = books.fold<int>(0, (n, b) => n + ((b['count'] ?? 0) as num).toInt());
+    return AppPage(title: 'كتب الحديث', children: [
+      HeroBanner(
+        kicker: 'السنة النبوية',
+        title: 'كتب الحديث',
+        subtitle: 'اقرأ الصحيحين والسنن والموطأ والمسند كاملة، حديثًا بعد حديث',
+        icon: Icons.local_library_rounded,
+        colors: G.sky,
+        stats: [if (books.isNotEmpty) (books.length, 'كتابًا'), if (total > 0) (total, 'حديثًا')],
+      ),
+      AppCard(
+        color: C.goldSoft,
+        onTap: () => go(context, const HadithCheckScreen()),
+        child: const Row(children: [
+          IconCircle(Icons.verified_rounded, bg: Colors.white),
+          SizedBox(width: S.md),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('هل هذا الحديث صحيح؟', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              Text('ابحث بكلمات من الحديث في كل الكتب أو في كتاب واحد، وتعرّف على درجته قبل أن تنشره', style: mutedStyle),
             ]),
           ),
-      ]);
+        ]),
+      ),
+      if (last != null)
+        AppCard(
+          onTap: () => _open(HadithReaderScreen(book: last!['book'], name: last!['name'], number: last!['number'] as num)),
+          child: Row(children: [
+            const Icon(Icons.bookmark_rounded, color: C.gold),
+            const SizedBox(width: S.sm),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('تابع القراءة', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                Text('${last!['name']} · من الحديث رقم ${toAr(last!['number'])}', style: mutedStyle),
+              ]),
+            ),
+            const Icon(Icons.chevron_left_rounded, color: C.muted),
+          ]),
+        ),
+      if (saved > 0)
+        AppCard(
+          onTap: () => _open(const SavedScreen(tab: 'hadith')),
+          child: Row(children: [
+            const Icon(Icons.bookmarks_rounded, color: C.primary),
+            const SizedBox(width: S.sm),
+            Expanded(child: Text('أحاديثك المحفوظة (${toAr(saved)})', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5))),
+            const Icon(Icons.chevron_left_rounded, color: C.muted),
+          ]),
+        ),
+      const SectionTitle('تصفّح الكتب'),
+      if (books.isEmpty) const Center(child: CircularProgressIndicator()),
+      for (final b in books)
+        AppCard(
+          onTap: () => _open(HadithReaderScreen(book: b['id'], name: b['name'])),
+          child: Row(children: [
+            IconCircle(Icons.menu_book_rounded, bg: b['graded'] == false ? C.paper : C.goldSoft),
+            const SizedBox(width: S.md),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${b['name']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
+                Text(
+                  [if (((b['count'] ?? 0) as num) > 0) arCount((b['count'] as num).toInt(), hadithN), if (b['graded'] == false) 'بلا حكم على الأحاديث'].join(' · '),
+                  style: mutedStyle,
+                ),
+              ]),
+            ),
+            const Icon(Icons.chevron_left_rounded, color: C.muted),
+          ]),
+        ),
+      const Text('نصوص الكتب التسعة والأربعينات من مشروع hadith-api مع حكم الشيخ الألباني حيث وُجد، ومسند أحمد وسنن الدارمي من Open-Hadith-Data (رخصة ODbL).', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, color: C.muted)),
+    ]);
+  }
 }
 
 /// Read a book chapter by chapter; remembers where you stopped.
@@ -213,9 +285,11 @@ class _HadithBookScreenState extends State<HadithBookScreen> {
   }
 }
 
-/// «هل هذا الحديث صحيح؟» — finds a hadith in the nine books by words from it and shows its grade.
+/// «هل هذا الحديث صحيح؟» — finds a hadith by words from it, in every book or in one, and shows its grade.
 class HadithCheckScreen extends StatefulWidget {
-  const HadithCheckScreen({super.key});
+  /// Search inside this book only (e.g. from its reader).
+  final String? book;
+  const HadithCheckScreen({super.key, this.book});
   @override
   State<HadithCheckScreen> createState() => _HadithCheckScreenState();
 }
@@ -223,16 +297,25 @@ class HadithCheckScreen extends StatefulWidget {
 class _HadithCheckScreenState extends State<HadithCheckScreen> {
   final ctl = TextEditingController();
   Map? res;
-  bool loading = false;
+  bool loading = false, accepted = false;
   String error = '';
-  final open = <String>{};
+  late String? book = widget.book;
+  List<Map> books = [];
+
+  @override
+  void initState() {
+    super.initState();
+    loadHadithBooks().then((b) => mounted ? setState(() => books = b) : null);
+  }
 
   Future<void> _search() async {
     final term = ctl.text.trim();
-    if (term.split(RegExp(r'\s+')).length < 2) return setState(() => error = 'اكتب كلمتين على الأقل من نص الحديث');
+    final words = term.split(RegExp(r'\s+')).where((w) => w.length > 1).toList();
+    if (words.isEmpty || (words.length == 1 && words.first.length < 3)) return setState(() => error = 'اكتب كلمة من ثلاثة أحرف على الأقل، والأفضل كلمتان أو أكثر من نص الحديث');
+    FocusScope.of(context).unfocus();
     setState(() => (loading = true, error = ''));
     try {
-      final r = await Api.hadithSearch(term);
+      final r = await Api.hadithSearch(term, book: book, accepted: accepted, limit: 50);
       setState(() => res = r);
     } catch (e) {
       setState(() => (res = null, error = e is ApiError && e.code == 'loading' ? 'يتم تجهيز كتب الحديث على الخادم لأول مرة، حاول بعد دقائق' : apiErrorMessage(e)));
@@ -240,14 +323,17 @@ class _HadithCheckScreenState extends State<HadithCheckScreen> {
     setState(() => loading = false);
   }
 
+  String get _where => book == null ? 'في كتب الحديث' : 'في «${books.where((b) => b['id'] == book).firstOrNull?['name'] ?? ''}»';
+
   @override
   Widget build(BuildContext context) {
-    final items = (res?['items'] as List?) ?? [];
+    final items = ((res?['items'] as List?) ?? []).cast<Map>();
+    final total = ((res?['total'] ?? 0) as num).toInt();
     return AppPage(title: 'التحقق من حديث', children: [
       const HeroBanner(
         kicker: 'قبل أن تنشر',
         title: 'هل هذا الحديث صحيح؟',
-        subtitle: 'ابحث بكلمات من نص الحديث في الكتب التسعة، مع حكم الشيخ الألباني حيث وُجد',
+        subtitle: 'ابحث بكلمات من نص الحديث في الكتب التسعة والمسند، مع حكم الشيخ الألباني حيث وُجد',
         icon: Icons.verified_rounded,
       ),
       TextField(
@@ -256,35 +342,55 @@ class _HadithCheckScreenState extends State<HadithCheckScreen> {
         maxLines: 4,
         decoration: InputDecoration(hintText: 'الصق نص الحديث أو اكتب كلمات منه…', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md))),
       ),
+      if (books.isNotEmpty)
+        DropdownButtonFormField<String?>(
+          key: ValueKey(book),
+          initialValue: book,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: 'ابحث في', filled: true, fillColor: Colors.white, contentPadding: const EdgeInsets.symmetric(horizontal: S.md, vertical: 6), border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md))),
+          items: [
+            const DropdownMenuItem(value: null, child: Text('كل الكتب')),
+            for (final b in books) DropdownMenuItem(value: b['id'] as String, child: Text('${b['name']}${b['graded'] == false ? ' (بلا حكم)' : ''}')),
+          ],
+          onChanged: (v) {
+            setState(() => book = v);
+            if (res != null) _search();
+          },
+        ),
+      AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: 2),
+        child: SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: accepted,
+          onChanged: (v) {
+            setState(() => accepted = v);
+            if (res != null) _search();
+          },
+          title: const Text('الصحيح والحسن فقط', style: TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: const Text('يخفي الضعيف وما لم يُحكم عليه', style: TextStyle(fontSize: 12.5)),
+        ),
+      ),
       AppButton(loading ? 'جارٍ البحث…' : 'ابحث', icon: Icons.search_rounded, onPressed: loading ? null : _search),
       if (error.isNotEmpty) Text(error, textAlign: TextAlign.center, style: const TextStyle(color: C.danger)),
-      if (res != null) Text((res!['total'] ?? 0) == 0 ? 'لم يُعثر على الحديث في الكتب التسعة — تثبّت قبل نشره' : '${toAr(res!['total'])} نتيجة', style: mutedStyle),
+      if (res != null)
+        Text(
+          total == 0
+              ? 'لم يُعثر عليه $_where${accepted ? ' بين الصحيح والحسن' : ''} — تثبّت قبل نشره'
+              : res!['capped'] == true
+                  ? 'أكثر من ${toAr(total)} نتيجة — تظهر أول ${toAr(items.length)}؛ أضف كلمات أو اختر كتابًا لتضييق البحث'
+                  : total > items.length
+                      ? '${toAr(total)} نتيجة — تظهر أول ${toAr(items.length)}؛ أضف كلمات لتضييق البحث'
+                      : '${toAr(total)} نتيجة $_where',
+          style: mutedStyle,
+        ),
       for (final h in items)
-        Builder(builder: (_) {
-          final k = '${h['book']}-${h['number']}';
-          final isOpen = open.contains(k);
-          return AppCard(
-            onTap: () => setState(() => isOpen ? open.remove(k) : open.add(k)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
-                Expanded(child: Text('${h['bookName']} (${toAr(h['number'])})', style: const TextStyle(fontWeight: FontWeight.w700, color: C.primary))),
-                if (h['grade'] != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                    decoration: BoxDecoration(color: gradeColor(h['grade']).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(99)),
-                    child: Text('${h['grade']}${h['gradeBy'] != null ? ' — ${h['gradeBy']}' : ''}', style: TextStyle(color: gradeColor(h['grade']), fontWeight: FontWeight.w700, fontSize: 12)),
-                  ),
-              ]),
-              const SizedBox(height: 6),
-              Text(h['text'], maxLines: isOpen ? null : 4, overflow: isOpen ? null : TextOverflow.ellipsis, style: serifStyle.copyWith(fontSize: 18)),
-              if (h['grade'] != null && !RegExp('ضعيف|موضوع|منكر|لم يُحكم').hasMatch(h['grade']))
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: ShareCardButton(ShareContent(label: 'حديث شريف', text: h['text'], source: '${h['bookName']} (${toAr(h['number'])}) · ${h['grade']}')),
-                ),
-            ]),
-          );
-        }),
+        HadithCard(
+          h,
+          key: ValueKey('${h['book']}-${h['number']}'),
+          showBook: true,
+          clamp: 4,
+          onContext: () => go(context, HadithReaderScreen(book: h['book'], name: h['bookName'] ?? '', number: h['number'] as num)),
+        ),
       if (res != null) const Text('مسند أحمد وسنن الدارمي من مشروع Open-Hadith-Data (رخصة ODbL) ولا يصحبهما حكم على الأحاديث — «لم يُحكم عليه» يعني: اسأل أهل العلم قبل النشر.', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, color: C.muted)),
     ]);
   }
