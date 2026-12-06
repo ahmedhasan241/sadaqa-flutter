@@ -8,7 +8,9 @@ import 'package:material_ui/material_ui.dart';
 class FadeIn extends StatefulWidget {
   final Widget child;
   final int index;
-  const FadeIn({super.key, required this.child, this.index = 0});
+  /// Stagger in even when built long after the screen opened (e.g. tiles unfolded by «عرض المزيد»).
+  final bool always;
+  const FadeIn({super.key, required this.child, this.index = 0, this.always = false});
   @override
   State<FadeIn> createState() => _FadeInState();
 }
@@ -31,7 +33,7 @@ class _FadeInState extends State<FadeIn> with SingleTickerProviderStateMixin {
     final now = DateTime.now();
     if (route != null) {
       final opened = _routeOpened[route] ??= now;
-      tardy = now.difference(opened).inMilliseconds > 900;
+      tardy = !widget.always && now.difference(opened).inMilliseconds > 900;
     }
     if (tardy) {
       c.duration = const Duration(milliseconds: 260);

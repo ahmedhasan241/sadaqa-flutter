@@ -63,7 +63,7 @@ class _AzkarScreenState extends State<AzkarScreen> {
             Expanded(child: _BigCard(cat: evening, colors: G.night, icon: Icons.nightlight_round)),
           ]),
         const SizedBox(height: S.md),
-        TileGrid([
+        TileGrid(limit: 9, id: 'azkar-cats', [
           for (final (i, c) in rest.indexed) Tile(colors: _tileColors[i % _tileColors.length], icon: iconFor(c['icon']), label: c['title'], onTap: () => go(context, AzkarReader(id: c['id']))),
           Tile(colors: const [Color(0xFFD9A955), Color(0xFF9C6A22)], icon: Icons.fingerprint_rounded, label: 'المسبحة', onTap: () => go(context, const TasbihScreen())),
           Tile(colors: const [Color(0xFFD9A955), Color(0xFF9C6A22)], icon: Icons.star_rounded, label: 'المفضلة', onTap: () => go(context, const AzkarFavoritesScreen())),
@@ -81,7 +81,7 @@ class _AzkarScreenState extends State<AzkarScreen> {
                 Text('أذكار اليوم والليلة وكل المناسبات، مع الاستماع لكل ذكر', style: mutedStyle),
               ]),
             ),
-            Icon(Icons.chevron_left_rounded, color: C.muted),
+            Icon(Icons.chevron_right_rounded, color: C.muted),
           ]),
         ),
       ]),

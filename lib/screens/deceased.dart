@@ -216,7 +216,7 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
                       _status(p),
                     ]),
                   ),
-                  Icon(Icons.chevron_left_rounded, color: C.muted),
+                  Icon(Icons.chevron_right_rounded, color: C.muted),
                 ]),
               ),
               const SizedBox(height: S.md),

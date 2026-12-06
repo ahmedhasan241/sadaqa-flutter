@@ -314,7 +314,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
               contentPadding: EdgeInsets.zero,
               leading: Icon(g.$2, color: g.$3 ? C.primary : C.muted),
               title: Text(g.$1, style: TextStyle(decoration: g.$3 ? TextDecoration.lineThrough : null)),
-              trailing: g.$3 ? Icon(Icons.check_circle_rounded, color: C.primary) : Text(g.$5 ?? '›', style: mutedStyle),
+              trailing: g.$3 ? Icon(Icons.check_circle_rounded, color: C.primary) : Text(g.$5 ?? '‹', style: mutedStyle),
               onTap: () async {
                 final r = routeFor(g.$4);
                 if (r != null) await go(context, r);

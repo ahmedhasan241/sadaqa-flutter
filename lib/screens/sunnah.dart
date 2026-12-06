@@ -142,7 +142,7 @@ class _DailySunnahScreenState extends State<DailySunnahScreen> {
           const SizedBox(width: S.md),
           Expanded(child: Text(it['title'], style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: on ? C.primary : C.text))),
           if (it['href'] != null && routeFor(it['href']) != null)
-            IconButton(visualDensity: VisualDensity.compact, onPressed: () => go(context, routeFor(it['href'])!), icon: Icon(Icons.chevron_left_rounded, color: C.primary), tooltip: 'افتح'),
+            IconButton(visualDensity: VisualDensity.compact, onPressed: () => go(context, routeFor(it['href'])!), icon: Icon(Icons.chevron_right_rounded, color: C.primary), tooltip: 'افتح'),
           IconButton(
             visualDensity: VisualDensity.compact,
             onPressed: () => setState(() => open = expanded ? null : it['id']),

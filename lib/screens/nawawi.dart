@@ -116,7 +116,7 @@ class _NawawiScreenState extends State<NawawiScreen> {
                 Text(plain('${list[i]['text'] ?? ''}'), maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle),
               ]),
             ),
-            Icon(Icons.chevron_left_rounded, color: C.muted),
+            Icon(Icons.chevron_right_rounded, color: C.muted),
           ]),
         ),
     ]);
@@ -271,7 +271,7 @@ class _NawawiHadithScreenState extends State<NawawiHadithScreen> {
       Row(children: [
         if (i > 0) Expanded(child: AppButton('السابق', outline: true, icon: Icons.arrow_back_rounded, onPressed: () => _goTo(i - 1))) else const Spacer(),
         const SizedBox(width: S.sm),
-        if (i < widget.all.length - 1) Expanded(child: AppButton('التالي', icon: Icons.arrow_forward_rounded, onPressed: () => _goTo(i + 1))) else const Spacer(),
+        if (i < widget.all.length - 1) Expanded(child: AppButton('التالي', icon: Icons.arrow_forward_rounded, iconEnd: true, onPressed: () => _goTo(i + 1))) else const Spacer(),
       ]),
       Text(widget.set.footer, textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 11.5)),
     ];

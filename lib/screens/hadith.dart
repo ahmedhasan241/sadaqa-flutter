@@ -137,7 +137,7 @@ class _HadithBooksScreenState extends State<HadithBooksScreen> {
                 Text('${last!['name']} · من الحديث رقم ${toAr(last!['number'])}', style: mutedStyle),
               ]),
             ),
-            Icon(Icons.chevron_left_rounded, color: C.muted),
+            Icon(Icons.chevron_right_rounded, color: C.muted),
           ]),
         ),
       if (saved > 0)
@@ -147,7 +147,7 @@ class _HadithBooksScreenState extends State<HadithBooksScreen> {
             Icon(Icons.bookmarks_rounded, color: C.primary),
             const SizedBox(width: S.sm),
             Expanded(child: Text('أحاديثك المحفوظة (${toAr(saved)})', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5))),
-            Icon(Icons.chevron_left_rounded, color: C.muted),
+            Icon(Icons.chevron_right_rounded, color: C.muted),
           ]),
         ),
       AppCard(
@@ -163,7 +163,7 @@ class _HadithBooksScreenState extends State<HadithBooksScreen> {
               Text('معاني الكلمات والشرح والفوائد، وتابِع حفظك', style: TextStyle(color: C.onPrimaryMuted, fontSize: 12.5)),
             ]),
           ),
-          Icon(Icons.chevron_left_rounded, color: Colors.white70),
+          Icon(Icons.chevron_right_rounded, color: Colors.white70),
         ]),
       ),
       AppCard(
@@ -179,7 +179,7 @@ class _HadithBooksScreenState extends State<HadithBooksScreen> {
               Text('«يقول الله تعالى…» من الصحيحين وغيرهما، بشرح وفوائد', style: TextStyle(color: C.onPrimaryMuted, fontSize: 12.5)),
             ]),
           ),
-          Icon(Icons.chevron_left_rounded, color: Colors.white70),
+          Icon(Icons.chevron_right_rounded, color: Colors.white70),
         ]),
       ),
       const SectionTitle('تصفّح الكتب'),
@@ -199,7 +199,7 @@ class _HadithBooksScreenState extends State<HadithBooksScreen> {
                 ),
               ]),
             ),
-            Icon(Icons.chevron_left_rounded, color: C.muted),
+            Icon(Icons.chevron_right_rounded, color: C.muted),
           ]),
         ),
       Text('نصوص الكتب التسعة والأربعينات من مشروع hadith-api مع حكم الشيخ الألباني حيث وُجد، ومسند أحمد وسنن الدارمي من Open-Hadith-Data (رخصة ODbL).', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, color: C.muted)),
@@ -266,14 +266,14 @@ class _HadithBookScreenState extends State<HadithBookScreen> {
             color: C.primary,
             padding: const EdgeInsets.symmetric(horizontal: S.sm, vertical: 6),
             child: Row(children: [
-              IconButton(onPressed: idx == 0 ? null : () => _go(-1), icon: const Icon(Icons.chevron_right_rounded, color: Colors.white)),
+              IconButton(onPressed: idx == 0 ? null : () => _go(-1), icon: const Icon(Icons.chevron_left_rounded, color: Colors.white)),
               Expanded(
                 child: Column(children: [
                   Text('الكتاب ${toAr(idx + 1)} من ${toAr(sections.length)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                   Text('الأحاديث ${toAr(sec[1])} – ${toAr(sec[2])}', style: const TextStyle(color: C.onPrimaryMuted, fontSize: 12)),
                 ]),
               ),
-              IconButton(onPressed: idx == sections.length - 1 ? null : () => _go(1), icon: const Icon(Icons.chevron_left_rounded, color: Colors.white)),
+              IconButton(onPressed: idx == sections.length - 1 ? null : () => _go(1), icon: const Icon(Icons.chevron_right_rounded, color: Colors.white)),
             ]),
           ),
         Expanded(

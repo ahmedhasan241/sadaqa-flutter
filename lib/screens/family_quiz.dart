@@ -250,7 +250,7 @@ class _FamilyQuizScreenState extends State<FamilyQuizScreen> {
               child: Text('${picked == answer ? 'أحسنت يا ${_name(p)}! ' : ''}${q['explain']}', style: TextStyle(fontSize: 14.5, height: 1.75, color: C.text)),
             ),
           Pop(
-            child: KidButton(t + 1 < qs.length ? 'التالي: دور ${_name((t + 1) % players)}' : 'النتيجة', icon: Icons.arrow_forward_rounded, color: _playerColors[(t + 1) % players], onTap: _next),
+            child: KidButton(t + 1 < qs.length ? 'التالي: دور ${_name((t + 1) % players)}' : 'النتيجة', icon: Icons.arrow_forward_rounded, iconEnd: true, color: _playerColors[(t + 1) % players], onTap: _next),
           ),
         ],
       ]),

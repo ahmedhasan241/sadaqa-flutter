@@ -82,7 +82,7 @@ class _LearnScreenState extends State<LearnScreen> {
                 Text('صلِّ معي خطوة بخطوة، والوضوء، وعدد الركعات', style: mutedStyle),
               ]),
             ),
-            Icon(Icons.chevron_left_rounded, color: C.muted),
+            Icon(Icons.chevron_right_rounded, color: C.muted),
           ]),
         ),
         if (saved.isNotEmpty) ...[
@@ -99,7 +99,7 @@ class _LearnScreenState extends State<LearnScreen> {
               ),
         ],
         const SectionTitle('الأقسام'),
-        TileGrid(columns: 2, [
+        TileGrid(columns: 2, limit: 8, id: 'learn-cats', [
           for (final c in cats)
             AppCard(
               padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.sm),
@@ -161,7 +161,7 @@ class LearnCategoryScreen extends StatelessWidget {
                 Text(topics[i]['summary'], maxLines: 2, overflow: TextOverflow.ellipsis, style: mutedStyle),
               ]),
             ),
-            Icon(Icons.chevron_left_rounded, color: C.muted),
+            Icon(Icons.chevron_right_rounded, color: C.muted),
           ]),
         ),
     ]);

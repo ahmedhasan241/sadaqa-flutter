@@ -89,7 +89,7 @@ class _QuranStoriesScreenState extends State<QuranStoriesScreen> {
                 Text('${l[i]['summary'] ?? ''}', maxLines: 2, overflow: TextOverflow.ellipsis, style: mutedStyle),
               ]),
             ),
-            Icon(Icons.chevron_left_rounded, color: C.muted),
+            Icon(Icons.chevron_right_rounded, color: C.muted),
           ]),
         ),
     ]);

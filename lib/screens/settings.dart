@@ -172,7 +172,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ]),
                 ),
-                Icon(Icons.chevron_left_rounded, color: C.muted),
+                Icon(Icons.chevron_right_rounded, color: C.muted),
               ]),
             ),
           ),
@@ -197,7 +197,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const Text('منبهات قبل الصلاة', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
             Text(v.alarms ? 'مفعّلة — الفجر قبل ${toAr(v.alarmFajrBefore)} د، وباقي الصلوات قبل ${toAr(v.alarmBefore)} د' : 'متوقفة — اضغط لتفعيلها', style: mutedStyle),
           ])),
-          Icon(Icons.chevron_left_rounded, color: C.muted),
+          Icon(Icons.chevron_right_rounded, color: C.muted),
         ]),
       ),
       AppCard(
@@ -259,7 +259,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const IconCircle(Icons.mic_rounded),
           const SizedBox(width: S.md),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(reciter, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)), Text('لتشغيل السور من المصحف — افتح أي قارئ واضغط «اجعله القارئ الافتراضي»', style: mutedStyle)])),
-          Icon(Icons.chevron_left_rounded, color: C.muted),
+          Icon(Icons.chevron_right_rounded, color: C.muted),
         ]),
       ),
       const SectionTitle('الأذكار والتذكيرات'),
@@ -297,7 +297,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ]),
           ),
           Text(appVersion, style: mutedStyle),
-          Icon(Icons.chevron_left_rounded, color: C.muted),
+          Icon(Icons.chevron_right_rounded, color: C.muted),
         ]),
       ),
     ]);
@@ -310,7 +310,7 @@ class _CitySearch extends SearchDelegate<City?> {
   @override
   List<Widget> buildActions(BuildContext context) => [IconButton(onPressed: () => query = '', icon: const Icon(Icons.clear))];
   @override
-  Widget buildLeading(BuildContext context) => IconButton(onPressed: () => close(context, null), icon: const Icon(Icons.arrow_forward));
+  Widget buildLeading(BuildContext context) => IconButton(onPressed: () => close(context, null), icon: const Icon(Icons.arrow_back_rounded));
   @override
   Widget buildSuggestions(BuildContext context) => query.trim().length < 2 ? const SizedBox() : buildResults(context);
   @override

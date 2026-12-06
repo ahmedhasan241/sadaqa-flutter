@@ -70,14 +70,14 @@ class _ProphetsScreenState extends State<ProphetsScreen> {
             const SizedBox(width: S.md),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text.rich(TextSpan(children: [
-                  TextSpan(text: l[i]['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                  if ((l[i]['title'] ?? '').toString().isNotEmpty) TextSpan(text: '  ${l[i]['title']}', style: TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 12.5)),
-                ])),
+                // Name, then the title on its own line: a long title never wraps half-way beside the name.
+                Text(l[i]['name'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                if ((l[i]['title'] ?? '').toString().isNotEmpty)
+                  Text('${l[i]['title']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 12.5)),
                 Text(l[i]['summary'] ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: mutedStyle),
               ]),
             ),
-            Icon(Icons.chevron_left_rounded, color: C.muted),
+            Icon(Icons.chevron_right_rounded, color: C.muted),
           ]),
         ),
     ]);

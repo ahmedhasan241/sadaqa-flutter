@@ -190,7 +190,7 @@ class _PlanScreenState extends State<PlanScreen> {
               ]),
             ),
             if (t['href'] != null && routeFor(t['href']) != null)
-              IconButton(onPressed: () => go(context, routeFor(t['href'])!), icon: Icon(Icons.chevron_left_rounded, color: C.primary), tooltip: 'افتح'),
+              IconButton(onPressed: () => go(context, routeFor(t['href'])!), icon: Icon(Icons.chevron_right_rounded, color: C.primary), tooltip: 'افتح'),
           ]),
         );
 

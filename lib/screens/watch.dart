@@ -114,7 +114,7 @@ class _LessonsScreenState extends State<LessonsScreen> {
                     if (c['about'] != null) Text(c['about'], style: mutedStyle),
                   ]),
                 ),
-                Icon(Icons.chevron_left_rounded, color: C.muted),
+                Icon(Icons.chevron_right_rounded, color: C.muted),
               ]),
             ),
         ],

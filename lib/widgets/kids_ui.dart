@@ -368,7 +368,9 @@ class KidButton extends StatefulWidget {
   final IconData? icon;
   final Color color;
   final VoidCallback? onTap;
-  const KidButton(this.label, {super.key, this.icon, this.color = const Color(0xFFF2A14A), this.onTap});
+  /// The icon after the label («التالي ←»), for arrows that point the way forward.
+  final bool iconEnd;
+  const KidButton(this.label, {super.key, this.icon, this.color = const Color(0xFFF2A14A), this.onTap, this.iconEnd = false});
   @override
   State<KidButton> createState() => _KidButtonState();
 }
@@ -398,8 +400,9 @@ class _KidButtonState extends State<KidButton> {
           boxShadow: [BoxShadow(color: floor, offset: Offset(0, down ? 0 : 4))],
         ),
         child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-          if (widget.icon != null) ...[Icon(widget.icon, color: Colors.white, size: 22), const SizedBox(width: S.sm)],
+          if (widget.icon != null && !widget.iconEnd) ...[Icon(widget.icon, color: Colors.white, size: 22), const SizedBox(width: S.sm)],
           Flexible(child: Text(widget.label, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16.5))),
+          if (widget.icon != null && widget.iconEnd) ...[const SizedBox(width: S.sm), Icon(widget.icon, color: Colors.white, size: 22)],
         ]),
       ),
     );
@@ -461,7 +464,7 @@ class KidsTile extends StatelessWidget {
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(title, maxLines: 1, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18.5, height: 1.4)),
                   ),
-                  if (sub != null) Text(sub!, style: TextStyle(color: Colors.white.withValues(alpha: 0.92), fontSize: 13.5, height: 1.5)),
+                  if (sub != null) FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(sub!, maxLines: 1, style: TextStyle(color: Colors.white.withValues(alpha: 0.92), fontSize: 13.5, height: 1.5))),
                   if (stars != null || badge != null) const SizedBox(height: 6),
                   if (stars != null)
                     Row(mainAxisSize: MainAxisSize.min, children: [
@@ -475,7 +478,7 @@ class KidsTile extends StatelessWidget {
                     ),
                 ]),
               ),
-              const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 28),
+              const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 28),
             ]),
           ]),
         ),

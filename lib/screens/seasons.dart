@@ -85,7 +85,7 @@ class _SeasonsScreenState extends State<SeasonsScreen> {
               Text('الاستعداد لرمضان، ورمضان يومًا بيوم، والعشر، والأشهر الحرم', style: mutedStyle),
             ]),
           ),
-          Icon(Icons.chevron_left_rounded, color: C.muted),
+          Icon(Icons.chevron_right_rounded, color: C.muted),
         ]),
       ),
       AppCard(
@@ -256,14 +256,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
         subtitle: '${toAr(today.day)} ${gregMonths[today.month - 1]} ${toAr(today.year)} م',
       ),
       Row(children: [
-        IconButton(onPressed: () => setState(() => month = DateTime(month.year, month.month - 1)), icon: Icon(Icons.chevron_right_rounded, color: C.primary)),
+        IconButton(onPressed: () => setState(() => month = DateTime(month.year, month.month - 1)), icon: Icon(Icons.chevron_left_rounded, color: C.primary)),
         Expanded(
           child: Column(children: [
             Text('${gregMonths[month.month - 1]} ${toAr(month.year)}', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18, color: C.primary)),
             Text('${hijriMonths[h1.m - 1]}${h1.m != hLast.m ? ' – ${hijriMonths[hLast.m - 1]}' : ''} ${toAr(hLast.y)}', style: mutedStyle),
           ]),
         ),
-        IconButton(onPressed: () => setState(() => month = DateTime(month.year, month.month + 1)), icon: Icon(Icons.chevron_left_rounded, color: C.primary)),
+        IconButton(onPressed: () => setState(() => month = DateTime(month.year, month.month + 1)), icon: Icon(Icons.chevron_right_rounded, color: C.primary)),
       ]),
       AppCard(
         padding: const EdgeInsets.all(S.sm),

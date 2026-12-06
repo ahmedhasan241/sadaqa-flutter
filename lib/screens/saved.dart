@@ -241,7 +241,7 @@ class _SavedScreenState extends State<SavedScreen> {
                   if (it.sub.isNotEmpty) Text(it.sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: mutedStyle),
                 ]),
               ),
-              Icon(Icons.chevron_left_rounded, color: C.muted),
+              Icon(Icons.chevron_right_rounded, color: C.muted),
             ]),
           ),
       };

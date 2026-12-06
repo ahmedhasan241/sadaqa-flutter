@@ -167,7 +167,7 @@ class _KhatmaScreenState extends State<KhatmaScreen> {
                   Text('${arCount((pageCount / days).ceil(), pagesN)} يوميًا تقريبًا', style: mutedStyle),
                 ]),
               ),
-              Icon(Icons.chevron_left_rounded, color: C.muted),
+              Icon(Icons.chevron_right_rounded, color: C.muted),
             ]),
           ),
       ]);

@@ -187,14 +187,14 @@ class _FastingScreenState extends State<FastingScreen> {
         padding: const EdgeInsets.all(S.md),
         child: Column(children: [
           Row(children: [
-            IconButton(onPressed: () => setState(() => month = DateTime(month.year, month.month - 1)), icon: const Icon(Icons.chevron_right_rounded)),
+            IconButton(onPressed: () => setState(() => month = DateTime(month.year, month.month - 1)), icon: const Icon(Icons.chevron_left_rounded)),
             Expanded(
               child: Column(children: [
                 Text('${_gMonths[month.month - 1]} ${toAr(month.year)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 Text('صُمتَ ${toAr(n)} ${n == 1 ? 'يومًا' : 'أيام'}', style: mutedStyle),
               ]),
             ),
-            IconButton(onPressed: () => setState(() => month = DateTime(month.year, month.month + 1)), icon: const Icon(Icons.chevron_left_rounded)),
+            IconButton(onPressed: () => setState(() => month = DateTime(month.year, month.month + 1)), icon: const Icon(Icons.chevron_right_rounded)),
           ]),
           const SizedBox(height: S.sm),
           Row(children: [

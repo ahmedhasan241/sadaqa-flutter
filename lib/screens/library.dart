@@ -97,7 +97,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           decoration: InputDecoration(
             hintText: 'ابحث باسم الكتاب أو المؤلف…',
             prefixIcon: const Icon(Icons.search_rounded),
-            suffixIcon: IconButton(onPressed: _search, icon: Icon(Icons.arrow_back_rounded, color: C.primary)),
+            suffixIcon: IconButton(onPressed: _search, icon: Icon(Icons.arrow_forward_rounded, color: C.primary)),
             filled: true,
             fillColor: C.card,
             contentPadding: const EdgeInsets.symmetric(vertical: 6),
@@ -123,13 +123,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   Text('${r['book']['a']} · الجزء ${toAr((r['part'] as num).toInt() + 1)}', style: mutedStyle),
                 ]),
               ),
-              Icon(Icons.chevron_left_rounded, color: C.muted),
+              Icon(Icons.chevron_right_rounded, color: C.muted),
             ]),
           ),
       ],
       if (featured.isNotEmpty) ...[
         const SectionTitle('من أمهات الكتب'),
-        TileGrid([
+        TileGrid(limit: 6, id: 'lib-featured', [
           for (final b in featured)
             GestureDetector(
               onTap: () => go(context, BookScreen(book: b)),
@@ -154,7 +154,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       if (error != null && c == null) ...[Text(apiErrorMessage(error!), textAlign: TextAlign.center), AppButton('إعادة المحاولة', onPressed: _load)],
       if (c == null && error == null) const Center(child: CircularProgressIndicator()),
       if (c != null)
-        TileGrid(columns: 2, [
+        TileGrid(columns: 2, limit: 8, id: 'lib-cats', [
           for (final cat in c['categories'] as List)
             AppCard(
               padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.sm),
@@ -283,7 +283,7 @@ class _LibraryListScreenState extends State<LibraryListScreen> {
                     Text([b['a'], _death(b)].where((x) => x.isNotEmpty).join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle),
                   ]),
                 ),
-                Icon(Icons.chevron_left_rounded, color: C.muted),
+                Icon(Icons.chevron_right_rounded, color: C.muted),
               ]),
             ),
             const SizedBox(height: S.md),

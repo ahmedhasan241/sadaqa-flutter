@@ -69,7 +69,7 @@ class _QuranScreenState extends State<QuranScreen> {
           title: pageSurah,
           subtitle: 'صفحة ${toAr(lastPage)} من ${toAr(604)}',
           icon: Icons.menu_book_rounded,
-          child: AppButton('افتح المصحف', icon: Icons.chevron_left_rounded, color: C.gold, onPressed: () async {
+          child: AppButton('افتح المصحف', icon: Icons.chevron_right_rounded, iconEnd: true, color: C.gold, onPressed: () async {
             await go(context, MushafScreen(page: lastPage));
             _load();
           }),

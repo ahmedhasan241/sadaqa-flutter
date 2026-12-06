@@ -351,7 +351,7 @@ class _MushafScreenState extends State<MushafScreen> {
                       color: barBg,
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                       child: Row(children: [
-                        IconButton(onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white)),
+                        IconButton(onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
                         Expanded(
                           child: InkWell(
                             onTap: _index,

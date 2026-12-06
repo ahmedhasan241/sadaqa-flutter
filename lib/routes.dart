@@ -43,7 +43,11 @@ import 'screens/sahaba.dart';
 import 'screens/family_quiz.dart';
 import 'screens/kids.dart';
 import 'screens/kids_games.dart';
+import 'screens/kids_draw.dart';
+import 'screens/kids_letters.dart';
+import 'screens/kids_prayers.dart';
 import 'screens/kids_stories.dart';
+import 'screens/kids_tasbih.dart';
 import 'screens/muhasaba.dart';
 import 'screens/greetings.dart';
 import 'screens/quran_stories.dart';
@@ -121,6 +125,11 @@ Widget? routeFor(String path) {
     '/kids' => const KidsScreen(),
     '/kids-games' => const KidsGamesScreen(),
     '/kids-stories' => const KidsStoriesScreen(),
+    '/kids-letters' => const KidsLettersScreen(),
+    '/kids-tasbih' => const KidsTasbihScreen(),
+    '/kids-draw' => const KidsDrawScreen(),
+    '/kids-prayers' => const KidsPrayersScreen(),
+    '/kids-azkar' => const KidsAzkarScreen(),
     '/family-quiz' => const FamilyQuizScreen(),
     '/muhasaba' => const MuhasabaScreen(),
     '/greetings' => const GreetingsScreen(),

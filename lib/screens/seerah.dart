@@ -97,7 +97,7 @@ class _SeerahScreenState extends State<SeerahScreen> {
           for (final (k, e) in ((p['events'] as List?) ?? const []).cast<Map>().indexed)
             _Event(e: e, last: k == ((p['events'] as List).length - 1), color: _phaseColors[pi % _phaseColors.length].first),
           if (pi < phases.length - 1)
-            AppButton('المرحلة التالية: ${phases[pi + 1]['title']}', outline: true, icon: Icons.arrow_forward_rounded, onPressed: () => setState(() => phase = phases[pi + 1]['id'])),
+            AppButton('المرحلة التالية: ${phases[pi + 1]['title']}', outline: true, icon: Icons.arrow_forward_rounded, iconEnd: true, onPressed: () => setState(() => phase = phases[pi + 1]['id'])),
         ],
     ];
   }

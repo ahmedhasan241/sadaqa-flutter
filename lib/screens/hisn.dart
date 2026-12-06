@@ -54,7 +54,7 @@ class _HisnScreenState extends State<HisnScreen> {
       if (q.length >= 2)
         for (final c in results) _chapterRow(context, c)
       else
-        TileGrid([
+        TileGrid(limit: 9, id: 'hisn-groups', [
           for (final g in groups)
             Tile(icon: iconFor(g['icon']), label: '${g['title']}\n${arCount((g['chapters'] as List).length, chaptersN)}', onTap: () => go(context, HisnGroupScreen(group: g))),
         ]),
@@ -68,7 +68,7 @@ Widget _chapterRow(BuildContext context, dynamic c) => AppCard(
       child: Row(children: [
         Expanded(child: Text(c['title'], style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
         Text(arCount((c['items'] as List).length, dhikrsN), style: mutedStyle),
-        Icon(Icons.chevron_left_rounded, color: C.muted),
+        Icon(Icons.chevron_right_rounded, color: C.muted),
       ]),
     );
 

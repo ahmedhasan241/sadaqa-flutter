@@ -115,7 +115,7 @@ class _SahabaScreenState extends State<SahabaScreen> {
                 Text('${list[i]['summary'] ?? ''}', maxLines: 2, overflow: TextOverflow.ellipsis, style: mutedStyle),
               ]),
             ),
-            Icon(Icons.chevron_left_rounded, color: C.muted),
+            Icon(Icons.chevron_right_rounded, color: C.muted),
           ]),
         ),
       if (all.isNotEmpty) Text('${toAr(read.length)} من ${toAr(all.length)} قصة مقروءة', textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 12)),

@@ -12,6 +12,8 @@ import '../widgets/kids_ui.dart';
 import '../widgets/motion.dart';
 import '../widgets/ui.dart';
 import 'family_quiz.dart';
+import 'kids_letters.dart' show LetterGame, WordGame;
+import 'kids_prayers.dart' show kidsHabitStars;
 import 'prophets.dart' show surahName;
 
 /// Little games for the children's corner. Each game keeps its best result (1–3 stars) in
@@ -30,13 +32,17 @@ Future<int> _saveStars(String id, int stars) async {
   return best;
 }
 
+/// Keeps a game's best result (games in other files use this).
+Future<int> saveGameStars(String id, int stars) => _saveStars(id, stars);
+
 /// Total stars a child has collected: one per du'a/manner/surah/story learnt, one per «sunny day»
-/// (all daily tasks done), plus the best stars of every game.
+/// (all daily tasks done), one per day of «سبّح مع نور» finished, plus the best stars of every game.
 Future<int> kidsTotalStars() async {
   final learnt = await Store.get<List>('kidsStars', []);
   final sunny = await Store.get<List>('kidsSunny', []);
+  final tasbih = await Store.get<List>('kidsTasbih', []);
   final games = await kidsGameStars();
-  return learnt.length + sunny.length + games.values.fold<int>(0, (a, b) => a + b);
+  return learnt.length + sunny.length + tasbih.length + await kidsHabitStars() + games.values.fold<int>(0, (a, b) => a + b);
 }
 
 class _Game {
@@ -48,8 +54,10 @@ class _Game {
 }
 
 final _games = <_Game>[
-  _Game('memory_easy', 'لعبة الذاكرة', 'ابحث عن كل صورتين متشابهتين', Icons.style_rounded, const [Color(0xFFF2A14A), Color(0xFFD9692E)], () => const MemoryGame()),
+  _Game('memory_easy', 'لعبة الذاكرة', 'ابحث عن الرسمات المتشابهة', Icons.style_rounded, const [Color(0xFFF2A14A), Color(0xFFD9692E)], () => const MemoryGame()),
   _Game('catch', 'اجمع الحسنات', 'التقط الأعمال الطيبة بسرعة', Icons.touch_app_rounded, const [Color(0xFF4F9D9A), Color(0xFF2E6E6B)], () => const CatchGame()),
+  _Game('letters', 'أين الحرف؟', 'اختر الرسمة التي تبدأ بالحرف', Icons.school_rounded, const [Color(0xFF7BAE3F), Color(0xFF4F7F22)], () => const LetterGame()),
+  _Game('words', 'كوّن الكلمة', 'رتّب حروف اسم الرسمة', Icons.spellcheck_rounded, const [Color(0xFF4AA8D8), Color(0xFF2A78A8)], () => const WordGame()),
   _Game('ayah', 'أكمل الآية', 'ما الآية التالية في السورة؟', Icons.menu_book_rounded, const [Color(0xFF3FA37A), Color(0xFF237A57)], () => const NextAyahGame()),
   _Game('order_wudu', 'رتّب خطوات الوضوء', 'اضغط الخطوات بالترتيب', Icons.water_drop_rounded, const [Color(0xFF3A86A8), Color(0xFF1F5F7D)], () => const OrderGame(set: 'wudu')),
   _Game('order_salah', 'رتّب خطوات الصلاة', 'من التكبير حتى التسليم', Icons.mosque_rounded, const [Color(0xFF8E6BC4), Color(0xFF5E4290)], () => const OrderGame(set: 'salah')),
@@ -942,7 +950,7 @@ class _NextAyahGameState extends State<NextAyahGame> {
         ),
       if (picked != null)
         Pop(
-          child: KidButton(round + 1 < rounds ? (picked == answer ? 'أحسنت! السؤال التالي' : 'السؤال التالي') : 'النتيجة', icon: Icons.arrow_forward_rounded, color: const Color(0xFF3FA37A), onTap: _next),
+          child: KidButton(round + 1 < rounds ? (picked == answer ? 'أحسنت! السؤال التالي' : 'السؤال التالي') : 'النتيجة', icon: Icons.arrow_forward_rounded, iconEnd: true, color: const Color(0xFF3FA37A), onTap: _next),
         ),
       Text('الآيات من المصحف برواية حفص، وكلها من السور القصيرة في «سور أحفظها».', style: mutedStyle.copyWith(fontSize: 12)),
     ]);
@@ -1095,7 +1103,7 @@ class _DuaMatchGameState extends State<DuaMatchGame> {
               Expanded(child: Text('${picked == answer ? 'أحسنت! ' : 'الدعاء الصحيح هو الأخضر. '}معناه: ${d['meaning']}', style: TextStyle(fontSize: 14.5, height: 1.75, color: C.text))),
             ]),
           ),
-        Pop(child: KidButton(round + 1 < rounds ? 'السؤال التالي' : 'النتيجة', icon: Icons.arrow_forward_rounded, color: const Color(0xFFE0893A), onTap: _next)),
+        Pop(child: KidButton(round + 1 < rounds ? 'السؤال التالي' : 'النتيجة', icon: Icons.arrow_forward_rounded, iconEnd: true, color: const Color(0xFFE0893A), onTap: _next)),
       ],
     ]);
   }

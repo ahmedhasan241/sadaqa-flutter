@@ -10,8 +10,13 @@ import '../widgets/kids_ui.dart';
 import '../widgets/motion.dart';
 import '../widgets/ui.dart';
 import 'kids_certificate.dart';
+import 'kids_draw.dart';
 import 'kids_games.dart';
+import 'kids_letters.dart';
+import 'kids_prayers.dart';
+import 'kids_stickers.dart';
 import 'kids_stories.dart';
+import 'kids_tasbih.dart';
 import 'mushaf.dart';
 import 'prophets.dart';
 
@@ -54,9 +59,15 @@ const _sections = [
   _Section('duas', 'أدعيتي', 'أدعية كل يوم', Icons.back_hand_rounded, [Color(0xFFF2A14A), Color(0xFFD9692E)]),
   _Section('stories', 'حكايات', 'قصص من القرآن', Icons.auto_stories_rounded, [Color(0xFF8E6BC4), Color(0xFF5E4290)]),
   _Section('games', 'ألعاب', 'نلعب ونتعلّم', Icons.sports_esports_rounded, [Color(0xFFD45D79), Color(0xFF9E3552)]),
+  _Section('letters', 'حروفي', 'الحروف العربية', Icons.school_rounded, [Color(0xFF7BAE3F), Color(0xFF4F7F22)]),
   _Section('surahs', 'سور أحفظها', 'سور قصيرة', Icons.menu_book_rounded, [Color(0xFF3A86A8), Color(0xFF1F5F7D)]),
   _Section('adab', 'آدابي', 'أخلاق المسلم', Icons.emoji_people_rounded, [Color(0xFF3FA37A), Color(0xFF237A57)]),
+  _Section('prayers', 'صلواتي', 'الصلوات الخمس', Icons.mosque_rounded, [Color(0xFF0F8B8D), Color(0xFF0A5F61)]),
+  _Section('azkar', 'أذكاري', 'الصباح والمساء', Icons.wb_twilight_rounded, [Color(0xFFFF8A65), Color(0xFFE0603C)]),
+  _Section('tasbih', 'سبّح مع نور', 'أذكار بعد الصلاة', Icons.blur_circular_rounded, [Color(0xFF4AA8D8), Color(0xFF2A78A8)]),
+  _Section('draw', 'ارسم ولوّن', 'لوحتي الجميلة', Icons.palette_rounded, [Color(0xFFE06C9F), Color(0xFFB0436F)]),
   _Section('quiz', 'مسابقة', 'اختبر معلوماتك', Icons.quiz_rounded, [Color(0xFFE0A93A), Color(0xFFB57A1E)]),
+  _Section('stickers', 'ملصقاتي', 'ألبوم الجوائز', Icons.emoji_emotions_rounded, [Color(0xFFB46CD6), Color(0xFF7E3FA6)]),
   _Section('pillars', 'أركان ديني', 'الإسلام والإيمان', Icons.mosque_rounded, [Color(0xFF4F9D9A), Color(0xFF2E6E6B)]),
   _Section('prophets', 'قصص الأنبياء', 'للكبار مع الصغار', Icons.auto_awesome_rounded, [Color(0xFF5468C4), Color(0xFF33429A)]),
 ];
@@ -109,6 +120,13 @@ class _KidsScreenState extends State<KidsScreen> {
     if (!first && lv > was && mounted) {
       await celebrate(context, title: 'مستوى جديد: ${_levels[lv].$2}!', message: 'جمعتَ ${arCount(t, const Noun('نجمة', 'نجمتين', 'نجوم', 'نجمة'))}، ما شاء الله! واصل يا بطل.', stars: 3, button: 'هيا نكمل');
     }
+    // A new sticker in the album? Say so once (not on the first visit, which only takes note).
+    final got = stickersUnlocked(t), seen = await Store.get<int>('kidsStickersSeen', -1);
+    if (got != seen) await Store.set('kidsStickersSeen', got);
+    if (seen >= 0 && got > seen && mounted) {
+      final s = kidsStickers[got - 1];
+      await celebrate(context, title: 'ملصق جديد: «${s.$3}»!', message: 'أُضيف إلى ألبوم «ملصقاتي». افتحه لترى ما يعلّمك.', stars: 0, button: 'رائع!');
+    }
   }
 
   Future<void> _open(_Section s) async {
@@ -117,6 +135,12 @@ class _KidsScreenState extends State<KidsScreen> {
       'stories' => const KidsStoriesScreen(),
       'games' => const KidsGamesScreen(),
       'prophets' => const ProphetsScreen(),
+      'letters' => const KidsLettersScreen(),
+      'tasbih' => const KidsTasbihScreen(),
+      'prayers' => const KidsPrayersScreen(),
+      'azkar' => const KidsAzkarScreen(),
+      'draw' => const KidsDrawScreen(),
+      'stickers' => KidsStickersScreen(stars: total),
       _ => KidsSectionScreen(section: s.id, title: s.title, colors: s.colors, data: d),
     };
     await go(context, page);
@@ -134,6 +158,8 @@ class _KidsScreenState extends State<KidsScreen> {
       'stories' => storyCount == 0 ? null : '${toAr(got('story:'))} من ${toAr(storyCount)} ⭐',
       'quiz' => arCount(count('quiz'), const Noun('سؤال', 'سؤالان', 'أسئلة', 'سؤالًا')),
       'games' => arCount(kidsGamesCount, const Noun('لعبة', 'لعبتان', 'ألعاب', 'لعبة')),
+      'letters' => '${toAr(kidsLetters.length)} حرفًا',
+      'stickers' => '${toAr(stickersUnlocked(total))} من ${toAr(kidsStickers.length)} 🎁',
       _ => null,
     };
   }
@@ -161,7 +187,7 @@ class _KidsScreenState extends State<KidsScreen> {
           Icon(Icons.family_restroom_rounded, color: C.gold, size: 26),
           const SizedBox(width: S.sm),
           Expanded(
-            child: Text('للوالدين: ${d['intro'] ?? ''} كل دعاء أو أدب أو سورة أو حكاية يتعلّمها طفلك تمنحه نجمة، والألعاب تمنحه حتى ٣ نجوم، ومع النجوم يرتقي في المستويات.',
+            child: Text('للوالدين: ${d['intro'] ?? ''} كل دعاء أو أدب أو سورة أو حكاية يتعلّمها طفلك تمنحه نجمة، وكذلك يومه المشمس وتسبيحه بعد الصلاة، والألعاب تمنحه حتى ٣ نجوم، ومع النجوم يرتقي في المستويات ويفتح ملصقات جديدة في ألبومه.',
                 style: TextStyle(fontSize: 13.5, height: 1.75, color: C.text)),
           ),
         ]),
@@ -982,7 +1008,7 @@ class _KidsSectionScreenState extends State<KidsSectionScreen> {
               Expanded(child: Text('${picked == answer ? 'أحسنت! ' : ''}${q['explain']}', style: TextStyle(fontSize: 14.5, height: 1.75, color: C.text))),
             ]),
           ),
-        KidButton(qi == order.length - 1 ? 'النتيجة' : 'السؤال التالي', icon: Icons.arrow_forward_rounded, color: widget.colors.first, onTap: () {
+        KidButton(qi == order.length - 1 ? 'النتيجة' : 'السؤال التالي', icon: Icons.arrow_forward_rounded, iconEnd: true, color: widget.colors.first, onTap: () {
           setState(() {
             qi++;
             picked = null;

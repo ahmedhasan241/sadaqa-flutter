@@ -738,7 +738,7 @@ class _UniversalSearchScreenState extends State<UniversalSearchScreen> {
                 child: Image.network(h.image!, width: 44, height: 44, fit: BoxFit.cover, errorBuilder: (_, _, _) => IconCircle(h.icon ?? Icons.podcasts_rounded, size: 44, bg: C.goldSoft)),
               )
             else
-              Icon(h.icon ?? Icons.chevron_left_rounded, color: C.gold),
+              Icon(h.icon ?? Icons.chevron_right_rounded, color: C.gold),
             const SizedBox(width: S.md),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -746,7 +746,7 @@ class _UniversalSearchScreenState extends State<UniversalSearchScreen> {
                 if (h.where.isNotEmpty) Text(h.where, maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle.copyWith(fontSize: 12.5)),
               ]),
             ),
-            Icon(Icons.chevron_left_rounded, color: C.muted),
+            Icon(Icons.chevron_right_rounded, color: C.muted),
           ]),
         );
       case _Look.quran:

@@ -714,7 +714,7 @@ class _PodcastSearchScreenState extends State<PodcastSearchScreen> {
         decoration: InputDecoration(
           hintText: 'اسم بودكاست أو شيخ أو موضوع',
           prefixIcon: const Icon(Icons.search_rounded),
-          suffixIcon: IconButton(onPressed: () => _search(ctl.text), icon: const Icon(Icons.arrow_back_rounded)),
+          suffixIcon: IconButton(onPressed: () => _search(ctl.text), icon: const Icon(Icons.arrow_forward_rounded)),
           filled: true,
           fillColor: C.card,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md)),

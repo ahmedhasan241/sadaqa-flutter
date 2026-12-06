@@ -197,7 +197,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
               Text('أقرب المساجد إليك مع المسافة والاتجاه', style: mutedStyle),
             ]),
           ),
-          Icon(Icons.chevron_left_rounded, color: C.muted),
+          Icon(Icons.chevron_right_rounded, color: C.muted),
         ]),
       ),
       const SectionTitle('الجدول'),

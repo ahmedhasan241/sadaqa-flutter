@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import 'motion.dart';
@@ -134,7 +135,8 @@ class HeroBanner extends StatelessWidget {
             if (kicker != null) Text(kicker!, style: TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 12.5)),
             Padding(
               padding: EdgeInsetsDirectional.only(end: icon != null ? 70 : 0),
-              child: Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 22, height: 1.5)),
+              // One line always: a long title shrinks a little instead of breaking in two.
+              child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(title, maxLines: 1, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 22, height: 1.5))),
             ),
             if (subtitle != null)
               Padding(
@@ -179,6 +181,17 @@ class IconCircle extends StatelessWidget {
 }
 
 /// Square shortcut: icon + short label (3 per row on phones).
+/// Labels of the tiles opened last (Store recentTiles), newest first: «آخر ما فتحته» in «المزيد».
+final recentTiles = ValueNotifier<List<String>>(const []);
+
+Future<void> loadRecentTiles() async => recentTiles.value = (await Store.get<List>('recentTiles', const [])).whereType<String>().toList();
+
+void _noteRecent(String label) {
+  final l = [label, ...recentTiles.value.where((x) => x != label)].take(20).toList();
+  recentTiles.value = l;
+  Store.set('recentTiles', l);
+}
+
 class Tile extends StatefulWidget {
   final IconData icon;
   final String label;
@@ -211,7 +224,10 @@ class _TileState extends State<Tile> with SingleTickerProviderStateMixin {
     return Listener(
       onPointerDown: (_) => MediaQuery.of(context).disableAnimations ? null : w.forward(from: 0),
       child: AppCard(
-      onTap: widget.onTap,
+      onTap: () {
+        _noteRecent(widget.label);
+        widget.onTap();
+      },
       padding: const EdgeInsets.fromLTRB(S.xs, S.md + 2, S.xs, S.md),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         AnimatedBuilder(
@@ -245,27 +261,99 @@ class _TileState extends State<Tile> with SingleTickerProviderStateMixin {
 
 /// Grid of [Tile]s, 3 per row, all the same width; tiles in a row share one height. A last row
 /// that is not full is centred instead of hugging one side.
-class TileGrid extends StatelessWidget {
+class TileGrid extends StatefulWidget {
   final List<Widget> tiles;
   final int columns;
-  const TileGrid(this.tiles, {super.key, this.columns = 3});
+  /// Keeps a busy screen simple: only this many tiles at first, the rest behind «عرض المزيد».
+  final int? limit;
+  /// Remembers an unfolded grid while the app runs (e.g. 'more-quran').
+  final String? id;
+  const TileGrid(this.tiles, {super.key, this.columns = 3, this.limit, this.id});
+  @override
+  State<TileGrid> createState() => _TileGridState();
+}
+
+class _TileGridState extends State<TileGrid> {
+  static final _open = <String>{};
+  late bool open = widget.id != null && _open.contains(widget.id);
+  bool animate = false;
+  static const gap = S.sm + 2;
+
+  void _toggle() {
+    HapticFeedback.selectionClick();
+    setState(() {
+      open = !open;
+      animate = open;
+      if (widget.id case final id?) open ? _open.add(id) : _open.remove(id);
+    });
+    // Folding a long grid away must not leave the reader stranded further down the page.
+    if (!open) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final box = context.findRenderObject();
+        if (box != null) Scrollable.maybeOf(context)?.position.ensureVisible(box, alignment: 0.1, duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+      });
+    }
+  }
+
+  Widget _rows(List<Widget> tiles, double w, {bool reveal = false}) {
+    final columns = widget.columns;
+    return Column(children: [
+      for (var r = 0; r < tiles.length; r += columns) ...[
+        if (r > 0) const SizedBox(height: gap),
+        IntrinsicHeight(
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (var k = 0; k < columns && r + k < tiles.length; k++) ...[
+              if (k > 0) const SizedBox(width: gap),
+              // Tiles arrive one after another, like a little wave across the grid.
+              SizedBox(width: w, child: FadeIn(index: r + k, always: reveal, child: tiles[r + k])),
+            ],
+          ]),
+        ),
+      ],
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
-    const gap = S.sm + 2;
+    final tiles = widget.tiles, columns = widget.columns;
+    final limit = widget.limit;
+    // Fold only when it hides at least a whole row; hiding one tile would just be a chore.
+    final fold = limit != null && tiles.length - limit >= columns;
     return LayoutBuilder(builder: (context, box) {
       final w = (box.maxWidth - gap * (columns - 1)) / columns;
+      if (!fold) return _rows(tiles, w);
+      final rest = tiles.length - limit;
       return Column(children: [
-        for (var r = 0; r < tiles.length; r += columns) ...[
-          if (r > 0) const SizedBox(height: gap),
-          IntrinsicHeight(
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              for (var k = 0; k < columns && r + k < tiles.length; k++) ...[
-                if (k > 0) const SizedBox(width: gap),
-                SizedBox(width: w, child: tiles[r + k]),
-              ],
-            ]),
+        _rows(tiles.sublist(0, limit), w),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 420),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: open ? Padding(padding: const EdgeInsets.only(top: gap), child: _rows(tiles.sublist(limit), w, reveal: animate)) : const SizedBox(width: double.infinity),
+        ),
+        const SizedBox(height: S.sm + 2),
+        Semantics(
+          button: true,
+          child: PressScale(
+            onTap: _toggle,
+            scale: 0.95,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 260),
+              padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: 8),
+              decoration: BoxDecoration(
+                color: open ? C.card : C.primarySoft,
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(color: open ? C.border : C.primary.withValues(alpha: 0.25)),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(open ? 'عرض أقل' : 'عرض المزيد (${toAr(rest)})', style: TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 13.5)),
+                const SizedBox(width: 4),
+                AnimatedRotation(turns: open ? 0.5 : 0, duration: const Duration(milliseconds: 320), curve: Curves.easeOutBack, child: Icon(Icons.keyboard_arrow_down_rounded, color: C.primary, size: 22)),
+              ]),
+            ),
           ),
-        ],
+        ),
       ]);
     });
   }
@@ -406,7 +494,9 @@ class AppButton extends StatelessWidget {
   final IconData? icon;
   final bool outline;
   final Color? color;
-  const AppButton(this.title, {super.key, this.onPressed, this.icon, this.outline = false, this.color});
+  /// Puts the icon after the label, e.g. «التالي ←» so a «next» arrow leads the way (RTL: to the left).
+  final bool iconEnd;
+  const AppButton(this.title, {super.key, this.onPressed, this.icon, this.outline = false, this.color, this.iconEnd = false});
   @override
   Widget build(BuildContext context) {
     final color = this.color ?? C.primary;
@@ -425,7 +515,13 @@ class AppButton extends StatelessWidget {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
             textStyle: const TextStyle(fontFamily: F.ui, fontWeight: FontWeight.w700, fontSize: 15),
           );
-    final child = icon == null ? Text(title) : Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 18), const SizedBox(width: 8), Text(title)]);
+    final child = icon == null
+        ? Text(title)
+        : Row(mainAxisSize: MainAxisSize.min, children: [
+            if (!iconEnd) ...[Icon(icon, size: 18), const SizedBox(width: 8)],
+            Flexible(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            if (iconEnd) ...[const SizedBox(width: 8), Icon(icon, size: 18)],
+          ]);
     final tap = onPressed == null
         ? null
         : () {
