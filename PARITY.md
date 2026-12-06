@@ -46,6 +46,58 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
 
+## New in v1.25.0 (Flutter only)
+
+- Children's corner redesigned (lib/screens/kids.dart, lib/widgets/kids_ui.dart): «نور», an animated lantern mascot that blinks, sways and cheers; a sky hero with the child's stars, seven levels (نجم صغير → نجم ساطع, Store kidsLevel) and a progress bar; «دعاء اليوم» with «حفظتُه! أعطني نجمة»; big gradient section tiles (أدعيتي، حكايات، ألعاب، سور أحفظها، آدابي، مسابقة، أركان ديني، قصص الأنبياء), each with its own page. Every star, level-up and game win shows a celebration pop-up with confetti (`celebrate()`), instead of a snackbar.
+- «حكايات للأطفال» (/kids-stories, lib/screens/kids_stories.dart + assets/data/kids_stories.json): 20 stories of the prophets, the Qur'an, the seerah and the Companions, retold for 5–10 year olds only from the app's verified data; page-by-page reader with a big illustration, the story's ayah (exact Mushaf text), «ماذا نتعلّم؟» and a question that earns a star.
+- «ألعاب الأطفال» (/kids-games, lib/screens/kids_games.dart, best stars in Store kidsGameStars): memory match (three levels, each pair teaches a short fact), «رتّب خطوات الوضوء» (Bukhari 159 / Muslim 226), «رتّب خطوات الصلاة», «أركان الإيمان بالترتيب» (Muslim 8), and «أكمل الآية» from the short surahs (Mushaf text).
+- Kids hub extras: the child's name (Store kidName) in «نور»'s greeting; «شهادتي» (lib/screens/kids_certificate.dart) — a certificate with the name, stars and level, shared or saved to the gallery as an image; «مهامي اليوم», a daily reward chart of six small deeds (Store kidsTasks, last 60 days) with this week's «sunny days» — a day with all six done earns a star (Store kidsSunny).
+- «اختر الدعاء المناسب» (kids game, kids_games.dart DuaMatchGame): a moment of the day from the children's du'as and three du'as to choose from, with the meaning after answering.
+- «تحدي العائلة» (/family-quiz, lib/screens/family_quiz.dart, Store familyNames): 2–4 players take turns on one phone, questions from the children's quiz, a mix, or any quiz topic, live scoreboard and a podium; linked from the quiz screen, the kids games and search.
+- kids.json grown: du'as 30 → 40 (wind, pain, a bad dream, after salam, iftar, kaffarat al-majlis…), manners 22 → 32 (visiting the sick, not finding fault with food, drinking, the guest, seeking knowledge, sleep…), quiz 40 → 60 — every hadith checked against the editions.
+- Tiles (widgets/ui.dart Tile/TileGrid): every tile has the same shape — the icon at a fixed spot on top and a label box exactly two lines tall — so icons and labels line up across the grid on small phones and large text; an incomplete last row is centred. Longest labels shortened (الأربعون النووية، أدعية القرآن، فضائل السور، دليل الصلاة، دروس صوتية).
+- The version number is shown in Latin digits (an Arabic-Indic «٠» after a dot read as part of the dot: «١.٢٥.٠» looked like «١.٢٥٠»).
+- Celebrations elsewhere: new badges in «رحلتي» (Store seenBadges), a quiz round with ≥70%, and a right answer to «سؤال اليوم».
+- Quiz bank 360 → 490 questions (new: الأربعون النووية، قصص القرآن; more on Companions, the Qur'an, prophets and seerah).
+- Times keep «ص/م» on the same line as the clock (non-breaking space in `clock()`); the Friday «ساعة الإجابة» card shows its two times on two lines.
+- More playful kids corner: tap «نور» and it jumps, spins, cheers and bursts into stars while its bubble moves to the next line (encouragement and short authentic sayings: «الكلمة الطيبة صدقة»، «تبسّمك في وجه أخيك لك صدقة»، «أحب الأعمال إلى الله أدومها وإن قلّ»، the palm tree for «سبحان الله العظيم وبحمده»); clouds drift across the hero's sky; the star count counts up and bounces when it grows; hub icons bob and the tiles fade in one by one; ticking a daily deed bursts into stars.
+- «اجمع الحسنات» (kids game `catch`, kids_games.dart CatchGame): good deeds (prayer, Qur'an, charity, a smile, kindness to parents, honesty…) and bad ones (lying, anger — «لا تغضب», hitting, littering, backbiting, mockery) fall for 40 seconds; tap the good (+1), leave the bad (−1 with a gentle reminder why); 4 / 11 / 18 points = 1 / 2 / 3 stars.
+- «نور» is painted with plain fills only (no gradient shaders) inside a RepaintBoundary — the gradient version crashed the Android emulator's GPU when the kids corner opened.
+- Even grids on small phones / large text: kids «مهامي اليوم» tiles share a two-line label box (shorter labels), hub and game card titles stay on one line (scale down instead of wrapping), the level line in the kids hero fits one line, the fasting calendar's weekday names and day cells scale down instead of wrapping, and the podcast section tiles grow with the text size instead of clipping.
+
+## New in v1.24.0 (Flutter only)
+
+- «دعواتي» (/my-duas, lib/screens/my_duas.dart, Store myDuas): the user's own du'a list by category (self, parents, family, sick, deceased, Ummah, needs), «دعوت بها» counter, mark «استُجيبت» with the date (separate tab), «جلسة دعاء» (one du'a per page, «آمين» counts it), comprehensive Qur'an/Sunnah du'as to add, a daily «مواطن الإجابة» hint linking to the du'a guide. `addToMyDuas()` lets other screens add to it.
+- «آيات لمشاعرك» (/feelings?f=id, lib/screens/feelings.dart + assets/data/feelings.json): pick a feeling → ayat (from quran.json), authentic hadith, du'as (copy / add to «دعواتي»), Sunnah steps; home strip «كيف حالك الآن؟».
+- «قصص الصحابة» (/sahaba, lib/screens/sahaba.dart + assets/data/sahaba.json): the ten promised Paradise, other Companions and women Companions; search, filter, read ticks (Store sahabaRead). Reuses ProphetScreen (now takes readKey / colours / footer).
+- «ركن الطفل المسلم» (/kids, lib/screens/kids.dart + assets/data/kids.json): du'as with simple meanings, manners, first surahs (open in the Mushaf), pillars of Islam and iman, a 10-question quiz; stars for what the child learnt (Store kidsStars).
+- «محاسبة النفس» (/muhasaba, lib/screens/muhasaba.dart, Store muhasaba): nightly 15-point review (with Allah / oneself / people), today or yesterday, «ماذا أُحسّن غدًا؟» note, 7-day bars, streak.
+- «بطاقات التهنئة والدعاء» (/greetings, lib/screens/greetings.dart): 13 greetings/du'as for Ramadan, Eid, marriage, newborn, the sick, condolence, travel, thanks, success, exams, Friday — only what is reported from the Sunnah/Salaf, with sources; optional recipient name; shared through the share-card designer.
+- «قصص القرآن» (/quran-stories, lib/screens/quran_stories.dart + assets/data/quran_stories.json): Qur'anic stories beyond the prophets' lives, in the shared story page (Store qStoriesRead).
+- «فضائل السور والآيات» (/surah-virtues, same file + assets/data/surah_virtues.json): authentic virtues with «اقرأها في المصحف», and a tab of popular virtues that are not authentic.
+- «الأربعون النووية مع شرح ميسّر» (/nawawi, lib/screens/nawawi.dart + assets/data/nawawi_sharh.json): each hadith with narrator, source, difficult words, explanation and lessons; «حفظته» ticks (Store nawawiHifz), copy and share as image.
+- «سؤال اليوم» on home (lib/widgets/daily_question.dart): one quiz question per day answered in place, running score (Store dailyQ).
+- Quran tab tiles: قصص القرآن، فضائل السور، آيات لمشاعرك. Home: «دعواتي» in «ابدأ يومك», Companions and kids in the learning tiles. More: «عن التطبيق» tile dropped (the card under الإعدادات stays).
+- Fasting guide du'a cards are titled from the data (the second is the guest's du'a, not the iftar du'a).
+- Universal search and «أقسام التطبيق» know all of the above.
+- «سنن يوم الجمعة» (/jumuah, lib/screens/jumuah.dart + assets/data/jumuah.json, Store jumuah per Friday): the day's virtue, 10 Sunnah acts with their evidence and a tick each, «ساعة الإجابة» with that Friday's Asr–Maghrib times and a live countdown, Kahf in the Mushaf, salawat, the Imam's readings, the warning hadith; home card on Friday (and Thursday evening); «رحلتي» badge «مُعظِّم الجمعة».
+- «الأحاديث القدسية» (/qudsi, same screens as the Nawawi forty via `HadithSet`, assets/data/qudsi.json, Store qudsiHifz): words, explanation, lessons, memorisation; card in كتب الحديث, tile in المزيد, universal search, badge «قال الله تعالى».
+- Quiz: new topics «الأربعون النووية» and «قصص القرآن», more questions on Companions, surah virtues, prophets and seerah — all built from the app's verified data files.
+- Spacing & responsiveness: one 12 px gap between cards everywhere; tiles in a row share one height; chip counts drawn as badges (an Arabic-Indic number beside «·» read as an extra zero: «لوالديك · ١٥» looked like «١٥٠»); «·» next to numbers became «،» app-wide; chip bars grow with large text; bottom-tab labels shrink instead of being cut; on tablets / landscape the pages keep a 720 px reading column (`_Readable` in main.dart). Du'a page for the deceased: balanced card padding, equal-height library cards, «لم تدعُ له بعد» instead of «٠ مرات».
+- Quran surah list: «لها فضل ثابت» badge on surahs with a whole-surah virtue (opens «فضائل السور»). Nawawi hadith page: «سمّع لنفسك» hides the text after its opening words until «اكشف النص». Hadith books screen links to the Nawawi explanation.
+
+## New in v1.23.0 (Flutter only)
+
+- Dark theme for the whole app (settings «المظهر»: تلقائي / فاتح / داكن, follows the phone by default; lib/services/appearance.dart, colours in lib/theme.dart are light/dark getters). The Mushaf opens in its night look on the dark theme until a look is picked.
+- App-wide text size (صغير / عادي / كبير / كبير جدًا) on top of the phone setting.
+- Loading screens show pulsing placeholder cards (LoadingPage / Skeleton in widgets/ui.dart) instead of a spinner.
+- «صيام التطوع» (/fasting, lib/screens/fasting.dart + assets/data/fasting.json): upcoming sunnah fasts with dates, a month calendar to log fasts (Store fastLog), kinds and virtues, days not to fast, rulings and manners; home card when today/tomorrow is a sunnah fast.
+- «قصص الأنبياء» (/prophets, lib/screens/prophets.dart + assets/data/prophets.json): the 25 prophets, read ticks (Store prophetsRead).
+- «السيرة النبوية» (/seerah, lib/screens/seerah.dart + assets/data/seerah.json): timeline by phase with the Prophet's ﷺ age, profile, Mothers of the Believers, children, ghazawat.
+- «أعمال بأجور عظيمة» grown (deeds.json), with search and «عمل اليوم».
+- Universal search also finds prophets' stories, seerah events, deeds and fasts.
+- Quran tab, adhkar tab and the home learning tiles use the same gradient icons as the rest of the app.
+
 ## New in v1.22.0 (Flutter only)
 
 | Area | Flutter | Notes |

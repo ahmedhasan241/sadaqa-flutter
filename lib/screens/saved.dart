@@ -73,7 +73,7 @@ class _SavedScreenState extends State<SavedScreen> {
         for (final x in b)
           (
             title: text['${x['s']}:${x['a']}'] ?? '',
-            sub: 'سورة ${names[(x['s'] as num).toInt() - 1]} · آية ${toAr(x['a'])} · صفحة ${toAr(x['page'])}',
+            sub: 'سورة ${names[(x['s'] as num).toInt() - 1]}، آية ${toAr(x['a'])}، صفحة ${toAr(x['page'])}',
             look: _Look.quran,
             page: () => MushafScreen(page: (x['page'] as num).toInt()),
           ),
@@ -218,7 +218,7 @@ class _SavedScreenState extends State<SavedScreen> {
             padding: const EdgeInsets.all(S.md),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(it.title, maxLines: 4, overflow: TextOverflow.ellipsis, style: quranStyle.copyWith(fontSize: 20)),
-              Text(it.sub, style: const TextStyle(color: C.primary, fontWeight: FontWeight.w600, fontSize: 12.5)),
+              Text(it.sub, style: TextStyle(color: C.primary, fontWeight: FontWeight.w600, fontSize: 12.5)),
             ]),
           ),
         _Look.serif => AppCard(
@@ -226,7 +226,7 @@ class _SavedScreenState extends State<SavedScreen> {
             padding: const EdgeInsets.all(S.md),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(it.title, maxLines: 4, overflow: TextOverflow.ellipsis, style: serifStyle.copyWith(fontSize: 18)),
-              if (it.sub.isNotEmpty) Text(it.sub, style: const TextStyle(color: C.primary, fontWeight: FontWeight.w600, fontSize: 12.5)),
+              if (it.sub.isNotEmpty) Text(it.sub, style: TextStyle(color: C.primary, fontWeight: FontWeight.w600, fontSize: 12.5)),
             ]),
           ),
         _Look.plain => AppCard(
@@ -241,7 +241,7 @@ class _SavedScreenState extends State<SavedScreen> {
                   if (it.sub.isNotEmpty) Text(it.sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: mutedStyle),
                 ]),
               ),
-              const Icon(Icons.chevron_left_rounded, color: C.muted),
+              Icon(Icons.chevron_left_rounded, color: C.muted),
             ]),
           ),
       };

@@ -114,7 +114,7 @@ class _HadithBooksScreenState extends State<HadithBooksScreen> {
       AppCard(
         color: C.goldSoft,
         onTap: () => go(context, const HadithCheckScreen()),
-        child: const Row(children: [
+        child: Row(children: [
           IconCircle(Icons.verified_rounded, bg: Colors.white),
           SizedBox(width: S.md),
           Expanded(
@@ -129,7 +129,7 @@ class _HadithBooksScreenState extends State<HadithBooksScreen> {
         AppCard(
           onTap: () => _open(HadithReaderScreen(book: last!['book'], name: last!['name'], number: last!['number'] as num)),
           child: Row(children: [
-            const Icon(Icons.bookmark_rounded, color: C.gold),
+            Icon(Icons.bookmark_rounded, color: C.gold),
             const SizedBox(width: S.sm),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -137,19 +137,51 @@ class _HadithBooksScreenState extends State<HadithBooksScreen> {
                 Text('${last!['name']} · من الحديث رقم ${toAr(last!['number'])}', style: mutedStyle),
               ]),
             ),
-            const Icon(Icons.chevron_left_rounded, color: C.muted),
+            Icon(Icons.chevron_left_rounded, color: C.muted),
           ]),
         ),
       if (saved > 0)
         AppCard(
           onTap: () => _open(const SavedScreen(tab: 'hadith')),
           child: Row(children: [
-            const Icon(Icons.bookmarks_rounded, color: C.primary),
+            Icon(Icons.bookmarks_rounded, color: C.primary),
             const SizedBox(width: S.sm),
             Expanded(child: Text('أحاديثك المحفوظة (${toAr(saved)})', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5))),
-            const Icon(Icons.chevron_left_rounded, color: C.muted),
+            Icon(Icons.chevron_left_rounded, color: C.muted),
           ]),
         ),
+      AppCard(
+        gradient: const LinearGradient(colors: [Color(0xFF7A4E9C), Color(0xFF4A2C66)]),
+        padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: S.md),
+        onTap: () => go(context, routeFor('/nawawi')!),
+        child: const Row(children: [
+          Icon(Icons.format_list_numbered_rtl_rounded, color: Colors.white, size: 26),
+          SizedBox(width: S.md),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('الأربعون النووية مع شرح ميسّر', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15.5)),
+              Text('معاني الكلمات والشرح والفوائد، وتابِع حفظك', style: TextStyle(color: C.onPrimaryMuted, fontSize: 12.5)),
+            ]),
+          ),
+          Icon(Icons.chevron_left_rounded, color: Colors.white70),
+        ]),
+      ),
+      AppCard(
+        gradient: const LinearGradient(colors: [Color(0xFF2E6B8A), Color(0xFF173F55)]),
+        padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: S.md),
+        onTap: () => go(context, routeFor('/qudsi')!),
+        child: const Row(children: [
+          Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 26),
+          SizedBox(width: S.md),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('الأحاديث القدسية مع شرح ميسّر', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15.5)),
+              Text('«يقول الله تعالى…» من الصحيحين وغيرهما، بشرح وفوائد', style: TextStyle(color: C.onPrimaryMuted, fontSize: 12.5)),
+            ]),
+          ),
+          Icon(Icons.chevron_left_rounded, color: Colors.white70),
+        ]),
+      ),
       const SectionTitle('تصفّح الكتب'),
       if (books.isEmpty) const Center(child: CircularProgressIndicator()),
       for (final b in books)
@@ -167,10 +199,10 @@ class _HadithBooksScreenState extends State<HadithBooksScreen> {
                 ),
               ]),
             ),
-            const Icon(Icons.chevron_left_rounded, color: C.muted),
+            Icon(Icons.chevron_left_rounded, color: C.muted),
           ]),
         ),
-      const Text('نصوص الكتب التسعة والأربعينات من مشروع hadith-api مع حكم الشيخ الألباني حيث وُجد، ومسند أحمد وسنن الدارمي من Open-Hadith-Data (رخصة ODbL).', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, color: C.muted)),
+      Text('نصوص الكتب التسعة والأربعينات من مشروع hadith-api مع حكم الشيخ الألباني حيث وُجد، ومسند أحمد وسنن الدارمي من Open-Hadith-Data (رخصة ODbL).', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, color: C.muted)),
     ]);
   }
 }
@@ -224,7 +256,7 @@ class _HadithBookScreenState extends State<HadithBookScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (sections.isEmpty) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (sections.isEmpty) return const LoadingPage();
     final sec = sections[idx];
     return Scaffold(
       appBar: AppBar(title: Text(widget.name)),
@@ -253,7 +285,7 @@ class _HadithBookScreenState extends State<HadithBookScreen> {
                       controller: scroll,
                       padding: const EdgeInsets.fromLTRB(S.lg, S.lg, S.lg, 100),
                       itemCount: list!.length + 1,
-                      separatorBuilder: (_, _) => const SizedBox(height: S.sm),
+                      separatorBuilder: (_, _) => const SizedBox(height: S.md),
                       itemBuilder: (_, i) {
                         if (i == list!.length) return idx < sections.length - 1 ? AppButton('الكتاب التالي', onPressed: () => _go(1)) : const SizedBox();
                         final h = list![i];
@@ -263,7 +295,7 @@ class _HadithBookScreenState extends State<HadithBookScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                                 decoration: BoxDecoration(color: C.goldSoft, borderRadius: BorderRadius.circular(99)),
-                                child: Text(toAr(h['number']), style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700)),
+                                child: Text(toAr(h['number']), style: TextStyle(color: C.primary, fontWeight: FontWeight.w700)),
                               ),
                               const SizedBox(width: 6),
                               if (h['grade'] != null) Text(h['grade'], style: TextStyle(color: gradeColor(h['grade']), fontWeight: FontWeight.w700, fontSize: 12.5)),
@@ -271,7 +303,7 @@ class _HadithBookScreenState extends State<HadithBookScreen> {
                               IconButton(
                                 visualDensity: VisualDensity.compact,
                                 onPressed: () => shareCard(context, ShareContent(label: 'حديث شريف', text: h['text'], source: '${widget.name} (${toAr(h['number'])})${h['grade'] != null ? ' · ${h['grade']}' : ''}')),
-                                icon: const Icon(Icons.ios_share_rounded, size: 20, color: C.muted),
+                                icon: Icon(Icons.ios_share_rounded, size: 20, color: C.muted),
                               ),
                             ]),
                             Text(h['text'], style: serifStyle.copyWith(fontSize: 19)),
@@ -359,14 +391,14 @@ class _HadithCheckScreenState extends State<HadithCheckScreen> {
         controller: ctl,
         minLines: 2,
         maxLines: 4,
-        decoration: InputDecoration(hintText: 'الصق نص الحديث أو اكتب كلمات منه…', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md))),
+        decoration: InputDecoration(hintText: 'الصق نص الحديث أو اكتب كلمات منه…', filled: true, fillColor: C.card, border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md))),
       ),
       if (books.isNotEmpty)
         DropdownButtonFormField<String?>(
           key: ValueKey(book),
           initialValue: book,
           isExpanded: true,
-          decoration: InputDecoration(labelText: 'ابحث في', filled: true, fillColor: Colors.white, contentPadding: const EdgeInsets.symmetric(horizontal: S.md, vertical: 6), border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md))),
+          decoration: InputDecoration(labelText: 'ابحث في', filled: true, fillColor: C.card, contentPadding: const EdgeInsets.symmetric(horizontal: S.md, vertical: 6), border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md))),
           items: [
             const DropdownMenuItem(value: null, child: Text('كل الكتب')),
             for (final b in books) DropdownMenuItem(value: b['id'] as String, child: Text('${b['name']}${b['graded'] == false ? ' (بلا حكم)' : ''}')),
@@ -390,7 +422,7 @@ class _HadithCheckScreenState extends State<HadithCheckScreen> {
         ),
       ),
       AppButton(loading ? 'جارٍ البحث…' : 'ابحث', icon: Icons.search_rounded, onPressed: loading ? null : _search),
-      if (error.isNotEmpty) Text(error, textAlign: TextAlign.center, style: const TextStyle(color: C.danger)),
+      if (error.isNotEmpty) Text(error, textAlign: TextAlign.center, style: TextStyle(color: C.danger)),
       if (res != null)
         Text(
           total == 0
@@ -412,7 +444,7 @@ class _HadithCheckScreenState extends State<HadithCheckScreen> {
         ),
       if (res != null && items.length < total && res!['noMore'] != true)
         AppButton(more ? 'جارٍ التحميل…' : 'عرض المزيد من النتائج', outline: true, icon: Icons.expand_more_rounded, onPressed: more ? null : _more),
-      if (res != null) const Text('مسند أحمد وسنن الدارمي من مشروع Open-Hadith-Data (رخصة ODbL) ولا يصحبهما حكم على الأحاديث — «لم يُحكم عليه» يعني: اسأل أهل العلم قبل النشر.', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, color: C.muted)),
+      if (res != null) Text('مسند أحمد وسنن الدارمي من مشروع Open-Hadith-Data (رخصة ODbL) ولا يصحبهما حكم على الأحاديث — «لم يُحكم عليه» يعني: اسأل أهل العلم قبل النشر.', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, color: C.muted)),
     ]);
   }
 }

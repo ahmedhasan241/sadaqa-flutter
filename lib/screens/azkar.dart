@@ -14,6 +14,16 @@ import 'search.dart';
 import 'tasbih.dart';
 
 /// Adhkar tab: morning/evening cards, the other collections, and Hisn al-Muslim.
+/// Gradients for the adhkar categories, in a fixed order.
+const _tileColors = [
+  [Color(0xFF1B6B5A), Color(0xFF0E3F35)],
+  [Color(0xFF2B3A6B), Color(0xFF0B1226)],
+  [Color(0xFF3A86A8), Color(0xFF1F4F68)],
+  [Color(0xFF7BA05B), Color(0xFF4E7536)],
+  [Color(0xFF7A4E9C), Color(0xFF4A2C66)],
+  [Color(0xFFC2703D), Color(0xFF8A4420)],
+];
+
 class AzkarScreen extends StatefulWidget {
   const AzkarScreen({super.key});
   @override
@@ -42,8 +52,8 @@ class _AzkarScreenState extends State<AzkarScreen> {
           child: Container(
             margin: const EdgeInsets.only(bottom: S.md),
             padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: 12),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(R.md), border: Border.all(color: C.border)),
-            child: const Row(children: [Icon(Icons.search_rounded, color: C.muted), SizedBox(width: 8), Text('ابحث في الأذكار والأدعية…', style: mutedStyle)]),
+            decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(R.md), border: Border.all(color: C.border)),
+            child: Row(children: [Icon(Icons.search_rounded, color: C.muted), SizedBox(width: 8), Text('ابحث في الأذكار والأدعية…', style: mutedStyle)]),
           ),
         ),
         if (morning != null && evening != null)
@@ -54,9 +64,9 @@ class _AzkarScreenState extends State<AzkarScreen> {
           ]),
         const SizedBox(height: S.md),
         TileGrid([
-          for (final c in rest) Tile(icon: iconFor(c['icon']), label: c['title'], onTap: () => go(context, AzkarReader(id: c['id']))),
-          Tile(icon: Icons.fingerprint_rounded, label: 'المسبحة', tint: C.gold, bg: C.goldSoft, onTap: () => go(context, const TasbihScreen())),
-          Tile(icon: Icons.star_rounded, label: 'المفضلة', tint: C.gold, bg: C.goldSoft, onTap: () => go(context, const AzkarFavoritesScreen())),
+          for (final (i, c) in rest.indexed) Tile(colors: _tileColors[i % _tileColors.length], icon: iconFor(c['icon']), label: c['title'], onTap: () => go(context, AzkarReader(id: c['id']))),
+          Tile(colors: const [Color(0xFFD9A955), Color(0xFF9C6A22)], icon: Icons.fingerprint_rounded, label: 'المسبحة', onTap: () => go(context, const TasbihScreen())),
+          Tile(colors: const [Color(0xFFD9A955), Color(0xFF9C6A22)], icon: Icons.star_rounded, label: 'المفضلة', onTap: () => go(context, const AzkarFavoritesScreen())),
         ]),
         const SectionTitle('حصن المسلم كاملًا'),
         const SizedBox(height: S.sm),
@@ -65,13 +75,13 @@ class _AzkarScreenState extends State<AzkarScreen> {
           child: Row(children: [
             const Float(distance: 2.5, ms: 2600, child: GradientIcon(Icons.shield_rounded, G.primary, size: 46)),
             const SizedBox(width: S.md),
-            const Expanded(
+            Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('حصن المسلم', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
                 Text('أذكار اليوم والليلة وكل المناسبات، مع الاستماع لكل ذكر', style: mutedStyle),
               ]),
             ),
-            const Icon(Icons.chevron_left_rounded, color: C.muted),
+            Icon(Icons.chevron_left_rounded, color: C.muted),
           ]),
         ),
       ]),
@@ -160,7 +170,7 @@ class _AzkarReaderState extends State<AzkarReader> {
   @override
   Widget build(BuildContext context) {
     final c = cat;
-    if (c == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (c == null) return const LoadingPage();
     final items = c['items'] as List;
     final done = left.where((x) => x == 0).length;
     return AppPage(
@@ -224,12 +234,12 @@ class _AzkarFavoritesScreenState extends State<AzkarFavoritesScreen> {
 
   @override
   Widget build(BuildContext context) => AppPage(title: 'المفضلة', children: [
-        if (loaded && items.isEmpty) const Text('لا توجد أذكار في المفضلة بعد — اضغط النجمة بجانب أي ذكر في حصن المسلم.', textAlign: TextAlign.center, style: mutedStyle),
+        if (loaded && items.isEmpty) Text('لا توجد أذكار في المفضلة بعد — اضغط النجمة بجانب أي ذكر في حصن المسلم.', textAlign: TextAlign.center, style: mutedStyle),
         for (final (c, it) in items)
           AppCard(
             onTap: () => go(context, HisnChapterScreen(chapter: c)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(c['title'], style: const TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 12.5)),
+              Text(c['title'], style: TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 12.5)),
               Text(it['text'], style: serifStyle.copyWith(fontSize: 19)),
             ]),
           ),

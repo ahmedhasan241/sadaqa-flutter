@@ -34,6 +34,21 @@ import 'screens/tools.dart';
 import 'screens/prayer_times.dart';
 import 'screens/mosques.dart';
 import 'screens/manasik.dart';
+import 'screens/fasting.dart';
+import 'screens/prophets.dart';
+import 'screens/seerah.dart';
+import 'screens/my_duas.dart';
+import 'screens/feelings.dart';
+import 'screens/sahaba.dart';
+import 'screens/family_quiz.dart';
+import 'screens/kids.dart';
+import 'screens/kids_games.dart';
+import 'screens/kids_stories.dart';
+import 'screens/muhasaba.dart';
+import 'screens/greetings.dart';
+import 'screens/quran_stories.dart';
+import 'screens/nawawi.dart';
+import 'screens/jumuah.dart';
 import 'util/ar.dart';
 
 /// Screens reachable from a notification or a link, by the same paths the RN app uses.
@@ -50,6 +65,7 @@ Widget? routeFor(String path) {
   if (p.startsWith('/duas/')) return DuaShelfScreen(id: p.substring(6), section: Uri.parse(path).queryParameters['s']);
   if (p.startsWith('/plans/')) return PlanScreen(id: p.substring(7));
   if (p.startsWith('/seasons/')) return SeasonScreen(id: p.substring(9));
+  if (p == '/feelings') return FeelingsScreen(initial: Uri.parse(path).queryParameters['f']);
   return switch (p) {
     '/tasbih' => const TasbihScreen(),
     '/tracker' => const TrackerScreen(),
@@ -97,6 +113,22 @@ Widget? routeFor(String path) {
     '/prayer-calc' => const PrayerCalcScreen(),
     '/mosques' => const MosquesScreen(),
     '/manasik' => const ManasikScreen(),
+    '/fasting' => const FastingScreen(),
+    '/prophets' => const ProphetsScreen(),
+    '/seerah' => const SeerahScreen(),
+    '/my-duas' => const MyDuasScreen(),
+    '/sahaba' => const SahabaScreen(),
+    '/kids' => const KidsScreen(),
+    '/kids-games' => const KidsGamesScreen(),
+    '/kids-stories' => const KidsStoriesScreen(),
+    '/family-quiz' => const FamilyQuizScreen(),
+    '/muhasaba' => const MuhasabaScreen(),
+    '/greetings' => const GreetingsScreen(),
+    '/quran-stories' => const QuranStoriesScreen(),
+    '/nawawi' => const NawawiScreen(),
+    '/jumuah' => const JumuahScreen(),
+    '/qudsi' => const NawawiScreen(qudsi: true),
+    '/surah-virtues' => const SurahVirtuesScreen(),
     _ => null,
   };
 }

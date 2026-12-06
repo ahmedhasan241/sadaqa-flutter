@@ -1,24 +1,31 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The app's single design source — same palette, fonts and spacing as the React Native app.
+/// The app's colours. Each one has a light and a dark value; [dark] picks which (see Appearance).
 class C {
-  static const primary = Color(0xFF11695A);
-  static const primaryDark = Color(0xFF0A4A40);
-  static const primarySoft = Color(0xFFE2F0EB);
-  static const gold = Color(0xFFC8963E);
-  static const goldSoft = Color(0xFFF6EBD3);
-  static const bg = Color(0xFFF5F2EA);
-  static const card = Color(0xFFFFFFFF);
-  static const paper = Color(0xFFFFFCF5);
-  static const text = Color(0xFF1D2A27);
-  static const muted = Color(0xFF6F7D78);
-  static const border = Color(0xFFEAE3D3);
-  static const danger = Color(0xFFB4413A);
-  static const sky = Color(0xFF2D6E8E);
-  static const skySoft = Color(0xFFE2EEF4);
-  static const rose = Color(0xFFB0574E);
-  static const roseSoft = Color(0xFFF7E7E3);
+  static bool dark = false;
+  static Color get primary => dark ? const Color(0xFF2C9C81) : const Color(0xFF11695A);
+  static Color get primaryDark => dark ? const Color(0xFF0E3A33) : const Color(0xFF0A4A40);
+  static Color get primarySoft => dark ? const Color(0xFF17332D) : const Color(0xFFE2F0EB);
+  static Color get gold => dark ? const Color(0xFFD8A957) : const Color(0xFFC8963E);
+  static Color get goldSoft => dark ? const Color(0xFF372C1A) : const Color(0xFFF6EBD3);
+  static Color get bg => dark ? const Color(0xFF0E1412) : const Color(0xFFF5F2EA);
+  static Color get card => dark ? const Color(0xFF18201E) : const Color(0xFFFFFFFF);
+  static Color get paper => dark ? const Color(0xFF141B19) : const Color(0xFFFFFCF5);
+  static Color get text => dark ? const Color(0xFFE6ECE9) : const Color(0xFF1D2A27);
+  static Color get muted => dark ? const Color(0xFF94A39E) : const Color(0xFF6F7D78);
+  static Color get border => dark ? const Color(0xFF27322F) : const Color(0xFFEAE3D3);
+  static Color get danger => dark ? const Color(0xFFE2726A) : const Color(0xFFB4413A);
+  static Color get sky => dark ? const Color(0xFF63A9C9) : const Color(0xFF2D6E8E);
+  static Color get skySoft => dark ? const Color(0xFF16303B) : const Color(0xFFE2EEF4);
+  static Color get rose => dark ? const Color(0xFFD9877D) : const Color(0xFFB0574E);
+  static Color get roseSoft => dark ? const Color(0xFF3A2523) : const Color(0xFFF7E7E3);
   static const onPrimaryMuted = Color(0xFFCFE6DE);
+  /// Pale gold for text on green or dark banners (stays light on both themes).
+  static const goldLight = Color(0xFFF6EBD3);
+  /// Tint for a done / selected card.
+  static Color get doneTint => dark ? const Color(0xFF15302A) : const Color(0xFFF1F9F5);
+  static Color pick(Color light, Color darkColor) => dark ? darkColor : light;
 }
 
 /// Hero gradients (top → bottom).
@@ -56,7 +63,16 @@ ThemeData buildTheme() {
   final base = ThemeData(
     useMaterial3: true,
     fontFamily: F.ui,
-    colorScheme: ColorScheme.fromSeed(seedColor: C.primary, primary: C.primary, secondary: C.gold, surface: C.bg),
+    brightness: C.dark ? Brightness.dark : Brightness.light,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: const Color(0xFF11695A),
+      brightness: C.dark ? Brightness.dark : Brightness.light,
+      primary: C.primary,
+      onPrimary: Colors.white,
+      secondary: C.gold,
+      surface: C.bg,
+      onSurface: C.text,
+    ),
     scaffoldBackgroundColor: C.bg,
   );
   return base.copyWith(
@@ -65,20 +81,27 @@ ThemeData buildTheme() {
       TargetPlatform.android: SoftPageTransitions(),
       TargetPlatform.iOS: SoftPageTransitions(),
     }),
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: C.bg,
       foregroundColor: C.text,
+      systemOverlayStyle: C.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       elevation: 0,
       // A soft shadow appears under the title once the page scrolls under it.
       scrolledUnderElevation: 3,
-      shadowColor: Color(0x33113C32),
+      shadowColor: C.dark ? Colors.black : const Color(0x33113C32),
       surfaceTintColor: Colors.transparent,
       centerTitle: true,
       titleTextStyle: TextStyle(fontFamily: F.ui, fontWeight: FontWeight.w700, fontSize: 18, color: C.text),
     ),
+    dividerColor: C.border,
+    cardColor: C.card,
+    canvasColor: C.bg,
+    popupMenuTheme: PopupMenuThemeData(color: C.paper, textStyle: TextStyle(fontFamily: F.ui, color: C.text)),
+    inputDecorationTheme: InputDecorationTheme(hintStyle: TextStyle(color: C.muted)),
+    listTileTheme: ListTileThemeData(iconColor: C.muted, textColor: C.text),
     textTheme: base.textTheme.apply(bodyColor: C.text, displayColor: C.text, fontFamily: F.ui),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: Colors.white,
+      backgroundColor: C.card,
       indicatorColor: C.primarySoft,
       labelTextStyle: WidgetStateProperty.resolveWith(
         (s) => TextStyle(
@@ -92,8 +115,8 @@ ThemeData buildTheme() {
     dialogTheme: DialogThemeData(
       backgroundColor: C.paper,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.xl)),
-      titleTextStyle: const TextStyle(fontFamily: F.ui, fontWeight: FontWeight.w700, fontSize: 19, color: C.text),
-      contentTextStyle: const TextStyle(fontFamily: F.ui, fontSize: 15, height: 1.7, color: C.text),
+      titleTextStyle: TextStyle(fontFamily: F.ui, fontWeight: FontWeight.w700, fontSize: 19, color: C.text),
+      contentTextStyle: TextStyle(fontFamily: F.ui, fontSize: 15, height: 1.7, color: C.text),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
@@ -101,10 +124,11 @@ ThemeData buildTheme() {
       contentTextStyle: const TextStyle(fontFamily: F.ui, fontSize: 14, color: Colors.white),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
+    bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: C.paper,
       showDragHandle: true,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(R.xl))),
+      dragHandleColor: C.border,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(R.xl))),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : null),

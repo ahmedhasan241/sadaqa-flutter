@@ -87,12 +87,12 @@ class _QuranDuasScreenState extends State<QuranDuasScreen> {
         onChanged: (v) => setState(() => tab = v),
       ),
       if (tab == 'favs' && _items.isEmpty)
-        const AppCard(child: Text('اضغط ☆ على أي دعاء ليظهر هنا', textAlign: TextAlign.center, style: mutedStyle)),
+        AppCard(child: Text('اضغط ☆ على أي دعاء ليظهر هنا', textAlign: TextAlign.center, style: mutedStyle)),
       for (final d in _items)
         AppCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              Expanded(child: Text(d['title'], style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 15.5))),
+              Expanded(child: Text(d['title'], style: TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 15.5))),
               IconButton(
                 tooltip: 'المفضلة',
                 visualDensity: VisualDensity.compact,
@@ -104,7 +104,7 @@ class _QuranDuasScreenState extends State<QuranDuasScreen> {
             Text(d['text'], textAlign: TextAlign.center, style: quranStyle.copyWith(fontSize: 21)),
             const SizedBox(height: 4),
             Text('﴿${d['source']}﴾', textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 12)),
-            const Divider(color: C.border),
+            Divider(color: C.border),
             Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
               TextButton.icon(
                 onPressed: () => _listen(d),

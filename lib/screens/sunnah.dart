@@ -57,7 +57,7 @@ class _DailySunnahScreenState extends State<DailySunnahScreen> {
   @override
   Widget build(BuildContext context) {
     final g = groups;
-    if (g == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (g == null) return const LoadingPage();
     final total = g.fold<int>(0, (n, x) => n + (x['items'] as List).length);
     final done = _doneOn(DateTime.now());
     final today = done.length;
@@ -113,7 +113,7 @@ class _DailySunnahScreenState extends State<DailySunnahScreen> {
           SectionTitle(grp['title']),
           for (final it in grp['items'] as List) _item(it as Map, done.contains(it['id']), total),
         ],
-        const AppCard(color: C.goldSoft, child: Text('ابدأ بالقليل وداوم عليه: «أحبّ الأعمال إلى الله أدومها وإن قلّ» (متفق عليه).', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
+        AppCard(color: C.goldSoft, child: Text('ابدأ بالقليل وداوم عليه: «أحبّ الأعمال إلى الله أدومها وإن قلّ» (متفق عليه).', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
       ]),
       Celebration(trigger: cheer),
     ]);
@@ -123,7 +123,7 @@ class _DailySunnahScreenState extends State<DailySunnahScreen> {
     final expanded = open == it['id'];
     return AppCard(
       onTap: () => _toggle(it['id'], total),
-      color: on ? const Color(0xFFF1F9F5) : C.card,
+      color: on ? C.doneTint : C.card,
       padding: const EdgeInsets.all(S.md),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
@@ -142,11 +142,11 @@ class _DailySunnahScreenState extends State<DailySunnahScreen> {
           const SizedBox(width: S.md),
           Expanded(child: Text(it['title'], style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: on ? C.primary : C.text))),
           if (it['href'] != null && routeFor(it['href']) != null)
-            IconButton(visualDensity: VisualDensity.compact, onPressed: () => go(context, routeFor(it['href'])!), icon: const Icon(Icons.chevron_left_rounded, color: C.primary), tooltip: 'افتح'),
+            IconButton(visualDensity: VisualDensity.compact, onPressed: () => go(context, routeFor(it['href'])!), icon: Icon(Icons.chevron_left_rounded, color: C.primary), tooltip: 'افتح'),
           IconButton(
             visualDensity: VisualDensity.compact,
             onPressed: () => setState(() => open = expanded ? null : it['id']),
-            icon: AnimatedRotation(turns: expanded ? 0.5 : 0, duration: const Duration(milliseconds: 260), child: const Icon(Icons.expand_more_rounded, color: C.muted)),
+            icon: AnimatedRotation(turns: expanded ? 0.5 : 0, duration: const Duration(milliseconds: 260), child: Icon(Icons.expand_more_rounded, color: C.muted)),
             tooltip: 'الدليل',
           ),
         ]),
@@ -189,7 +189,7 @@ class _DuaGuideScreenState extends State<DuaGuideScreen> {
   @override
   Widget build(BuildContext context) {
     final d = data;
-    if (d == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (d == null) return const LoadingPage();
     final items = d[tab] as List;
     return AppPage(title: 'آداب الدعاء وأوقات الإجابة', children: [
       const HeroBanner(
@@ -217,7 +217,7 @@ class _DuaGuideScreenState extends State<DuaGuideScreen> {
               const SizedBox(width: S.md),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(it['title'], style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: C.primary)),
+                  Text(it['title'], style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: C.primary)),
                   const SizedBox(height: 2),
                   Text(it['detail'] ?? '', style: const TextStyle(fontFamily: F.serif, fontSize: 17.5, height: 1.8)),
                   Text(it['source'] ?? '', style: mutedStyle.copyWith(fontSize: 12)),

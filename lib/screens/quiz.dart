@@ -6,7 +6,9 @@ import '../services/store.dart';
 import '../services/tracker.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../widgets/kids_ui.dart';
 import '../widgets/ui.dart';
+import 'family_quiz.dart';
 
 const quizTopics = [
   ('quran', 'القرآن الكريم', Icons.menu_book_rounded),
@@ -18,6 +20,8 @@ const quizTopics = [
   ('history', 'التاريخ الإسلامي', Icons.schedule_rounded),
   ('adhkar', 'الأذكار والأدعية', Icons.favorite_rounded),
   ('akhlaq', 'الآداب والأخلاق', Icons.local_florist_rounded),
+  ('hadith', 'الأربعون النووية', Icons.format_quote_rounded),
+  ('qstories', 'قصص القرآن', Icons.auto_stories_rounded),
 ];
 
 /// Same rules as RN `quiz.ts`: 10 points for a right first answer, 2 for trying; answers remembered.
@@ -79,7 +83,7 @@ class _QuizScreenState extends State<QuizScreen> {
   @override
   Widget build(BuildContext context) {
     final st = s;
-    if (st == null || all.isEmpty) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (st == null || all.isEmpty) return const LoadingPage();
     final q = Quiz.questionOfDay(all);
     final opts = q['options'] as List;
     final answered = picked != null;
@@ -92,7 +96,7 @@ class _QuizScreenState extends State<QuizScreen> {
       ),
       AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('✨ سؤال اليوم', style: TextStyle(color: C.gold, fontWeight: FontWeight.w700)),
+          Text('✨ سؤال اليوم', style: TextStyle(color: C.gold, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text(q['q'], style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17, height: 1.7)),
           const SizedBox(height: S.sm),
@@ -110,7 +114,7 @@ class _QuizScreenState extends State<QuizScreen> {
                     },
             ),
           if (answered && q['explain'] != null) Padding(padding: const EdgeInsets.only(top: S.sm), child: Text(q['explain'], style: mutedStyle.copyWith(fontSize: 14))),
-          if (picked == -1) const Text('أجبت عن سؤال اليوم — عُد غدًا لسؤال جديد', style: mutedStyle),
+          if (picked == -1) Text('أجبت عن سؤال اليوم — عُد غدًا لسؤال جديد', style: mutedStyle),
         ]),
       ),
       const SectionTitle('اختبر نفسك'),
@@ -125,6 +129,16 @@ class _QuizScreenState extends State<QuizScreen> {
           const SizedBox(width: S.md),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('جولة متنوعة', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17)), Text('${toAr(10)} أسئلة من كل الأبواب', style: const TextStyle(color: C.onPrimaryMuted))])),
           const Icon(Icons.chevron_left_rounded, color: Colors.white),
+        ]),
+      ),
+      AppCard(
+        color: const Color(0xFF5468C4),
+        onTap: () => go(context, const FamilyQuizScreen()),
+        child: const Row(children: [
+          Icon(Icons.groups_rounded, color: Colors.white),
+          SizedBox(width: S.md),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('تحدي العائلة', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17)), Text('من ٢ إلى ٤ لاعبين بالدور على هاتف واحد', style: TextStyle(color: Colors.white70))])),
+          Icon(Icons.chevron_left_rounded, color: Colors.white),
         ]),
       ),
       TileGrid([
@@ -162,11 +176,11 @@ class _Option extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: 12),
             child: Row(children: [
-              Container(width: 28, height: 28, alignment: Alignment.center, decoration: const BoxDecoration(color: C.goldSoft, shape: BoxShape.circle), child: Text(label, style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700))),
+              Container(width: 28, height: 28, alignment: Alignment.center, decoration: BoxDecoration(color: C.goldSoft, shape: BoxShape.circle), child: Text(label, style: TextStyle(color: C.primary, fontWeight: FontWeight.w700))),
               const SizedBox(width: S.md),
               Expanded(child: Text(text, style: const TextStyle(fontSize: 15.5))),
-              if (state == 1) const Icon(Icons.check_circle_rounded, color: C.primary),
-              if (state == 2) const Icon(Icons.cancel_rounded, color: C.rose),
+              if (state == 1) Icon(Icons.check_circle_rounded, color: C.primary),
+              if (state == 2) Icon(Icons.cancel_rounded, color: C.rose),
             ]),
           ),
         ),
@@ -200,7 +214,7 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (round.isEmpty) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (round.isEmpty) return const LoadingPage();
     if (i >= round.length) {
       return AppPage(title: widget.title, children: [
         HeroBanner(title: 'أجبت ${toAr(score)} من ${toAr(round.length)}', subtitle: 'رصيدك: ${arCount(((s?['points'] ?? 0) as num).toInt(), pointsN)}', icon: Icons.emoji_events_rounded, colors: score >= round.length * 0.7 ? G.gold : G.primary),
@@ -228,7 +242,12 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
         ),
       if (picked != null) ...[
         if (q['explain'] != null) AppCard(color: C.goldSoft, child: Text(q['explain'], style: bodyStyle.copyWith(fontSize: 14.5))),
-        AppButton(i == round.length - 1 ? 'النتيجة' : 'التالي', onPressed: () => setState(() => (i++, picked = null))),
+        AppButton(i == round.length - 1 ? 'النتيجة' : 'التالي', onPressed: () {
+          setState(() => (i++, picked = null));
+          if (i >= round.length && score >= round.length * 0.7) {
+            celebrate(context, title: score == round.length ? 'العلامة الكاملة!' : 'ما شاء الله!', message: 'أجبتَ ${toAr(score)} من ${toAr(round.length)} إجابات صحيحة، زادك الله علمًا.', stars: score == round.length ? 3 : 2, button: 'الحمد لله');
+          }
+        }),
       ],
     ]);
   }

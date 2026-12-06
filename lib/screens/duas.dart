@@ -139,7 +139,7 @@ class _DuaLibraryScreenState extends State<DuaLibraryScreen> {
           child: InkWell(
             borderRadius: BorderRadius.circular(99),
             onTap: () => go(context, const UniversalSearchScreen(group: SearchGroup.duas)),
-            child: const Padding(
+            child: Padding(
               padding: EdgeInsets.symmetric(horizontal: S.lg, vertical: 12),
               child: Row(children: [Icon(Icons.search_rounded, color: C.primary), SizedBox(width: S.sm), Text('ابحث في كل الأدعية والأذكار…', style: mutedStyle)]),
             ),
@@ -154,11 +154,11 @@ class _DuaLibraryScreenState extends State<DuaLibraryScreen> {
             _load();
           },
           child: Row(children: [
-            const IconCircle(Icons.star_rounded, color: C.gold, bg: C.goldSoft),
+            IconCircle(Icons.star_rounded, color: C.gold, bg: C.goldSoft),
             const SizedBox(width: S.md),
             const Expanded(child: Text('أدعيتي المفضلة', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
-            Text(toAr(favCount), style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 18)),
-            const Icon(Icons.chevron_left_rounded, color: C.muted),
+            Text(toAr(favCount), style: TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 18)),
+            Icon(Icons.chevron_left_rounded, color: C.muted),
           ]),
         ),
       const SectionTitle('المكتبة'),
@@ -173,7 +173,7 @@ class _DuaLibraryScreenState extends State<DuaLibraryScreen> {
               _load();
             },
             child: Row(children: [
-              Container(width: 48, height: 48, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(16)), child: Icon(icon, color: C.goldSoft)),
+              Container(width: 48, height: 48, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(16)), child: Icon(icon, color: C.goldLight)),
               const SizedBox(width: S.md),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -183,7 +183,7 @@ class _DuaLibraryScreenState extends State<DuaLibraryScreen> {
               ),
               if (counts[id] != null)
                 Column(children: [
-                  Text(toAr(counts[id]!), style: const TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 19)),
+                  Text(toAr(counts[id]!), style: TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 19)),
                   const Text('دعاء', style: TextStyle(color: C.onPrimaryMuted, fontSize: 11)),
                 ]),
             ]),
@@ -191,7 +191,7 @@ class _DuaLibraryScreenState extends State<DuaLibraryScreen> {
         ),
       AppCard(
         onTap: () => go(context, routeFor('/dua-guide')!),
-        child: const Row(children: [
+        child: Row(children: [
           IconCircle(Icons.back_hand_rounded, color: C.gold, bg: C.goldSoft),
           SizedBox(width: S.md),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -254,7 +254,7 @@ class _DuaShelfScreenState extends State<DuaShelfScreen> {
   @override
   Widget build(BuildContext context) {
     final sh = shelf;
-    if (sh == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (sh == null) return const LoadingPage();
     final cur = sh.sections.firstWhere((x) => x.id == section, orElse: () => sh.sections.first);
     return AppPage(title: sh.title, actions: [
       IconButton(tooltip: 'تصغير الخط', onPressed: font > 16 ? () => _font(-2) : null, icon: const Icon(Icons.text_decrease_rounded)),
@@ -262,12 +262,12 @@ class _DuaShelfScreenState extends State<DuaShelfScreen> {
     ], children: [
       if (sh.sections.length > 1) ChipBar<String>(items: [for (final s in sh.sections) (s.id, '${s.title} (${toAr(s.items.length)})')], value: cur.id, onChanged: (v) => setState(() => section = v)),
       Text(cur.sub, style: mutedStyle),
-      if (cur.items.isEmpty) const AppCard(child: Text('لا شيء هنا بعد — اضغط النجمة على أي دعاء ليظهر هنا.', textAlign: TextAlign.center, style: mutedStyle)),
+      if (cur.items.isEmpty) AppCard(child: Text('لا شيء هنا بعد — اضغط النجمة على أي دعاء ليظهر هنا.', textAlign: TextAlign.center, style: mutedStyle)),
       if (widget.id == 'deceased')
         Container(
           padding: const EdgeInsets.all(S.sm),
           decoration: BoxDecoration(color: C.primarySoft, borderRadius: BorderRadius.circular(R.md)),
-          child: const Text('ضع اسم الميت مكان «فلان»، أو أضفه في «صدقة جارية» لتظهر الأدعية باسمه.', style: TextStyle(color: C.primary, fontSize: 13)),
+          child: Text('ضع اسم الميت مكان «فلان»، أو أضفه في «صدقة جارية» لتظهر الأدعية باسمه.', style: TextStyle(color: C.primary, fontSize: 13)),
         ),
       for (final (i, d) in cur.items.indexed)
         FadeIn(
@@ -277,9 +277,9 @@ class _DuaShelfScreenState extends State<DuaShelfScreen> {
             color: C.paper,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
-                CircleAvatar(radius: 13, backgroundColor: C.goldSoft, child: Text(toAr(i + 1), style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 12))),
+                CircleAvatar(radius: 13, backgroundColor: C.goldSoft, child: Text(toAr(i + 1), style: TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 12))),
                 const SizedBox(width: S.sm),
-                Expanded(child: Text(d['title'] ?? '', style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 15.5))),
+                Expanded(child: Text(d['title'] ?? '', style: TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 15.5))),
               ]),
               const SizedBox(height: S.sm),
               Text(cur.quran ? '﴿${d['text']}﴾' : d['text'], textAlign: TextAlign.center, style: cur.quran ? TextStyle(fontFamily: F.quran, fontSize: font + 1, height: 2) : serifStyle.copyWith(fontSize: font)),
@@ -324,7 +324,24 @@ const searchPlaces = <(String, String, IconData, String)>[
   ('إمساكية رمضان', 'امساكيه رمضان سحور افطار امساك', Icons.nightlight_round, '/imsakiya'),
   ('طريقة حساب المواقيت', 'طريقه حساب مواقيت هيئه مصريه ام القري حنفي عصر تعديل دقائق', Icons.tune_rounded, '/prayer-calc'),
   ('المساجد القريبة', 'مساجد مسجد جامع قريب قريبه خريطه', Icons.mosque_rounded, '/mosques'),
+  ('سنن يوم الجمعة وساعة الإجابة', 'جمعه الجمعه سنن غسل طيب تبكير خطبه انصات الكهف ساعه الاجابه صلاه علي النبي يوم الجمعه', Icons.mosque_rounded, '/jumuah'),
+  ('الأحاديث القدسية بشرحها', 'احاديث قدسيه حديث قدسي قال الله تعالى شرح', Icons.auto_awesome_rounded, '/qudsi'),
+  ('دعواتي — قائمة دعائي الخاصة', 'دعواتي دعائي قائمه دعوات استجابه استجيبت جلسه دعاء امنيه حاجه', Icons.volunteer_activism_rounded, '/my-duas'),
+  ('آيات وأدعية لمشاعرك', 'مشاعر مشاعري حزن حزين قلق خوف ضيق هم غضب وحده يأس فرح شكر اكتئاب توتر طمانينه', Icons.favorite_rounded, '/feelings'),
+  ('الأربعون النووية مع الشرح', 'الاربعين الاربعون النوويه النووي شرح حفظ احاديث جوامع الكلم', Icons.format_list_numbered_rtl_rounded, '/nawawi'),
+  ('قصص القرآن', 'قصص القران اصحاب الكهف ذو القرنين لقمان قارون الخضر ملكه سبا اصحاب الفيل الاخدود طالوت جالوت', Icons.menu_book_rounded, '/quran-stories'),
+  ('فضائل السور والآيات', 'فضل فضائل سوره سور ايه الكرسي الملك الكهف البقره الاخلاص المعوذتين يس الواقعه', Icons.auto_awesome_rounded, '/surah-virtues'),
+  ('بطاقات التهنئة والدعاء', 'تهنئه تهاني بطاقه بطاقات عيد رمضان زواج مولود تعزيه عزاء مريض سفر نجاح شكر جزاك الله خيرا', Icons.card_giftcard_rounded, '/greetings'),
+  ('محاسبة النفس', 'محاسبه النفس مراجعه اليوم قبل النوم تقصير توبه نيه غدا', Icons.fact_check_rounded, '/muhasaba'),
+  ('قصص الصحابة', 'صحابه صحابي صحابيات قصص سيره ابو بكر عمر عثمان علي العشره المبشرين بالجنه', Icons.groups_rounded, '/sahaba'),
+  ('ركن الطفل المسلم', 'طفل اطفال اولاد ابناء تربيه ادعيه الاطفال اداب مسابقه سور قصيره نجوم مستويات', Icons.child_care_rounded, '/kids'),
+  ('ألعاب الأطفال', 'العاب لعبه اطفال ذاكره بطاقات رتب خطوات الوضوء الصلاه اركان الايمان اكمل الايه نجوم', Icons.sports_esports_rounded, '/kids-games'),
+  ('تحدي العائلة', 'تحدي العائله مسابقه جماعيه لاعبين اسره اخوه اطفال والدين اسئله بالدور', Icons.groups_rounded, '/family-quiz'),
+  ('حكايات للأطفال', 'حكايات قصص اطفال الانبياء نوح ابراهيم يوسف موسى يونس سليمان الكهف الفيل لقمان الهجره بلال انس', Icons.auto_stories_rounded, '/kids-stories'),
   ('دليل العمرة والحج', 'عمره حج مناسك احرام طواف سعي عرفه منى مزدلفه رمي جمرات تلبيه', Icons.flight_takeoff_rounded, '/manasik'),
+  ('صيام التطوع', 'صيام صوم تطوع نافله الاثنين الخميس الايام البيض عرفه عاشوراء تاسوعاء ست شوال داود سجل صيامي', Icons.nights_stay_rounded, '/fasting'),
+  ('قصص الأنبياء', 'قصص قصه الانبياء الرسل نبي ادم نوح ابراهيم موسي عيسي يوسف يونس ايوب سليمان داود', Icons.auto_stories_rounded, '/prophets'),
+  ('السيرة النبوية', 'سيره نبويه النبي محمد الرسول غزوات بدر احد زوجات امهات المؤمنين اولاده الهجره', Icons.mosque_rounded, '/seerah'),
   ('حاسبة الزكاة', 'زكاه مال ذهب نصاب', Icons.calculate_rounded, '/zakat'),
   ('المصحف', 'قران مصحف قراءه', Icons.menu_book_rounded, '/mushaf'),
   ('ختمة القرآن', 'ختمه ختم ورد', Icons.workspace_premium_rounded, '/khatma'),
@@ -378,10 +395,10 @@ class _DuaOfDay extends StatelessWidget {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFFFFF8E8), Color(0xFFF6E6C4)], begin: Alignment.topRight, end: Alignment.bottomLeft),
+        gradient: LinearGradient(colors: C.dark ? const [Color(0xFF2A2416), Color(0xFF1E1A10)] : const [Color(0xFFFFF8E8), Color(0xFFF6E6C4)], begin: Alignment.topRight, end: Alignment.bottomLeft),
         borderRadius: BorderRadius.circular(R.xl),
-        border: Border.all(color: const Color(0xFFEBD7A8)),
-        boxShadow: cardShadow,
+        border: Border.all(color: C.pick(const Color(0xFFEBD7A8), const Color(0xFF4A3C1E))),
+        boxShadow: C.dark ? null : cardShadow,
       ),
       child: Stack(children: [
         Positioned.fill(child: CustomPaint(painter: StarPattern(C.gold.withValues(alpha: 0.12)))),
@@ -390,14 +407,14 @@ class _DuaOfDay extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(S.lg, S.md, S.lg, S.sm),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              const Swing(child: Icon(Icons.wb_twilight_rounded, color: C.gold, size: 22)),
+              Swing(child: Icon(Icons.wb_twilight_rounded, color: C.gold, size: 22)),
               const SizedBox(width: S.sm),
-              const Text('دعاء اليوم', style: TextStyle(color: Color(0xFF9C6A22), fontWeight: FontWeight.w700, fontSize: 13.5)),
+              Text('دعاء اليوم', style: TextStyle(color: C.pick(const Color(0xFF9C6A22), C.gold), fontWeight: FontWeight.w700, fontSize: 13.5)),
               const Spacer(),
-              Flexible(child: Text(d['title'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 13))),
+              Flexible(child: Text(d['title'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 13))),
             ]),
             const SizedBox(height: S.sm),
-            Text(d['text'], textAlign: TextAlign.center, style: serifStyle.copyWith(fontSize: 20.5, color: const Color(0xFF3A2A10))),
+            Text(d['text'], textAlign: TextAlign.center, style: serifStyle.copyWith(fontSize: 20.5, color: C.pick(const Color(0xFF3A2A10), const Color(0xFFF1E6CC)))),
             const SizedBox(height: S.xs),
             Text(d['source'] ?? '', textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 12)),
             Row(children: [

@@ -98,7 +98,7 @@ class _LessonsScreenState extends State<LessonsScreen> {
 
   @override
   Widget build(BuildContext context) => AppPage(title: 'دروس ومحاضرات', children: [
-        const Text('أحدث الدروس من قنوات العلماء والمؤسسات الدينية على يوتيوب، تُشاهَد داخل التطبيق.', style: mutedStyle),
+        Text('أحدث الدروس من قنوات العلماء والمؤسسات الدينية على يوتيوب، تُشاهَد داخل التطبيق.', style: mutedStyle),
         for (final g in groups) ...[
           SectionTitle(g['title']),
           for (final c in g['channels'])
@@ -106,7 +106,7 @@ class _LessonsScreenState extends State<LessonsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.md),
               onTap: () => go(context, ChannelScreen(channel: c)),
               child: Row(children: [
-                const IconCircle(Icons.smart_display_rounded, color: C.rose, bg: C.roseSoft, size: 40),
+                IconCircle(Icons.smart_display_rounded, color: C.rose, bg: C.roseSoft, size: 40),
                 const SizedBox(width: S.md),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -114,7 +114,7 @@ class _LessonsScreenState extends State<LessonsScreen> {
                     if (c['about'] != null) Text(c['about'], style: mutedStyle),
                   ]),
                 ),
-                const Icon(Icons.chevron_left_rounded, color: C.muted),
+                Icon(Icons.chevron_left_rounded, color: C.muted),
               ]),
             ),
         ],

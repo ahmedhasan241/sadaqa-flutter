@@ -47,7 +47,7 @@ class _PlansScreenState extends State<PlansScreen> {
   @override
   Widget build(BuildContext context) {
     final d = data;
-    if (d == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (d == null) return const LoadingPage();
     final active = d.where((x) => x.$2.active).toList();
     int ahead(PlanStatus s) => s.startsIn < 0 ? 1 << 30 : s.startsIn;
     final rest = d.where((x) => !x.$2.active).toList()..sort((a, b) => ahead(a.$2).compareTo(ahead(b.$2)));
@@ -68,7 +68,7 @@ class _PlansScreenState extends State<PlansScreen> {
             onTap: () => open(p),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Expanded(child: Text(planWhen(p, s), style: const TextStyle(color: C.goldSoft, fontWeight: FontWeight.w700, fontSize: 12.5))),
+                Expanded(child: Text(planWhen(p, s), style: TextStyle(color: C.goldLight, fontWeight: FontWeight.w700, fontSize: 12.5))),
                 Pulse(child: Icon(_icon(p), color: C.goldSoft, size: 28)),
               ]),
               Text(p['title'], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 21)),
@@ -107,11 +107,11 @@ class _PlansScreenState extends State<PlansScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(p['title'], style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
                   Text(p['subtitle'], maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle.copyWith(fontSize: 12.5)),
-                  Text(planWhen(p, s), style: const TextStyle(color: C.primary, fontSize: 12, fontWeight: FontWeight.w600)),
+                  Text(planWhen(p, s), style: TextStyle(color: C.primary, fontSize: 12, fontWeight: FontWeight.w600)),
                 ]),
               ),
               Column(children: [
-                Text(toAr(planLength(p)), style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 19)),
+                Text(toAr(planLength(p)), style: TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 19)),
                 Text(planLength(p) <= 10 ? 'أيام' : 'يومًا', style: mutedStyle.copyWith(fontSize: 11)),
               ]),
             ]),
@@ -149,7 +149,7 @@ class _PlanScreenState extends State<PlanScreen> {
   @override
   Widget build(BuildContext context) {
     final p = plan;
-    if (p == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (p == null) return const LoadingPage();
     final log = logs[p['id']] as Map?;
     final s = planStatus(p, log, offset);
     final len = planLength(p);
@@ -172,7 +172,7 @@ class _PlanScreenState extends State<PlanScreen> {
 
     Widget task(Map t, {bool check = true}) => AppCard(
           onTap: check ? () => toggle(t['id']) : null,
-          color: check && done.contains(t['id']) ? const Color(0xFFF3FAF7) : C.card,
+          color: check && done.contains(t['id']) ? C.doneTint : C.card,
           padding: const EdgeInsets.all(S.md),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (check)
@@ -181,7 +181,7 @@ class _PlanScreenState extends State<PlanScreen> {
                 child: Icon(done.contains(t['id']) ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded, color: done.contains(t['id']) ? C.primary : C.muted, size: 26),
               )
             else
-              const Padding(padding: EdgeInsets.only(top: 8), child: Icon(Icons.circle, size: 9, color: C.gold)),
+              Padding(padding: EdgeInsets.only(top: 8), child: Icon(Icons.circle, size: 9, color: C.gold)),
             const SizedBox(width: S.md),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -190,7 +190,7 @@ class _PlanScreenState extends State<PlanScreen> {
               ]),
             ),
             if (t['href'] != null && routeFor(t['href']) != null)
-              IconButton(onPressed: () => go(context, routeFor(t['href'])!), icon: const Icon(Icons.chevron_left_rounded, color: C.primary), tooltip: 'افتح'),
+              IconButton(onPressed: () => go(context, routeFor(t['href'])!), icon: Icon(Icons.chevron_left_rounded, color: C.primary), tooltip: 'افتح'),
           ]),
         );
 
@@ -207,7 +207,7 @@ class _PlanScreenState extends State<PlanScreen> {
                 Row(children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(planWhen(p, s), style: const TextStyle(color: C.goldSoft, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                      Text(planWhen(p, s), style: TextStyle(color: C.goldLight, fontWeight: FontWeight.w700, fontSize: 12.5)),
                       Text(p['title'], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 22)),
                       Text(p['subtitle'], style: const TextStyle(color: C.onPrimaryMuted, fontSize: 13.5)),
                     ]),
@@ -249,7 +249,7 @@ class _PlanScreenState extends State<PlanScreen> {
           if (cur.$2['note'] != null) Text(cur.$2['note'], style: mutedStyle),
           for (final t in tasks) task(t),
           if (tasks.isNotEmpty && doneCount == tasks.length)
-            const AppCard(color: C.goldSoft, child: Text('أتممت مهام اليوم — تقبّل الله منك وثبّتك 🤍', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700))),
+            AppCard(color: C.goldSoft, child: Text('أتممت مهام اليوم — تقبّل الله منك وثبّتك 🤍', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700))),
           const SectionTitle('أيام الخطة'),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final d in runDays(p, log, s))
@@ -292,7 +292,7 @@ class _PlanScreenState extends State<PlanScreen> {
                 CircleAvatar(
                   radius: 14,
                   backgroundColor: cur != null && i < cur.$1 ? C.primary : (cur?.$1 == i ? C.gold : C.border),
-                  child: cur != null && i < cur.$1 ? const Icon(Icons.check_rounded, size: 15, color: Colors.white) : Text(toAr(i + 1), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: C.text)),
+                  child: cur != null && i < cur.$1 ? const Icon(Icons.check_rounded, size: 15, color: Colors.white) : Text(toAr(i + 1), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: C.text)),
                 ),
                 const SizedBox(width: S.md),
                 Expanded(
@@ -301,7 +301,7 @@ class _PlanScreenState extends State<PlanScreen> {
                     if ((st['days'] as int) > 1) Text('${toAr(st['days'])} ${(st['days'] as int) <= 10 ? 'أيام' : 'يومًا'}', style: mutedStyle.copyWith(fontSize: 12)),
                   ]),
                 ),
-                AnimatedRotation(turns: openStage == i ? 0.5 : 0, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic, child: const Icon(Icons.expand_more_rounded, color: C.muted)),
+                AnimatedRotation(turns: openStage == i ? 0.5 : 0, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic, child: Icon(Icons.expand_more_rounded, color: C.muted)),
               ]),
               AnimatedSize(
                 duration: const Duration(milliseconds: 320),
@@ -315,7 +315,7 @@ class _PlanScreenState extends State<PlanScreen> {
                 for (final t in st['tasks'] as List)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 3),
-                    child: Row(children: [const Icon(Icons.circle, size: 7, color: C.gold), const SizedBox(width: S.sm), Expanded(child: Text(t['title'], style: const TextStyle(fontSize: 14.5)))]),
+                    child: Row(children: [Icon(Icons.circle, size: 7, color: C.gold), const SizedBox(width: S.sm), Expanded(child: Text(t['title'], style: const TextStyle(fontSize: 14.5)))]),
                   ),
                       ]),
               ),

@@ -1,12 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../theme.dart';
-import '../util/ar.dart';
 import '../widgets/ui.dart';
 import 'library.dart' show libraryCredit;
 
 /// Shown in «المزيد» and here; keep in step with `version:` in pubspec.yaml.
-const appVersion = '1.22.0';
+const appVersion = '1.25.0';
 
 /// Where the app's content comes from, with each source's licence where it is known.
 const _sources = <({String name, String use, String? licence, String url})>[
@@ -40,7 +39,7 @@ class AboutScreen extends StatelessWidget {
         ),
         AppCard(
           color: C.primarySoft,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: const [
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(Icons.verified_rounded, color: C.primary, size: 28),
             SizedBox(width: S.md),
             Expanded(
@@ -53,7 +52,7 @@ class AboutScreen extends StatelessWidget {
         ),
         AppCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Row(children: [Icon(Icons.lock_rounded, color: C.gold, size: 20), SizedBox(width: S.sm), Text('خصوصيتك', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16.5))]),
+            Row(children: [Icon(Icons.lock_rounded, color: C.gold, size: 20), SizedBox(width: S.sm), Text('خصوصيتك', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16.5))]),
             const SizedBox(height: S.sm),
             for (final t in const [
               'لا نطلب حسابًا ولا بريدًا ولا رقم هاتف.',
@@ -65,7 +64,7 @@ class AboutScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 3),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Padding(padding: EdgeInsets.only(top: 9), child: Icon(Icons.circle, size: 6, color: C.gold)),
+                  Padding(padding: EdgeInsets.only(top: 9), child: Icon(Icons.circle, size: 6, color: C.gold)),
                   const SizedBox(width: S.sm),
                   Expanded(child: Text(t, style: const TextStyle(fontSize: 14, height: 1.8))),
                 ]),
@@ -79,7 +78,7 @@ class AboutScreen extends StatelessWidget {
             onTap: () => launchUrl(Uri.parse(s.url), mode: LaunchMode.externalApplication),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Expanded(child: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, color: C.primary))),
+                Expanded(child: Text(s.name, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, color: C.primary))),
                 if (s.licence != null)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
@@ -89,9 +88,9 @@ class AboutScreen extends StatelessWidget {
               ]),
               Text(s.use, style: mutedStyle),
               Row(children: [
-                const Icon(Icons.open_in_new_rounded, size: 14, color: C.sky),
+                Icon(Icons.open_in_new_rounded, size: 14, color: C.sky),
                 const SizedBox(width: 4),
-                Flexible(child: Text(s.url.replaceFirst('https://', ''), textDirection: TextDirection.ltr, style: const TextStyle(color: C.sky, fontSize: 12.5))),
+                Flexible(child: Text(s.url.replaceFirst('https://', ''), textDirection: TextDirection.ltr, style: TextStyle(color: C.sky, fontSize: 12.5))),
               ]),
             ]),
           ),
@@ -99,7 +98,7 @@ class AboutScreen extends StatelessWidget {
           'تراخيص المكتبات البرمجية',
           outline: true,
           icon: Icons.code_rounded,
-          onPressed: () => showLicensePage(context: context, applicationName: 'صدقة جارية', applicationVersion: toAr(appVersion)),
+          onPressed: () => showLicensePage(context: context, applicationName: 'صدقة جارية', applicationVersion: appVersion),
         ),
         AppCard(
           color: C.goldSoft,
@@ -109,8 +108,8 @@ class AboutScreen extends StatelessWidget {
           ),
         ),
         Column(children: [
-          Text('الإصدار ${toAr(appVersion)}', style: mutedStyle),
-          const Text('صدقة جارية — أجرٌ لا ينقطع', style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 18, color: C.primary)),
+          Text('الإصدار $appVersion', style: mutedStyle),
+          Text('صدقة جارية — أجرٌ لا ينقطع', style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 18, color: C.primary)),
         ]),
       ]);
 }

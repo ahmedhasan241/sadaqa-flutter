@@ -3,12 +3,26 @@ const _digits = '٠١٢٣٤٥٦٧٨٩';
 
 String toAr(Object n) => n.toString().replaceAllMapped(RegExp(r'\d'), (m) => _digits[int.parse(m[0]!)]);
 
+/// Arabic-Indic (and Persian) digits typed by the user → Western digits, for parsing numbers.
+String fromAr(String s) {
+  const persian = '۰۱۲۳۴۵۶۷۸۹';
+  final out = StringBuffer();
+  for (final ch in s.split('')) {
+    final i = _digits.indexOf(ch), j = persian.indexOf(ch);
+    out.write(i >= 0 ? '$i' : (j >= 0 ? '$j' : ch));
+  }
+  return out.toString();
+}
+
 class Noun {
   final String one, two, few, many;
   const Noun(this.one, this.two, this.few, this.many);
 }
 
 /// 0 → «٠ أيام», 1 → «يوم واحد», 2 → «يومين», 3–10 → «٥ أيام», 11+ → «١٥ يومًا».
+/// The word for «days» after a number written in digits: ١ يوم، ٣ أيام، ١١ يومًا.
+String daysWord(int n) => n <= 2 ? 'يوم' : (n % 100 >= 3 && n % 100 <= 10 ? 'أيام' : 'يومًا');
+
 String arCount(int n, Noun w) {
   if (n == 0) return '${toAr(0)} ${w.few}';
   if (n == 1) return w.one;
@@ -42,7 +56,7 @@ String dateKey([DateTime? d]) {
 /// 12-hour clock in Arabic digits, e.g. «٤:٥٥ ص».
 String clock(DateTime t) {
   final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
-  return '${toAr(h)}:${toAr(two(t.minute))} ${t.hour < 12 ? 'ص' : 'م'}';
+  return '${toAr(h)}:${toAr(two(t.minute))} ${t.hour < 12 ? 'ص' : 'م'}';
 }
 
 /// Removes Arabic diacritics so searches match with or without tashkeel.

@@ -116,7 +116,7 @@ class _AlarmScreenState extends State<AlarmScreen> {
                 ),
                 const SizedBox(height: S.lg),
                 Text(_hm(now), style: const TextStyle(color: Colors.white, fontSize: 56, fontWeight: FontWeight.w700, height: 1.2)),
-                Text(fajr ? 'منبه الفجر' : (qiyam ? 'منبه قيام الليل' : 'منبه صلاة $name'), style: const TextStyle(color: C.gold, fontSize: 22, fontWeight: FontWeight.w700)),
+                Text(fajr ? 'منبه الفجر' : (qiyam ? 'منبه قيام الليل' : 'منبه صلاة $name'), style: TextStyle(color: C.gold, fontSize: 22, fontWeight: FontWeight.w700)),
                 const SizedBox(height: S.xs),
                 if (left != null && !qiyam)
                   Text(left.isNegative ? 'دخل وقت $name' : 'الأذان بعد ${arCount(left.inMinutes + 1, minutesN)} — ${_hm(adhan!)}', style: const TextStyle(color: C.onPrimaryMuted, fontSize: 15)),
@@ -217,7 +217,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
   @override
   Widget build(BuildContext context) {
     final v = s;
-    if (v == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (v == null) return const LoadingPage();
     const keys = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
     const icons = {'Fajr': Icons.wb_twilight_rounded, 'Dhuhr': Icons.wb_sunny_rounded, 'Asr': Icons.light_mode_rounded, 'Maghrib': Icons.nights_stay_rounded, 'Isha': Icons.nightlight_round};
     final upcoming = [for (final k in keys) if (_next(k) != null) (k, _next(k)!)]..sort((a, b) => a.$2.compareTo(b.$2));
@@ -236,7 +236,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
           ]),
         ),
       ),
-      const AppCard(
+      AppCard(
         color: C.goldSoft,
         child: Text('المنبه يرن بنغمة المنبه على صوت المنبه، ويُضيء الشاشة فوق القفل، ويظل يرن حتى تضغط «إيقاف المنبه» أو «غفوة». '
             'ولا يرن فوق الأذان أبدًا: إن تركته يتوقف وحده قبل الأذان بدقيقة.', style: TextStyle(fontSize: 13.5, height: 1.7)),
@@ -252,7 +252,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
                 const SizedBox(height: S.sm),
                 for (final k in keys) ...[
                   _prayerCard(v, k, icons[k]!),
-                  const SizedBox(height: S.sm),
+                  const SizedBox(height: S.md),
                 ],
                 const SectionTitle('منبهات إضافية'),
                 const SizedBox(height: S.sm),
@@ -290,9 +290,9 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
       curve: Curves.easeOutCubic,
       padding: const EdgeInsets.all(S.md),
       decoration: BoxDecoration(
-        color: on ? (fajr ? const Color(0xFFEFF1FA) : C.card) : C.card.withValues(alpha: 0.6),
+        color: on ? (fajr ? C.pick(const Color(0xFFEFF1FA), const Color(0xFF1C2238)) : C.card) : C.card.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(R.lg),
-        border: Border.all(color: on ? (fajr ? const Color(0xFFB9C1E6) : C.border) : C.border),
+        border: Border.all(color: on ? (fajr ? C.pick(const Color(0xFFB9C1E6), const Color(0xFF3A4570)) : C.border) : C.border),
         boxShadow: on ? cardShadow : null,
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -318,7 +318,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
             onChanged: (m) => _update((s) => fajr ? s.alarmFajrBefore = m : s.alarmBefore = m),
             fill: C.bg,
           ),
-          if (!fajr) const Padding(padding: EdgeInsets.only(top: 4), child: Text('المدة نفسها للظهر والعصر والمغرب والعشاء', style: TextStyle(color: C.muted, fontSize: 11.5))),
+          if (!fajr) Padding(padding: EdgeInsets.only(top: 4), child: Text('المدة نفسها للظهر والعصر والمغرب والعشاء', style: TextStyle(color: C.muted, fontSize: 11.5))),
         ],
       ]),
     );

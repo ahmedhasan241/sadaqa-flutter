@@ -91,7 +91,7 @@ class _SalawatScreenState extends State<SalawatScreen> {
       if (friday)
         AppCard(
           color: C.goldSoft,
-          child: const Row(children: [
+          child: Row(children: [
             Icon(Icons.star_rounded, color: C.gold),
             SizedBox(width: S.sm),
             Expanded(child: Text('اليوم الجمعة — «فَأَكْثِرُوا عَلَيَّ مِنَ الصَّلَاةِ فِيهِ»', style: TextStyle(fontWeight: FontWeight.w700))),
@@ -127,7 +127,7 @@ class _SalawatScreenState extends State<SalawatScreen> {
                     decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.1), border: Border.all(color: Colors.white24)),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                       Text(toAr(today), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 46, height: 1.2)),
-                      Text('من ${toAr(goal)} اليوم', style: const TextStyle(color: C.goldSoft, fontSize: 13)),
+                      Text('من ${toAr(goal)} اليوم', style: TextStyle(color: C.goldLight, fontSize: 13)),
                       const SizedBox(height: 4),
                       const Text('اضغط للعدّ', style: TextStyle(color: Colors.white54, fontSize: 11.5)),
                     ]),
@@ -152,7 +152,7 @@ class _SalawatScreenState extends State<SalawatScreen> {
       for (final (t, text, src) in _forms)
         AppCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(t, style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700)),
+            Text(t, style: TextStyle(color: C.primary, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text(text, textAlign: TextAlign.center, style: serifStyle.copyWith(fontSize: 19.5)),
             Row(children: [
@@ -272,7 +272,7 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
                 child: Text(toAr(i + 1), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
               ),
               const SizedBox(width: S.sm),
-              Expanded(child: Text(r.title, style: const TextStyle(color: C.sky, fontWeight: FontWeight.w700, fontSize: 16))),
+              Expanded(child: Text(r.title, style: TextStyle(color: C.sky, fontWeight: FontWeight.w700, fontSize: 16))),
               if (r.ayat.isNotEmpty)
                 IconButton(
                   tooltip: 'استماع',
@@ -288,7 +288,7 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
             const SizedBox(height: 4),
             Text(r.source, textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 12)),
             if (r.times > 1) ...[
-              const Divider(color: C.border),
+              Divider(color: C.border),
               Row(children: [
                 Text('تُكرَّر ${arCount(r.times, timesN)}', style: const TextStyle(fontWeight: FontWeight.w700)),
                 const Spacer(),
@@ -310,7 +310,7 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
             ],
           ]),
         ),
-      const AppCard(
+      AppCard(
         color: C.goldSoft,
         child: Text('الرقية سبب، والشافي هو الله وحده. لا تُغني عن مراجعة الطبيب، وقد قال ﷺ: «تَدَاوَوْا، فَإِنَّ اللَّهَ لَمْ يَضَعْ دَاءً إِلَّا وَضَعَ لَهُ دَوَاءً» — رواه أبو داود والترمذي.', style: TextStyle(fontSize: 13.5, height: 1.8)),
       ),

@@ -35,18 +35,25 @@ class AppCard extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
-  final Color color;
+  final Color? color;
   /// A band of light sweeps across now and then, for the cards that matter most.
   final bool shine;
   final Gradient? gradient;
-  const AppCard({super.key, required this.child, this.onTap, this.padding = const EdgeInsets.all(S.lg), this.color = C.card, this.shine = false, this.gradient});
+  const AppCard({super.key, required this.child, this.onTap, this.padding = const EdgeInsets.all(S.lg), this.color, this.shine = false, this.gradient});
 
   @override
   Widget build(BuildContext context) {
     final box = AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       clipBehavior: shine ? Clip.antiAlias : Clip.none,
-      decoration: BoxDecoration(color: color, gradient: gradient, borderRadius: BorderRadius.circular(R.lg), boxShadow: cardShadow),
+      decoration: BoxDecoration(
+        color: color ?? C.card,
+        gradient: gradient,
+        borderRadius: BorderRadius.circular(R.lg),
+        // On the dark theme a shadow cannot be seen, so a hairline edge separates the card instead.
+        border: C.dark && gradient == null ? Border.all(color: C.border) : null,
+        boxShadow: C.dark ? null : cardShadow,
+      ),
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(R.lg),
@@ -76,10 +83,10 @@ class SectionTitle extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: S.sm),
       child: Row(children: [
-        const Spin(child: Icon(Icons.star_rounded, color: C.gold, size: 20)),
+        Spin(child: Icon(Icons.star_rounded, color: C.gold, size: 20)),
         const SizedBox(width: S.sm),
         Expanded(child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18))),
-        if (action != null) GestureDetector(onTap: onAction, child: Text(action!, style: const TextStyle(color: C.primary, fontWeight: FontWeight.w600, fontSize: 13))),
+        if (action != null) GestureDetector(onTap: onAction, child: Text(action!, style: TextStyle(color: C.primary, fontWeight: FontWeight.w600, fontSize: 13))),
       ]),
     );
   }
@@ -124,7 +131,7 @@ class HeroBanner extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(S.xl, S.lg + 2, S.xl, S.lg + 2),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (kicker != null) Text(kicker!, style: const TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 12.5)),
+            if (kicker != null) Text(kicker!, style: TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 12.5)),
             Padding(
               padding: EdgeInsetsDirectional.only(end: icon != null ? 70 : 0),
               child: Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 22, height: 1.5)),
@@ -160,14 +167,14 @@ class HeroBanner extends StatelessWidget {
 class IconCircle extends StatelessWidget {
   final IconData icon;
   final double size;
-  final Color color, bg;
-  const IconCircle(this.icon, {super.key, this.size = 44, this.color = C.primary, this.bg = C.primarySoft});
+  final Color? color, bg;
+  const IconCircle(this.icon, {super.key, this.size = 44, this.color, this.bg});
   @override
   Widget build(BuildContext context) => Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-        child: Icon(icon, size: size * 0.5, color: color),
+        decoration: BoxDecoration(color: bg ?? C.primarySoft, shape: BoxShape.circle),
+        child: Icon(icon, size: size * 0.5, color: color ?? C.primary),
       );
 }
 
@@ -176,10 +183,10 @@ class Tile extends StatefulWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final Color tint, bg;
+  final Color? tint, bg;
   /// When set, the icon sits on a colourful gradient square instead of a tinted circle.
   final List<Color>? colors;
-  const Tile({super.key, required this.icon, required this.label, required this.onTap, this.tint = C.primary, this.bg = C.primarySoft, this.colors});
+  const Tile({super.key, required this.icon, required this.label, required this.onTap, this.tint, this.bg, this.colors});
   @override
   State<Tile> createState() => _TileState();
 }
@@ -197,11 +204,15 @@ class _TileState extends State<Tile> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final icon = widget.colors != null ? GradientIcon(widget.icon, widget.colors!, size: 44) : IconCircle(widget.icon, color: widget.tint, bg: widget.bg);
+    // Every tile has the same shape: the icon at a fixed spot on top and a label box exactly two
+    // lines tall (one-line labels sit in its middle), so icons and labels line up across the grid.
+    const fontSize = 12.5, lineHeight = 1.45;
+    final labelBox = MediaQuery.textScalerOf(context).scale(fontSize) * lineHeight * 2 + 2;
     return Listener(
       onPointerDown: (_) => MediaQuery.of(context).disableAnimations ? null : w.forward(from: 0),
       child: AppCard(
       onTap: widget.onTap,
-      padding: const EdgeInsets.symmetric(vertical: S.lg, horizontal: S.xs),
+      padding: const EdgeInsets.fromLTRB(S.xs, S.md + 2, S.xs, S.md),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         AnimatedBuilder(
           animation: w,
@@ -214,24 +225,48 @@ class _TileState extends State<Tile> with SingleTickerProviderStateMixin {
           },
         ),
         const SizedBox(height: S.sm),
-        Text(widget.label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, height: 1.5)),
+        SizedBox(
+          height: labelBox,
+          child: Center(
+            child: Text(
+              widget.label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: fontSize, height: lineHeight),
+            ),
+          ),
+        ),
       ]),
       ),
     );
   }
 }
 
-/// Grid of [Tile]s, 3 per row.
+/// Grid of [Tile]s, 3 per row, all the same width; tiles in a row share one height. A last row
+/// that is not full is centred instead of hugging one side.
 class TileGrid extends StatelessWidget {
   final List<Widget> tiles;
   final int columns;
   const TileGrid(this.tiles, {super.key, this.columns = 3});
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, c) {
-      const gap = S.sm;
-      final w = (c.maxWidth - gap * (columns - 1)) / columns;
-      return Wrap(spacing: gap, runSpacing: gap, children: [for (final t in tiles) SizedBox(width: w, child: t)]);
+    const gap = S.sm + 2;
+    return LayoutBuilder(builder: (context, box) {
+      final w = (box.maxWidth - gap * (columns - 1)) / columns;
+      return Column(children: [
+        for (var r = 0; r < tiles.length; r += columns) ...[
+          if (r > 0) const SizedBox(height: gap),
+          IntrinsicHeight(
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (var k = 0; k < columns && r + k < tiles.length; k++) ...[
+                if (k > 0) const SizedBox(width: gap),
+                SizedBox(width: w, child: tiles[r + k]),
+              ],
+            ]),
+          ),
+        ],
+      ]);
     });
   }
 }
@@ -241,13 +276,20 @@ class ChipBar<T> extends StatelessWidget {
   final List<(T, String)> items;
   final T? value;
   final ValueChanged<T> onChanged;
-  final Color fill;
-  const ChipBar({super.key, required this.items, required this.value, required this.onChanged, this.fill = C.card});
+  final Color? fill;
+  const ChipBar({super.key, required this.items, required this.value, required this.onChanged, this.fill});
+
+  /// «لوالديك · ١٥», «الكل (٣٠)», «المحفوظات ٤» → label and count: the count is drawn as a small badge,
+  /// since an Arabic-Indic number beside «·» reads as one more digit («١٥ ·» looks like «١٥٠»).
+  static final _count = RegExp(r'^(.*?\S)\s*(?:[·،]\s*|\(\s*)?([٠-٩]+)\)?$');
+  static final _digits = RegExp(r'^[٠-٩\s]+$');
 
   @override
   Widget build(BuildContext context) {
+    // Taller with a larger system / app text size, so the labels are never clipped.
+    final h = math.max(38.0, MediaQuery.textScalerOf(context).scale(13) + 22);
     return SizedBox(
-      height: 38,
+      height: h,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: items.length,
@@ -255,6 +297,8 @@ class ChipBar<T> extends StatelessWidget {
         itemBuilder: (_, i) {
           final (v, label) = items[i];
           final on = v == value;
+          final m = _count.firstMatch(label);
+          final counted = m != null && !_digits.hasMatch(m[1]!);
           return _KeepVisible(
             on: on,
             child: PressScale(
@@ -266,11 +310,11 @@ class ChipBar<T> extends StatelessWidget {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 260),
                 curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
+                padding: EdgeInsetsDirectional.only(start: 14, end: counted ? 8 : 14),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   gradient: on ? const LinearGradient(colors: G.primary) : null,
-                  color: on ? null : fill,
+                  color: on ? null : (fill ?? C.card),
                   borderRadius: BorderRadius.circular(99),
                   border: Border.all(color: on ? C.primary : C.border),
                   boxShadow: on ? const [BoxShadow(color: Color(0x33115A4C), blurRadius: 8, offset: Offset(0, 3))] : null,
@@ -278,7 +322,19 @@ class ChipBar<T> extends StatelessWidget {
                 child: AnimatedDefaultTextStyle(
                   duration: const Duration(milliseconds: 220),
                   style: TextStyle(fontFamily: F.ui, fontWeight: on ? FontWeight.w700 : FontWeight.w600, fontSize: 13, color: on ? Colors.white : C.text),
-                  child: Text(label),
+                  child: counted
+                      ? Row(mainAxisSize: MainAxisSize.min, children: [
+                          Text(m[1]!),
+                          const SizedBox(width: 6),
+                          Container(
+                            constraints: const BoxConstraints(minWidth: 22),
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(color: on ? Colors.white.withValues(alpha: 0.22) : C.primarySoft, borderRadius: BorderRadius.circular(99)),
+                            child: Text(m[2]!, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: on ? Colors.white : C.primary, height: 1.7)),
+                          ),
+                        ])
+                      : Text(label),
                 ),
               ),
             ),
@@ -335,7 +391,7 @@ class SwitchRow extends StatelessWidget {
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
-          if (sub != null) Text(sub!, style: const TextStyle(color: C.muted, fontSize: 12.5, height: 1.6)),
+          if (sub != null) Text(sub!, style: TextStyle(color: C.muted, fontSize: 12.5, height: 1.6)),
         ]),
       ),
       Switch(value: value, onChanged: onChanged),
@@ -349,14 +405,15 @@ class AppButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final IconData? icon;
   final bool outline;
-  final Color color;
-  const AppButton(this.title, {super.key, this.onPressed, this.icon, this.outline = false, this.color = C.primary});
+  final Color? color;
+  const AppButton(this.title, {super.key, this.onPressed, this.icon, this.outline = false, this.color});
   @override
   Widget build(BuildContext context) {
+    final color = this.color ?? C.primary;
     final style = outline
         ? OutlinedButton.styleFrom(
             foregroundColor: color,
-            side: const BorderSide(color: C.border),
+            side: BorderSide(color: C.border),
             backgroundColor: C.card,
             minimumSize: const Size.fromHeight(46),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
@@ -382,10 +439,10 @@ class AppButton extends StatelessWidget {
   }
 }
 
-const mutedStyle = TextStyle(color: C.muted, fontSize: 13, height: 1.6);
+TextStyle get mutedStyle => TextStyle(color: C.muted, fontSize: 13, height: 1.6);
 const bodyStyle = TextStyle(fontSize: 15.5, height: 1.8);
-const serifStyle = TextStyle(fontFamily: F.serif, fontSize: 21, height: 1.9, color: C.text);
-const quranStyle = TextStyle(fontFamily: F.quran, fontSize: 23, height: 2.1, color: Color(0xFF1B1B1B));
+TextStyle get serifStyle => TextStyle(fontFamily: F.serif, fontSize: 21, height: 1.9, color: C.text);
+TextStyle get quranStyle => TextStyle(fontFamily: F.quran, fontSize: 23, height: 2.1, color: C.dark ? const Color(0xFFEDEFEA) : const Color(0xFF1B1B1B));
 
 /// Ionicons names used in the data → Material icons.
 IconData iconFor(String? name) => switch (name) {
@@ -429,3 +486,70 @@ IconData iconFor(String? name) => switch (name) {
       'partly-sunny' => Icons.wb_twilight_rounded,
       _ => Icons.auto_stories_rounded,
     };
+
+/// Shown while a screen's data loads: placeholder cards that gently pulse, instead of a bare spinner.
+class LoadingPage extends StatelessWidget {
+  final String? title;
+  const LoadingPage({super.key, this.title});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: title == null ? null : Text(title!)),
+      body: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, S.lg),
+        children: const [
+          Skeleton(height: 150, radius: R.xl),
+          SizedBox(height: S.md),
+          Skeleton(height: 38, radius: 99, width: 260),
+          SizedBox(height: S.md),
+          Skeleton(height: 84),
+          SizedBox(height: S.md),
+          Skeleton(height: 84),
+          SizedBox(height: S.md),
+          Skeleton(height: 84),
+          SizedBox(height: S.md),
+          Skeleton(height: 84),
+        ],
+      ),
+    );
+  }
+}
+
+/// A rounded placeholder block that breathes between two shades.
+class Skeleton extends StatefulWidget {
+  final double height;
+  final double? width;
+  final double radius;
+  const Skeleton({super.key, required this.height, this.width, this.radius = R.lg});
+  @override
+  State<Skeleton> createState() => _SkeletonState();
+}
+
+class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: AnimatedBuilder(
+        animation: c,
+        builder: (_, _) => Container(
+          width: widget.width,
+          height: widget.height,
+          decoration: BoxDecoration(
+            color: Color.lerp(C.card, C.border, 0.35 + 0.45 * Curves.easeInOut.transform(c.value)),
+            borderRadius: BorderRadius.circular(widget.radius),
+          ),
+        ),
+      ),
+    );
+  }
+}

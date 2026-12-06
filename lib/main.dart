@@ -9,6 +9,7 @@ import 'screens/home.dart';
 import 'screens/more.dart';
 import 'screens/quran.dart';
 import 'screens/listen.dart';
+import 'services/appearance.dart';
 import 'services/crash.dart';
 import 'services/home_widget.dart';
 import 'services/notify.dart';
@@ -25,6 +26,7 @@ Future<void> main() async {
   await Notify.init();
   await Player.init();
   Player.wire();
+  await Appearance.load();
   runApp(const SadaqaApp());
   // Once the first screen is up: find where the phone is (prayer times follow it), then plan the reminders.
   Future.delayed(const Duration(seconds: 2), () async {
@@ -36,8 +38,41 @@ Future<void> main() async {
   Prayer.changed.addListener(HomeWidget.update);
 }
 
-class SadaqaApp extends StatelessWidget {
+class SadaqaApp extends StatefulWidget {
   const SadaqaApp({super.key});
+  @override
+  State<SadaqaApp> createState() => _SadaqaAppState();
+}
+
+class _SadaqaAppState extends State<SadaqaApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    Appearance.changed.addListener(_repaint);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    Appearance.changed.removeListener(_repaint);
+    super.dispose();
+  }
+
+  /// The phone switched light/dark: «تلقائي» follows it.
+  @override
+  void didChangePlatformBrightness() => Appearance.apply();
+
+  /// Colours are read while building, so every screen (open pages too) is built again.
+  void _repaint() {
+    setState(() {});
+    void mark(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(mark);
+    }
+
+    (context as Element).visitChildren(mark);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,8 +90,42 @@ class SadaqaApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
       ],
       // The mini player sits under every screen while a surah, radio or podcast plays.
-      builder: (context, child) => Column(children: [Expanded(child: child!), const MiniPlayer()]),
+      builder: (context, child) => ValueListenableBuilder<double>(
+        valueListenable: Appearance.textScale,
+        builder: (context, k, _) {
+          final mq = MediaQuery.of(context);
+          return MediaQuery(
+            data: mq.copyWith(textScaler: TextScaler.linear((mq.textScaler.scale(10) / 10 * k).clamp(0.8, 2.0))),
+            child: Column(children: [Expanded(child: _Readable(child: child!)), const MiniPlayer()]),
+          );
+        },
+      ),
       home: const IntroOverlay(child: Shell()),
+    );
+  }
+}
+
+/// On tablets, unfolded phones and landscape the pages keep a comfortable reading width in the
+/// middle instead of stretching cards and lines across the whole screen.
+class _Readable extends StatelessWidget {
+  final Widget child;
+  const _Readable({required this.child});
+  static const maxWidth = 720.0;
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    if (mq.size.width <= maxWidth + 48) return child;
+    final side = (mq.size.width - maxWidth) / 2;
+    return ColoredBox(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: side),
+        child: MediaQuery(
+          // Screens that size things from the screen width see the column they live in.
+          data: mq.copyWith(size: Size(maxWidth, mq.size.height), padding: mq.padding.copyWith(left: 0, right: 0), viewPadding: mq.viewPadding.copyWith(left: 0, right: 0)),
+          child: child,
+        ),
+      ),
     );
   }
 }
@@ -146,10 +215,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         child: Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: C.card,
             borderRadius: BorderRadius.circular(26),
             border: Border.all(color: C.border),
-            boxShadow: const [BoxShadow(color: Color(0x22113C32), blurRadius: 18, offset: Offset(0, 6))],
+            boxShadow: C.dark ? null : const [BoxShadow(color: Color(0x22113C32), blurRadius: 18, offset: Offset(0, 6))],
           ),
           child: SizedBox(
             height: 64,
@@ -187,7 +256,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                         ),
                       ),
                       const SizedBox(height: 3),
-                      Text(label, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: tab == i ? FontWeight.w700 : FontWeight.w400, color: tab == i ? C.primary : C.muted)),
+                      // Shrinks rather than cuts «صدقة جارية» on narrow phones or with large text.
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: tab == i ? FontWeight.w700 : FontWeight.w400, color: tab == i ? C.primary : C.muted))),
+                      ),
                     ]),
                   ),
                 ),

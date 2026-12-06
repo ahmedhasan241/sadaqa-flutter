@@ -59,7 +59,7 @@ class _ListenScreenState extends State<ListenScreen> {
         AppButton('إعادة المحاولة', onPressed: _load),
       ]);
     }
-    if (a == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (a == null) return const LoadingPage();
     final list = a.where(_matches).toList();
     final recitations = a.fold<int>(0, (n, r) => n + r.moshaf.length);
     final riwayat = {for (final r in a) for (final m in r.moshaf) riwayaOf(m)}.length;
@@ -68,7 +68,7 @@ class _ListenScreenState extends State<ListenScreen> {
       body: ListView.separated(
         padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 100),
         itemCount: list.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(height: S.sm),
+        separatorBuilder: (_, _) => const SizedBox(height: S.md),
         itemBuilder: (_, i) {
           if (i == 0) {
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -85,9 +85,9 @@ class _ListenScreenState extends State<ListenScreen> {
                   hintText: 'ابحث عن قارئ… (مثال: المنشاوي، الحصري)',
                   prefixIcon: const Icon(Icons.search_rounded),
                   filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: const BorderSide(color: C.border)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: const BorderSide(color: C.border)),
+                  fillColor: C.card,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: C.border)),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: C.border)),
                 ),
               ),
               const SizedBox(height: S.md),
@@ -102,7 +102,7 @@ class _ListenScreenState extends State<ListenScreen> {
             padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.sm),
             onTap: () => go(context, ReciterScreen(reciter: r)),
             child: Row(children: [
-              const IconCircle(Icons.mic_rounded, size: 40, bg: C.goldSoft),
+              IconCircle(Icons.mic_rounded, size: 40, bg: C.goldSoft),
               const SizedBox(width: S.md),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -198,7 +198,7 @@ class _ReciterScreenState extends State<ReciterScreen> {
             ),
           ]),
           const SizedBox(height: S.sm),
-          Text('${riwayaOf(moshaf)} · ${arCount(surahs.length, _surahN)}', style: mutedStyle),
+          Text('${riwayaOf(moshaf)}، ${arCount(surahs.length, _surahN)}', style: mutedStyle),
           const SizedBox(height: S.sm),
           for (final t in _tracks) ...[
             AppCard(
@@ -209,15 +209,15 @@ class _ReciterScreenState extends State<ReciterScreen> {
                   width: 34,
                   height: 34,
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(color: C.goldSoft, shape: BoxShape.circle),
-                  child: Text(toAr(int.parse(t.id.split('-').last)), style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 12)),
+                  decoration: BoxDecoration(color: C.goldSoft, shape: BoxShape.circle),
+                  child: Text(toAr(int.parse(t.id.split('-').last)), style: TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 12)),
                 ),
                 const SizedBox(width: S.md),
                 Expanded(child: Text(t.title, style: const TextStyle(fontFamily: F.quran, fontSize: 19, height: 2))),
                 Icon(cur?.id == t.id ? Icons.graphic_eq_rounded : Icons.play_circle_rounded, color: C.primary),
               ]),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: S.md),
           ],
         ]),
       ),
@@ -244,7 +244,7 @@ class _RadioScreenState extends State<RadioScreen> {
   @override
   Widget build(BuildContext context) {
     final r = radios;
-    if (r == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (r == null) return const LoadingPage();
     final list = q.isEmpty ? r : r.where((x) => (x['name'] as String).contains(q)).toList();
     return ValueListenableBuilder<Track?>(
       valueListenable: Player.current,
@@ -253,7 +253,7 @@ class _RadioScreenState extends State<RadioScreen> {
         if (r.isEmpty) const Text('تعذّر تحميل الإذاعات — تحقق من الاتصال', textAlign: TextAlign.center),
         TextField(
           onChanged: (v) => setState(() => q = v.trim()),
-          decoration: InputDecoration(hintText: 'ابحث عن إذاعة', prefixIcon: const Icon(Icons.search_rounded), filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md))),
+          decoration: InputDecoration(hintText: 'ابحث عن إذاعة', prefixIcon: const Icon(Icons.search_rounded), filled: true, fillColor: C.card, border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md))),
         ),
         for (final x in list)
           AppCard(
@@ -287,7 +287,7 @@ class MiniPlayer extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: 6),
               child: Row(children: [
-                const Icon(Icons.graphic_eq_rounded, color: C.gold),
+                Icon(Icons.graphic_eq_rounded, color: C.gold),
                 const SizedBox(width: S.sm),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

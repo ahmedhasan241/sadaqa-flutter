@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
+import '../services/appearance.dart';
 import '../services/notify.dart';
 import '../services/reciters.dart';
 import 'listen.dart';
@@ -72,14 +73,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final v = s;
-    if (v == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (v == null) return const LoadingPage();
     const gap = SizedBox(height: 14);
     return AppPage(title: 'الإعدادات والتنبيهات', children: [
       AppCard(
         color: C.primary,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(count == null ? '…' : '${arCount(count!, scheduledN)} للأيام القادمة', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17)),
-          const Text('تُحدَّث تلقائيًا حسب مواقيت مدينتك كلما فتحت التطبيق.', style: TextStyle(color: C.goldSoft, fontSize: 13)),
+          Text('تُحدَّث تلقائيًا حسب مواقيت مدينتك كلما فتحت التطبيق.', style: TextStyle(color: C.goldLight, fontSize: 13)),
           const SizedBox(height: S.sm),
           AppButton('إرسال تنبيه تجريبي', color: C.gold, onPressed: () => _test('reminders')),
           if (msg != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(msg!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white))),
@@ -89,7 +90,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         AppCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const Text('⏰ الأذان في وقته بالضبط', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-            const Text('الهاتف قد يؤخّر التنبيهات لتوفير البطارية. فعّل «المنبّهات والتذكيرات» لصدقة جارية ليصلك الأذان في موعده تمامًا.', style: mutedStyle),
+            Text('الهاتف قد يؤخّر التنبيهات لتوفير البطارية. فعّل «المنبّهات والتذكيرات» لصدقة جارية ليصلك الأذان في موعده تمامًا.', style: mutedStyle),
             const SizedBox(height: S.sm),
             AppButton('تفعيل المنبّهات والتذكيرات', outline: true, icon: Icons.alarm_rounded, onPressed: () async {
               await Notify.requestExact();
@@ -98,6 +99,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
             }),
           ]),
         ),
+      const SectionTitle('المظهر'),
+      AppCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _choice<String>('الوضع الليلي', Appearance.mode.value, const [('system', 'تلقائي حسب الهاتف'), ('light', '☀️ فاتح'), ('dark', '🌙 داكن')], (m) async {
+            await Appearance.set(m);
+            if (mounted) setState(() {});
+          }),
+          const SizedBox(height: 6),
+          Text('الداكن أريح للعين في الليل ويوفّر البطارية في الشاشات الحديثة.', style: mutedStyle),
+          const SizedBox(height: S.md),
+          _choice<double>('حجم الخط في التطبيق', Appearance.textScale.value, const [(0.9, 'صغير'), (1.0, 'عادي'), (1.12, 'كبير'), (1.25, 'كبير جدًا')], (v) async {
+            await Appearance.setTextScale(v);
+            if (mounted) setState(() {});
+          }),
+        ]),
+      ),
       const SectionTitle('المدينة ومواقيت الصلاة'),
       AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -144,7 +161,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(children: [
-                const Icon(Icons.tune_rounded, color: C.primary, size: 20),
+                Icon(Icons.tune_rounded, color: C.primary, size: 20),
                 const SizedBox(width: S.sm),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -155,7 +172,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ]),
                 ),
-                const Icon(Icons.chevron_left_rounded, color: C.muted),
+                Icon(Icons.chevron_left_rounded, color: C.muted),
               ]),
             ),
           ),
@@ -174,13 +191,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _load();
         },
         child: Row(children: [
-          const IconCircle(Icons.alarm_rounded, bg: C.goldSoft, color: C.primary),
+          IconCircle(Icons.alarm_rounded, bg: C.goldSoft, color: C.primary),
           const SizedBox(width: S.md),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('منبهات قبل الصلاة', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
             Text(v.alarms ? 'مفعّلة — الفجر قبل ${toAr(v.alarmFajrBefore)} د، وباقي الصلوات قبل ${toAr(v.alarmBefore)} د' : 'متوقفة — اضغط لتفعيلها', style: mutedStyle),
           ])),
-          const Icon(Icons.chevron_left_rounded, color: C.muted),
+          Icon(Icons.chevron_left_rounded, color: C.muted),
         ]),
       ),
       AppCard(
@@ -196,7 +213,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             gap,
             _choice<int>('إن لم تسجّل الصلاة ذكّرني بعد', v.prayerNag, const [(0, 'بدون'), (10, '١٠ د'), (15, '١٥ د'), (20, '٢٠ د'), (30, '٣٠ د')], (x) => _update((s) => s.prayerNag = x)),
-            if (v.prayerNag > 0) const Text('تذكيران بعد الأذان — «هل صلّيت؟» ثم «لا تؤخّر صلاتك» — ويتوقفان فور تسجيل الصلاة.', style: mutedStyle),
+            if (v.prayerNag > 0) Text('تذكيران بعد الأذان — «هل صلّيت؟» ثم «لا تؤخّر صلاتك» — ويتوقفان فور تسجيل الصلاة.', style: mutedStyle),
             gap,
             _choice<String>('صوت تنبيه الصلاة', v.prayerSound, [('adhan', '🕌 الأذان'), ..._sounds], (x) => _update((s) => s.prayerSound = x)),
             gap,
@@ -209,7 +226,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       const SectionTitle('تذكيرات متنوعة طوال اليوم'),
       AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('كل مرة تذكير مختلف: ذكر بصوت مسجَّل، أو آية، أو حديث صحيح، أو دعاء — وكل تذكير يفتح الشاشة المناسبة له.', style: mutedStyle),
+          Text('كل مرة تذكير مختلف: ذكر بصوت مسجَّل، أو آية، أو حديث صحيح، أو دعاء — وكل تذكير يفتح الشاشة المناسبة له.', style: mutedStyle),
           gap,
           _choice<int>('كل', v.dhikrEvery, const [(0, 'إيقاف'), (5, '٥ دقائق'), (10, '١٠ دقائق'), (15, '١٥ دقيقة'), (30, '٣٠ دقيقة'), (60, 'ساعة')], (x) => _update((s) => s.dhikrEvery = x)),
           if (v.dhikrEvery > 0) ...[
@@ -227,7 +244,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _choice<int>('تذكير بالصلاة على النبي ﷺ', v.salawatEvery, const [(0, 'إيقاف'), (2, 'كل دقيقتين'), (5, 'كل ٥ دقائق'), (10, '١٠ دقائق'), (15, '١٥ دقيقة'), (30, '٣٠ دقيقة'), (60, 'كل ساعة')], (x) => _update((s) => s.salawatEvery = x)),
           if (v.salawatEvery > 0) ...[
-            const Text('«صلّي على محمد ﷺ» بصوت مسموع، طوال اليوم والليل، ويحلّ كل تنبيه محل السابق فلا تتراكم. اضغط عليه لتفتح عدّاد الصلاة على النبي ﷺ.', style: mutedStyle),
+            Text('«صلّي على محمد ﷺ» بصوت مسموع، طوال اليوم والليل، ويحلّ كل تنبيه محل السابق فلا تتراكم. اضغط عليه لتفتح عدّاد الصلاة على النبي ﷺ.', style: mutedStyle),
             Align(alignment: AlignmentDirectional.centerStart, child: TextButton.icon(onPressed: () => _test('salawat'), icon: const Icon(Icons.volume_up_rounded), label: const Text('جرّب صوت «صلّي على محمد»'))),
           ],
         ]),
@@ -241,8 +258,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Row(children: [
           const IconCircle(Icons.mic_rounded),
           const SizedBox(width: S.md),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(reciter, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)), const Text('لتشغيل السور من المصحف — افتح أي قارئ واضغط «اجعله القارئ الافتراضي»', style: mutedStyle)])),
-          const Icon(Icons.chevron_left_rounded, color: C.muted),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(reciter, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)), Text('لتشغيل السور من المصحف — افتح أي قارئ واضغط «اجعله القارئ الافتراضي»', style: mutedStyle)])),
+          Icon(Icons.chevron_left_rounded, color: C.muted),
         ]),
       ),
       const SectionTitle('الأذكار والتذكيرات'),
@@ -271,16 +288,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       AppCard(
         onTap: () => go(context, const AboutScreen()),
         child: Row(children: [
-          const IconCircle(Icons.info_rounded, bg: C.goldSoft, color: C.gold),
+          IconCircle(Icons.info_rounded, bg: C.goldSoft, color: C.gold),
           const SizedBox(width: S.md),
-          const Expanded(
+          Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('عن التطبيق والمصادر', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
               Text('مجاني بالكامل · الخصوصية · المصادر والتراخيص', style: mutedStyle),
             ]),
           ),
-          Text(toAr(appVersion), style: mutedStyle),
-          const Icon(Icons.chevron_left_rounded, color: C.muted),
+          Text(appVersion, style: mutedStyle),
+          Icon(Icons.chevron_left_rounded, color: C.muted),
         ]),
       ),
     ]);

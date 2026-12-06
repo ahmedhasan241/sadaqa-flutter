@@ -25,6 +25,11 @@ import 'misc.dart';
 import 'mushaf.dart';
 import 'plans.dart';
 import 'podcasts.dart';
+import 'prophets.dart';
+import 'feelings.dart';
+import 'sahaba.dart';
+import 'quran_stories.dart';
+import 'nawawi.dart';
 import 'quran_duas.dart';
 import 'quran_extra.dart' show shortSurah;
 import 'seasons.dart';
@@ -116,6 +121,7 @@ class _Index {
     await _stage(_basics);
     await _stage(_texts);
     await _stage(_learn);
+    await _stage(_stories);
     await _stage(_quran);
     done = true;
     version.value++;
@@ -245,6 +251,87 @@ class _Index {
     }
   }
 
+  /// Prophets' stories, the seerah timeline, deeds with great rewards and the voluntary fasts.
+  static Future<void> _stories(List<_Hit> out) async {
+    try {
+      final ps = ((await Repo.load('prophets'))['prophets'] as List).cast<Map>();
+      for (final (i, p) in ps.indexed) {
+        final body = [for (final x in (p['sections'] as List? ?? const [])) '${x['title']} ${x['body']}', ...(p['lessons'] as List? ?? const [])].join(' ');
+        out.add(_Hit(SearchGroup.learn, p['name'] ?? '', where: 'قصص الأنبياء', sub: p['summary'] ?? '', body: body, open: (c) => go(c, ProphetScreen(all: ps, index: i))));
+      }
+    } catch (_) {}
+    try {
+      final sr = await Repo.load('seerah');
+      for (final ph in (sr['phases'] as List? ?? const []).cast<Map>()) {
+        for (final e in (ph['events'] as List? ?? const []).cast<Map>()) {
+          out.add(_Hit(SearchGroup.learn, e['title'] ?? '', where: 'السيرة النبوية · ${ph['title']}', sub: e['when'] ?? '', body: '${e['body'] ?? ''} ${e['lesson'] ?? ''}', open: (c) => _path(c, '/seerah')));
+        }
+      }
+      for (final k in const ['wives', 'children', 'battles']) {
+        for (final e in (sr[k] as List? ?? const []).cast<Map>()) {
+          out.add(_Hit(SearchGroup.learn, e['name'] ?? '', where: 'السيرة النبوية', sub: e['note'] ?? '', open: (c) => _path(c, '/seerah')));
+        }
+      }
+    } catch (_) {}
+    try {
+      for (final sc in ((await Repo.load('deeds'))['sections'] as List).cast<Map>()) {
+        for (final it in (sc['items'] as List).cast<Map>()) {
+          out.add(_Hit(SearchGroup.worship, it['title'] ?? '', where: 'أعمال بأجور عظيمة · ${sc['title']}', sub: it['reward'] ?? '', extra: it['text'] ?? '', open: (c) => _path(c, '/deeds')));
+        }
+      }
+    } catch (_) {}
+    try {
+      for (final t in ((await Repo.load('fasting'))['types'] as List).cast<Map>()) {
+        out.add(_Hit(SearchGroup.worship, t['title'] ?? '', where: 'صيام التطوع', sub: t['when'] ?? '', extra: t['virtue'] ?? '', open: (c) => _path(c, '/fasting')));
+      }
+    } catch (_) {}
+    try {
+      final sh = ((await Repo.load('sahaba'))['sahaba'] as List).cast<Map>();
+      for (final (i, p) in sh.indexed) {
+        final body = [for (final x in (p['sections'] as List? ?? const [])) '${x['title']} ${x['body']}', ...(p['lessons'] as List? ?? const [])].join(' ');
+        out.add(_Hit(SearchGroup.learn, p['name'] ?? '', where: 'قصص الصحابة', sub: p['title'] ?? '', body: '${p['summary'] ?? ''} $body', open: (c) => go(c, ProphetScreen(all: sh, index: i, readKey: 'sahabaRead', ayatTitle: 'من القرآن', colors: sahabaColors, icon: Icons.groups_rounded, footer: 'المصادر: القرآن الكريم وصحيح السنة وكتب السير المعتمدة. رضي الله عن الصحابة أجمعين.'))));
+      }
+    } catch (_) {}
+    try {
+      final fl = ((await Repo.load('feelings'))['feelings'] as List).cast<Map>();
+      for (final (i, f) in fl.indexed) {
+        out.add(_Hit(SearchGroup.worship, '${f['emoji'] ?? ''} ${f['title'] ?? ''}', where: 'آيات وأدعية لمشاعرك', sub: f['lead'] ?? '', open: (c) => go(c, FeelingScreen(all: fl, index: i))));
+      }
+    } catch (_) {}
+    try {
+      final nw = ((await Repo.load('nawawi_sharh'))['hadith'] as List).cast<Map>();
+      for (final (i, h) in nw.indexed) {
+        out.add(_Hit(SearchGroup.learn, '${h['title'] ?? ''}', where: 'الأربعون النووية · الحديث ${toAr(h['n'] ?? i + 1)}', sub: '${h['text'] ?? ''}', body: '${h['sharh'] ?? ''}', open: (c) => go(c, NawawiHadithScreen(all: nw, index: i))));
+      }
+    } catch (_) {}
+    try {
+      final qd = ((await Repo.load('qudsi'))['hadith'] as List).cast<Map>();
+      for (final (i, h) in qd.indexed) {
+        out.add(_Hit(SearchGroup.learn, '${h['title'] ?? ''}', where: 'الأحاديث القدسية · الحديث ${toAr(h['n'] ?? i + 1)}', sub: '${h['text'] ?? ''}', body: '${h['sharh'] ?? ''}', extra: 'حديث قدسي', open: (c) => go(c, NawawiHadithScreen(all: qd, index: i, set: qudsiSet))));
+      }
+    } catch (_) {}
+    try {
+      final qs = ((await Repo.load('quran_stories'))['stories'] as List).cast<Map>();
+      for (final (i, p) in qs.indexed) {
+        final body = [for (final x in (p['sections'] as List? ?? const [])) '${x['title']} ${x['body']}', ...(p['lessons'] as List? ?? const [])].join(' ');
+        out.add(_Hit(SearchGroup.learn, p['name'] ?? '', where: 'قصص القرآن', sub: p['summary'] ?? '', body: body, open: (c) => go(c, quranStoryPage(qs, i))));
+      }
+    } catch (_) {}
+    try {
+      for (final it in ((await Repo.load('surah_virtues'))['items'] as List).cast<Map>()) {
+        out.add(_Hit(SearchGroup.learn, 'فضل ${it['title'] ?? ''}', where: 'فضائل السور والآيات', sub: it['virtue'] ?? '', open: (c) => _path(c, '/surah-virtues')));
+      }
+    } catch (_) {}
+    try {
+      final kd = await Repo.load('kids');
+      for (final k in const ['duas', 'adab']) {
+        for (final x in (kd[k] as List? ?? const []).cast<Map>()) {
+          out.add(_Hit(k == 'duas' ? SearchGroup.duas : SearchGroup.worship, x['title'] ?? '', where: k == 'duas' ? 'ركن الطفل · أدعية' : 'ركن الطفل · آداب', sub: x['text'] ?? x['body'] ?? '', open: (c) => _path(c, '/kids')));
+        }
+      }
+    } catch (_) {}
+  }
+
   /// Every ayah of the Quran, searched in its plain spelling; opens the Mushaf on its page.
   static Future<void> _quran(List<_Hit> out) async {
     final q = await Repo.quran();
@@ -261,7 +348,7 @@ class _Index {
         final s = a[0] as int, n = a[1] as int;
         var key = keys[k];
         if (n == 1 && s != 1 && key.startsWith(basmala)) key = key.substring(basmala.length);
-        out.add(_Hit(SearchGroup.quran, a[2] as String, where: 'سورة ${surahs[s - 1]} · آية ${toAr(n)} · صفحة ${toAr(page)}', look: _Look.quran, key: key, tkey: key, open: (c) => go(c, MushafScreen(page: page))));
+        out.add(_Hit(SearchGroup.quran, a[2] as String, where: 'سورة ${surahs[s - 1]}، آية ${toAr(n)}، صفحة ${toAr(page)}', look: _Look.quran, key: key, tkey: key, open: (c) => go(c, MushafScreen(page: page))));
         k++;
       }
     }
@@ -272,7 +359,7 @@ class _Index {
     final all = await Reciters.all().timeout(const Duration(seconds: 30));
     for (final r in all) {
       final n = r.moshaf.length;
-      out.add(_Hit(SearchGroup.reciters, r.name, where: n > 1 ? 'قارئ · ${toAr(n)} تلاوات' : 'قارئ', look: _Look.place, icon: Icons.mic_rounded, extra: r.moshaf.map((m) => m.name).join(' '), open: (c) => go(c, ReciterScreen(reciter: r))));
+      out.add(_Hit(SearchGroup.reciters, r.name, where: n > 1 ? 'قارئ، ${toAr(n)} تلاوات' : 'قارئ', look: _Look.place, icon: Icons.mic_rounded, extra: r.moshaf.map((m) => m.name).join(' '), open: (c) => go(c, ReciterScreen(reciter: r))));
     }
   }
 }
@@ -463,10 +550,10 @@ class _UniversalSearchScreenState extends State<UniversalSearchScreen> {
                       },
                       icon: const Icon(Icons.close_rounded)),
               filled: true,
-              fillColor: Colors.white,
+              fillColor: C.card,
               contentPadding: const EdgeInsets.symmetric(vertical: 12),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: const BorderSide(color: C.border)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: const BorderSide(color: C.border)),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: C.border)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: C.border)),
             ),
           ),
         ),
@@ -486,7 +573,7 @@ class _UniversalSearchScreenState extends State<UniversalSearchScreen> {
               },
             ),
           ),
-        if (!_Index.done) const LinearProgressIndicator(minHeight: 2, color: C.gold, backgroundColor: Colors.transparent),
+        if (!_Index.done) LinearProgressIndicator(minHeight: 2, color: C.gold, backgroundColor: Colors.transparent),
         Expanded(child: active ? _results(groups) : _empty()),
       ]),
     );
@@ -590,7 +677,7 @@ class _UniversalSearchScreenState extends State<UniversalSearchScreen> {
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(S.lg, S.xs, S.lg, 48),
       itemCount: rows.length,
-      separatorBuilder: (_, _) => const SizedBox(height: S.sm),
+      separatorBuilder: (_, _) => const SizedBox(height: S.md),
       itemBuilder: (_, i) => rows[i](),
     );
   }
@@ -624,7 +711,7 @@ class _UniversalSearchScreenState extends State<UniversalSearchScreen> {
   Widget _note(String t, {bool spinner = false, bool center = false}) => Padding(
         padding: EdgeInsets.symmetric(vertical: center ? S.lg : 2),
         child: Row(mainAxisAlignment: center ? MainAxisAlignment.center : MainAxisAlignment.start, children: [
-          if (spinner) ...[const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: C.gold)), const SizedBox(width: S.sm)],
+          if (spinner) ...[SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: C.gold)), const SizedBox(width: S.sm)],
           Flexible(child: Text(t, textAlign: center ? TextAlign.center : TextAlign.start, style: mutedStyle.copyWith(fontSize: 12.5))),
         ]),
       );
@@ -659,7 +746,7 @@ class _UniversalSearchScreenState extends State<UniversalSearchScreen> {
                 if (h.where.isNotEmpty) Text(h.where, maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle.copyWith(fontSize: 12.5)),
               ]),
             ),
-            const Icon(Icons.chevron_left_rounded, color: C.muted),
+            Icon(Icons.chevron_left_rounded, color: C.muted),
           ]),
         );
       case _Look.quran:
@@ -669,7 +756,7 @@ class _UniversalSearchScreenState extends State<UniversalSearchScreen> {
           padding: const EdgeInsets.all(S.md),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(h.title, maxLines: 5, overflow: TextOverflow.ellipsis, style: quranStyle.copyWith(fontSize: 20)),
-            Text(h.where, style: const TextStyle(color: C.primary, fontWeight: FontWeight.w600, fontSize: 12.5)),
+            Text(h.where, style: TextStyle(color: C.primary, fontWeight: FontWeight.w600, fontSize: 12.5)),
           ]),
         );
       case _Look.serif:
@@ -687,7 +774,7 @@ class _UniversalSearchScreenState extends State<UniversalSearchScreen> {
           onTap: () => _open(h),
           padding: const EdgeInsets.all(S.md),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (h.where.isNotEmpty) Text(h.where, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 12)),
+            if (h.where.isNotEmpty) Text(h.where, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 12)),
             Text(h.title, style: TextStyle(fontWeight: FontWeight.w700, fontSize: h.g == SearchGroup.names ? 20 : 16, fontFamily: h.g == SearchGroup.names ? F.serif : null, color: C.primary, height: 1.5)),
             if (sub.isNotEmpty) Text(sub, maxLines: 3, overflow: TextOverflow.ellipsis, style: mutedStyle),
           ]),
@@ -713,7 +800,7 @@ class _UniversalSearchScreenState extends State<UniversalSearchScreen> {
             padding: const EdgeInsets.fromLTRB(S.lg, 0, S.lg, S.lg),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
-                Expanded(child: Text('${h['bookName'] ?? ''} (${toAr(h['number'] ?? '')})', style: const TextStyle(fontWeight: FontWeight.w700, color: C.primary, fontSize: 16))),
+                Expanded(child: Text('${h['bookName'] ?? ''} (${toAr(h['number'] ?? '')})', style: TextStyle(fontWeight: FontWeight.w700, color: C.primary, fontSize: 16))),
                 if (grade != null)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
@@ -725,9 +812,9 @@ class _UniversalSearchScreenState extends State<UniversalSearchScreen> {
               SelectableText('${h['text']}', style: serifStyle.copyWith(fontSize: 19)),
               const SizedBox(height: S.sm),
               if (grade == null || !shareable)
-                const Text('لا تنشره قبل التثبت من صحته وسؤال أهل العلم.', style: TextStyle(color: C.danger, fontSize: 12.5)),
+                Text('لا تنشره قبل التثبت من صحته وسؤال أهل العلم.', style: TextStyle(color: C.danger, fontSize: 12.5)),
               Row(children: [
-                if (shareable) ShareCardButton(ShareContent(label: 'حديث شريف', text: '${h['text']}', source: '${h['bookName']} (${toAr(h['number'] ?? '')}) · $grade')),
+                if (shareable) ShareCardButton(ShareContent(label: 'حديث شريف', text: '${h['text']}', source: '${h['bookName']} (${toAr(h['number'] ?? '')})، $grade')),
                 ValueListenableBuilder(
                   valueListenable: SavedHadith.keys,
                   builder: (_, keys, _) {

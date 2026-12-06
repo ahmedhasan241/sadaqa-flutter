@@ -178,7 +178,7 @@ class _MosquesScreenState extends State<MosquesScreen> {
         Text(error!, textAlign: TextAlign.center),
         AppButton('إعادة المحاولة', outline: true, icon: Icons.refresh_rounded, onPressed: _load),
       ] else if (l == null)
-        const Padding(
+        Padding(
           padding: EdgeInsets.all(S.xl),
           child: Column(children: [CircularProgressIndicator(), SizedBox(height: S.md), Text('نبحث عن المساجد حولك…', style: mutedStyle)]),
         )
@@ -191,7 +191,7 @@ class _MosquesScreenState extends State<MosquesScreen> {
             child: Row(children: [
               Transform.rotate(
                 angle: m.bearing * math.pi / 180,
-                child: const IconCircle(Icons.arrow_upward_rounded, bg: C.primarySoft, color: C.primary),
+                child: IconCircle(Icons.arrow_upward_rounded, bg: C.primarySoft, color: C.primary),
               ),
               const SizedBox(width: S.md),
               Expanded(
@@ -200,11 +200,11 @@ class _MosquesScreenState extends State<MosquesScreen> {
                   Text('${distanceText(m.meters)} · باتجاه ${directionText(m.bearing)}${m.jumuah ? ' · جامع' : ''}', style: mutedStyle),
                 ]),
               ),
-              IconButton(tooltip: 'الاتجاهات', onPressed: () => _open(m, directions: true), icon: const Icon(Icons.directions_walk_rounded, color: C.primary)),
+              IconButton(tooltip: 'الاتجاهات', onPressed: () => _open(m, directions: true), icon: Icon(Icons.directions_walk_rounded, color: C.primary)),
             ]),
           ),
       ],
-      const Text(
+      Text(
         'بيانات المساجد من OpenStreetMap © المساهمون فيها (ترخيص ODbL)، وقد لا تكون كل المساجد مسجّلة. الاتجاه محسوب من مكانك والسهم يشير إليه والشمال لأعلى.',
         style: TextStyle(color: C.muted, fontSize: 11.5, height: 1.6),
         textAlign: TextAlign.center,

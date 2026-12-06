@@ -108,7 +108,7 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
             const SizedBox(height: 12),
             ChipBar<String>(items: const [('m', 'ذكر'), ('f', 'أنثى')], value: g, onChanged: (v) => set(() => (g = v, relation = null))),
             const SizedBox(height: 8),
-            const Align(alignment: AlignmentDirectional.centerStart, child: Text('صلة القرابة (اختياري)', style: mutedStyle)),
+            Align(alignment: AlignmentDirectional.centerStart, child: Text('صلة القرابة (اختياري)', style: mutedStyle)),
             ChipBar<String?>(
               items: [
                 for (final r in g == 'm' ? const ['أبي', 'جدي', 'أخي', 'ابني', 'زوجي', 'عمي', 'خالي', 'صديقي'] : const ['أمي', 'جدتي', 'أختي', 'ابنتي', 'زوجتي', 'عمتي', 'خالتي', 'صديقتي']) (r, r),
@@ -142,7 +142,7 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
 
   Widget _status(Map<String, dynamic> d) {
     if (d['publishFailed'] == true && d['serverId'] == null) {
-      return GestureDetector(onTap: () => _publish(d), child: const Text('لم يُنشر بعد — اضغط لإعادة المحاولة', style: TextStyle(color: C.danger, fontSize: 13)));
+      return GestureDetector(onTap: () => _publish(d), child: Text('لم يُنشر بعد — اضغط لإعادة المحاولة', style: TextStyle(color: C.danger, fontSize: 13)));
     }
     if (d['serverId'] == null) return const SizedBox.shrink();
     final (icon, color, text) = switch (d['publicStatus']) {
@@ -187,7 +187,7 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
           AppButton('+ إضافة اسم للدعاء له', color: C.gold, onPressed: _add),
           const SizedBox(height: S.md),
           if (people.isEmpty)
-            const AppCard(child: Text('أضف أسماء من فقدتهم لتتذكر الدعاء لهم، وانشرها ليدعو لهم المسلمون في كل مكان.', style: mutedStyle))
+            AppCard(child: Text('أضف أسماء من فقدتهم لتتذكر الدعاء لهم، وانشرها ليدعو لهم المسلمون في كل مكان.', style: mutedStyle))
           else
             for (final p in people) ...[
               AppCard(
@@ -196,36 +196,52 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
                   _load();
                 },
                 child: Row(children: [
-                  const Pulse(scale: 1.1, ms: 1000, child: IconCircle(Icons.favorite_rounded, color: C.rose, bg: C.roseSoft)),
+                  Pulse(scale: 1.1, ms: 1000, child: IconCircle(Icons.favorite_rounded, color: C.rose, bg: C.roseSoft)),
                   const SizedBox(width: S.md),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(p['name'], style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
-                      Text('${p['relation'] != null ? '${p['relation']} · ' : ''}${p['gender'] == 'm' ? 'رحمه الله' : 'رحمها الله'} · دُعي ${p['gender'] == 'm' ? 'له' : 'لها'} ${arCount(((p['prayers'] ?? 0) as num).toInt(), timesN)}', style: mutedStyle),
+                      Text(
+                        [
+                          if (p['relation'] != null) '${p['relation']}',
+                          p['gender'] == 'm' ? 'رحمه الله' : 'رحمها الله',
+                          // «دُعي له ٠ مرات» — the Arabic zero looks like a dot; say it in words instead.
+                          switch (((p['prayers'] ?? 0) as num).toInt()) {
+                            0 => 'لم تدعُ ${p['gender'] == 'm' ? 'له' : 'لها'} بعد',
+                            final n => 'دعوتَ ${p['gender'] == 'm' ? 'له' : 'لها'} ${arCount(n, timesN)}',
+                          },
+                        ].join(' · '),
+                        style: mutedStyle,
+                      ),
                       _status(p),
                     ]),
                   ),
-                  const Icon(Icons.chevron_left_rounded, color: C.muted),
+                  Icon(Icons.chevron_left_rounded, color: C.muted),
                 ]),
               ),
-              const SizedBox(height: S.sm),
+              const SizedBox(height: S.md),
             ],
+          const SizedBox(height: S.xs),
           const SectionTitle('أدعية الأموات'),
-          const SizedBox(height: S.sm),
-          Row(children: [
-            Expanded(child: _libCard(Icons.nightlight_round, 'مكتبة أدعية الميت', 'من السنة والقرآن، للوالدين والطفل', () => go(context, const DuaShelfScreen(id: 'deceased')))),
-            const SizedBox(width: S.sm),
-            Expanded(child: _libCard(Icons.eco_rounded, 'عند الوفاة والدفن', 'ما يقوله أهل الميت، والتعزية', () => go(context, const DuaShelfScreen(id: 'deceased', section: 'deceased-funeral')))),
-          ]),
+          const SizedBox(height: S.md),
+          // Side by side at the same height, whatever the length of each subtitle.
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(child: _libCard(Icons.nightlight_round, 'مكتبة أدعية الميت', 'من السنة والقرآن، للوالدين والطفل', () => go(context, const DuaShelfScreen(id: 'deceased')))),
+              const SizedBox(width: S.md),
+              Expanded(child: _libCard(Icons.eco_rounded, 'عند الوفاة والدفن', 'ما يقوله أهل الميت، والتعزية', () => go(context, const DuaShelfScreen(id: 'deceased', section: 'deceased-funeral')))),
+            ]),
+          ),
+          const SizedBox(height: S.lg),
           const SectionTitle('أفكار لصدقة جارية'),
-          const SizedBox(height: S.sm),
+          const SizedBox(height: S.md),
           AppCard(
             child: Column(children: [
               for (final i in ideas)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 5),
                   child: Row(children: [
-                    const Icon(Icons.eco_rounded, color: C.gold, size: 18),
+                    Icon(Icons.eco_rounded, color: C.gold, size: 18),
                     const SizedBox(width: S.sm),
                     Expanded(child: Text(i is String ? i : (i['title'] ?? i['text'] ?? '').toString(), style: const TextStyle(fontSize: 15))),
                   ]),
@@ -239,9 +255,9 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
               debounce?.cancel();
               debounce = Timer(const Duration(milliseconds: 300), _fetchPublic);
             },
-            decoration: InputDecoration(hintText: 'ابحث عن اسم…', prefixIcon: const Icon(Icons.search_rounded), filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md))),
+            decoration: InputDecoration(hintText: 'ابحث عن اسم…', prefixIcon: const Icon(Icons.search_rounded), filled: true, fillColor: C.card, border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md))),
           ),
-          const SizedBox(height: S.sm),
+          const SizedBox(height: S.md),
           ChipBar<String>(
             items: const [('new', 'الأحدث'), ('prayers', 'الأكثر دعاءً'), ('random', 'عشوائي')],
             value: sort,
@@ -261,7 +277,7 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
                 _fetchPublic();
               },
               child: Row(children: [
-                const IconCircle(Icons.volunteer_activism_rounded, bg: C.goldSoft),
+                IconCircle(Icons.volunteer_activism_rounded, bg: C.goldSoft),
                 const SizedBox(width: S.md),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -278,7 +294,7 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
                 ),
               ]),
             ),
-            const SizedBox(height: S.sm),
+            const SizedBox(height: S.md),
           ],
           if (loadingPublic) const Center(child: Padding(padding: EdgeInsets.all(S.lg), child: CircularProgressIndicator())),
           if (!loadingPublic && sort == 'random' && public.isNotEmpty) AppButton('أسماء أخرى', outline: true, icon: Icons.shuffle_rounded, onPressed: _fetchPublic)
@@ -392,7 +408,7 @@ class _DuaScreenState extends State<DuaScreen> {
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.volunteer_activism_rounded, color: C.gold, size: 48),
+        icon: Icon(Icons.volunteer_activism_rounded, color: C.gold, size: 48),
         title: const Text('تقبّل الله دعاءك', textAlign: TextAlign.center),
         content: Text('جعله الله نورًا ${h('له', 'لها')} في قبره، وفي ميزان حسناتك.\nادعُ ${h('له', 'لها')} كل يوم ولو بدعوة واحدة 🤍', textAlign: TextAlign.center, style: bodyStyle),
         actions: [
@@ -469,13 +485,13 @@ class _DuaScreenState extends State<DuaScreen> {
               const SizedBox(height: S.md),
               ChipBar<String>(
                 items: [
-                  for (final s in sections) (s['id'] as String, '${s['title']} · ${toAr((s['duas'] as List).length)}'),
+                  for (final s in sections) (s['id'] as String, '${s['title']}، ${toAr((s['duas'] as List).length)}'),
                   ('deeds', 'أعمال تنفعه${male ? '' : 'ا'}'),
                 ],
                 value: section ?? sections.first['id'] as String,
                 onChanged: (v) => setState(() => section = v),
               ),
-              const SizedBox(height: S.sm),
+              const SizedBox(height: S.md),
               if (section == 'deeds') ..._deeds() else ..._duas(section ?? sections.first['id'] as String),
             ]),
       bottomNavigationBar: d == null
@@ -500,14 +516,14 @@ class _DuaScreenState extends State<DuaScreen> {
       ),
       child: Stack(children: [
         Positioned.fill(child: CustomPaint(painter: StarPattern(Colors.white.withValues(alpha: 0.06)))),
-        const PositionedDirectional(end: 14, top: 10, child: Float(distance: 4, ms: 3600, child: Icon(Icons.nightlight_round, color: C.gold, size: 34))),
+        PositionedDirectional(end: 14, top: 10, child: Float(distance: 4, ms: 3600, child: Icon(Icons.nightlight_round, color: C.gold, size: 34))),
         const PositionedDirectional(start: 18, top: 0, child: Swing(degrees: 8, ms: 3800, child: Lantern(size: 24))),
         const Shine(everyMs: 5500, opacity: 0.18),
         Padding(
           padding: const EdgeInsets.fromLTRB(S.xl, S.xl, S.xl, S.lg),
           child: Column(children: [
             Text(name, textAlign: TextAlign.center, style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, color: Colors.white, fontSize: 32, height: 1.5)),
-            Text([if (rel != null && rel.isNotEmpty) rel, h('رحمه الله', 'رحمها الله')].join(' · '), style: const TextStyle(color: C.goldSoft, fontSize: 15)),
+            Text([if (rel != null && rel.isNotEmpty) rel, h('رحمه الله', 'رحمها الله')].join(' · '), style: TextStyle(color: C.goldLight, fontSize: 15)),
             const SizedBox(height: S.md),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               _pill(toAr(prayers), 'دعوة ${h('له', 'لها')}'),
@@ -543,10 +559,10 @@ class _DuaScreenState extends State<DuaScreen> {
         const SizedBox(width: S.sm),
         Expanded(child: Text(s['sub'] ?? '', style: mutedStyle)),
       ]),
-      const SizedBox(height: S.sm),
+      const SizedBox(height: S.md),
       for (final (i, d) in (s['duas'] as List).indexed) ...[
         _duaCard(d as Map, '$section:$i', quran),
-        const SizedBox(height: S.sm),
+        const SizedBox(height: S.md),
       ],
     ];
   }
@@ -557,22 +573,36 @@ class _DuaScreenState extends State<DuaScreen> {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       decoration: BoxDecoration(
-        color: done ? const Color(0xFFF3F8F5) : C.paper,
+        color: done ? C.doneTint : C.paper,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: done ? C.primary.withValues(alpha: 0.5) : C.border),
         boxShadow: cardShadow,
       ),
-      padding: const EdgeInsets.fromLTRB(S.lg, S.md, S.lg, S.sm),
+      // Even breathing room: 16 above the title, 12 between the parts, and the action row's own
+      // touch padding below (so the «آمين» button sits as far from the edge as the title does).
+      padding: const EdgeInsets.fromLTRB(S.lg, S.lg, S.sm, S.xs),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Container(width: 4, height: 18, decoration: BoxDecoration(color: C.gold, borderRadius: BorderRadius.circular(2))),
-          const SizedBox(width: S.sm),
-          Expanded(child: Text(d['title'], style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 15))),
-        ]),
-        const SizedBox(height: S.sm),
-        Text(quran ? '﴿$text﴾' : text, textAlign: TextAlign.center, style: quran ? quranStyle.copyWith(fontSize: 22) : serifStyle.copyWith(fontSize: 20.5, height: 2)),
-        if (d['source'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(d['source'], textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 12))),
-        const Divider(color: C.border, height: S.lg),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: S.sm),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(margin: const EdgeInsets.only(top: 3), width: 4, height: 18, decoration: BoxDecoration(color: C.gold, borderRadius: BorderRadius.circular(2))),
+            const SizedBox(width: S.sm),
+            Expanded(child: Text(d['title'], style: TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 15, height: 1.5))),
+          ]),
+        ),
+        const SizedBox(height: S.md),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: S.sm),
+          child: Text(quran ? '﴿$text﴾' : text, textAlign: TextAlign.center, style: quran ? quranStyle.copyWith(fontSize: 22) : serifStyle.copyWith(fontSize: 20.5, height: 2)),
+        ),
+        if (d['source'] != null)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(top: S.xs, end: S.sm),
+            child: Text(d['source'], textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 12)),
+          ),
+        const SizedBox(height: S.md),
+        Padding(padding: const EdgeInsetsDirectional.only(end: S.sm), child: Divider(color: C.border, height: 1)),
+        const SizedBox(height: S.xs),
         Row(children: [
           IconButton(
             tooltip: 'نسخ',
@@ -580,7 +610,7 @@ class _DuaScreenState extends State<DuaScreen> {
               Clipboard.setData(ClipboardData(text: text));
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('نُسخ الدعاء')));
             },
-            icon: const Icon(Icons.copy_rounded, color: C.muted, size: 20),
+            icon: Icon(Icons.copy_rounded, color: C.muted, size: 20),
           ),
           ShareCardButton(ShareContent(label: 'دعاء للميت', text: text, source: d['source'] ?? '', font: quran ? CardFont.quran : CardFont.serif)),
           const Spacer(),
@@ -600,7 +630,7 @@ class _DuaScreenState extends State<DuaScreen> {
 
   List<Widget> _deeds() => [
         Text('أعمال يصل ثوابها إلى ${h('الميت', 'الميتة')} بإذن الله، ثابتة بالسنة:', style: mutedStyle),
-        const SizedBox(height: S.sm),
+        const SizedBox(height: S.md),
         for (final (i, x) in (data!['deeds'] as List).indexed) ...[
           AppCard(
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -621,7 +651,7 @@ class _DuaScreenState extends State<DuaScreen> {
               ),
             ]),
           ),
-          const SizedBox(height: S.sm),
+          const SizedBox(height: S.md),
         ],
       ];
 }
@@ -682,7 +712,7 @@ class _GuidedDuasState extends State<_GuidedDuas> {
             return Padding(
               padding: const EdgeInsets.all(S.xl),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text('${toAr(k + 1)} من ${toAr(n)} · $section', style: const TextStyle(color: C.gold, fontWeight: FontWeight.w700)),
+                Text('${toAr(k + 1)} من ${toAr(n)}، $section', style: TextStyle(color: C.gold, fontWeight: FontWeight.w700)),
                 const SizedBox(height: S.xs),
                 Text(d['title'], textAlign: TextAlign.center, style: const TextStyle(color: C.onPrimaryMuted, fontSize: 15)),
                 const SizedBox(height: S.lg),

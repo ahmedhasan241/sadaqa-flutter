@@ -9,6 +9,7 @@ import '../services/store.dart';
 import '../services/tracker.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../widgets/kids_ui.dart';
 import '../widgets/ui.dart';
 
 Color tintOf(String? t) => switch (t) { 'gold' => C.gold, 'rose' => C.rose, 'sky' => C.sky, _ => C.primary };
@@ -61,7 +62,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                     ? c['goal']
                     : p.finished
                         ? '✓ أتممت التحدي'
-                        : '${toAr(p.doneDays)} من ${arCount(c['target'], c['weekdays'] != null ? timesN : daysN)}${p.streak > 1 ? ' · ${arCount(p.streak, daysN)} على التوالي' : ''}',
+                        : '${toAr(p.doneDays)} من ${arCount(c['target'], c['weekdays'] != null ? timesN : daysN)}${p.streak > 1 ? '، ${arCount(p.streak, daysN)} على التوالي' : ''}',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: mutedStyle,
@@ -69,7 +70,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
               if (p != null) Padding(padding: const EdgeInsets.only(top: 4), child: LinearProgressIndicator(value: (p.doneDays / c['target']).clamp(0, 1).toDouble(), color: tintOf(c['tint']), backgroundColor: softOf(c['tint']), minHeight: 5, borderRadius: BorderRadius.circular(99))),
             ]),
           ),
-          if (p == null) Column(children: [Text(toAr(c['target']), style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 20)), Text(c['weekdays'] != null ? 'مرات' : 'أيام', style: mutedStyle)]),
+          if (p == null) Column(children: [Text(toAr(c['target']), style: TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 20)), Text(c['weekdays'] != null ? 'مرات' : 'أيام', style: mutedStyle)]),
         ]),
       );
     }
@@ -117,7 +118,7 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
       if (c['virtue'] != null)
         Container(
           padding: const EdgeInsets.all(S.lg),
-          decoration: BoxDecoration(color: C.paper, borderRadius: BorderRadius.circular(R.md), border: const BorderDirectional(start: BorderSide(color: C.gold, width: 4))),
+          decoration: BoxDecoration(color: C.paper, borderRadius: BorderRadius.circular(R.md), border: BorderDirectional(start: BorderSide(color: C.gold, width: 4))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Text(c['virtue']['text'], style: serifStyle.copyWith(fontSize: 19)), Text(c['virtue']['source'], style: mutedStyle.copyWith(color: C.gold))]),
         ),
       if (s == null)
@@ -172,7 +173,7 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
             await _load();
             Notify.sync();
           },
-          child: const Text('ترك التحدي', style: TextStyle(color: C.danger)),
+          child: Text('ترك التحدي', style: TextStyle(color: C.danger)),
         ),
       ],
     ]);
@@ -225,8 +226,31 @@ class _JourneyScreenState extends State<JourneyScreen> {
       'khatmas': ((kh?['completed'] ?? 0) as num).toInt(),
       'quizCorrect': (await Store.get<num>('quizCorrect', 0)).toInt(),
     };
+    final myDuas = (await Store.get<List>('myDuas', [])).whereType<Map>().toList();
+    final muh = await Store.get<Map>('muhasaba', {});
+    final jum = await Store.get<Map>('jumuah', {});
+    Future<int> len(String k) async => (await Store.get<List>(k, [])).length;
+    s.addAll({
+      'duasMade': myDuas.fold<int>(0, (n, d) => n + ((d['count'] as num?)?.toInt() ?? 0)),
+      'duasAnswered': myDuas.where((d) => d['answered'] != null).length,
+      'muhasabaDays': muh.values.where((v) => v is Map && ((v['done'] as List?)?.isNotEmpty ?? false)).length,
+      'fastDays': await len('fastLog'),
+      'nawawi': await len('nawawiHifz'),
+      'qudsi': await len('qudsiHifz'),
+      // Fridays on which at least half of the Friday sunan were kept.
+      'jumuahs': jum.values.where((v) => v is List && v.length >= 5).length,
+      'storiesRead': await len('prophetsRead') + await len('sahabaRead') + await len('qStoriesRead'),
+    });
     final rec = await Tracker.day(dateKey());
     if (mounted) setState(() => (stats = s, today = rec, active = days.toSet(), week = [for (var i = 6; i >= 0; i--) DateTime.now().subtract(Duration(days: i))]));
+    // A badge earned since the last visit gets a little celebration (the first visit only records them).
+    final earned = [for (final b in _badges(s)) if (b.$7 >= b.$8) b.$3];
+    final seen = await Store.get<List?>('seenBadges', null);
+    await Store.set('seenBadges', earned);
+    final fresh = seen == null ? const <String>[] : earned.where((t) => !seen.contains(t)).toList();
+    if (fresh.isNotEmpty && mounted) {
+      await celebrate(context, title: fresh.length == 1 ? 'وسام جديد: ${fresh.first}' : 'أوسمة جديدة!', message: fresh.length == 1 ? 'ما شاء الله، تقبّل الله منك وزادك من فضله.' : fresh.join('، '), stars: fresh.length.clamp(1, 3), button: 'الحمد لله');
+    }
   }
 
   int _bestStreak(List<String> days) {
@@ -245,7 +269,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
   @override
   Widget build(BuildContext context) {
     final s = stats;
-    if (s == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (s == null) return const LoadingPage();
     final prayed = ((today['prayers'] as Map?) ?? {}).values.where((v) => (v as num) > 0).length;
     final hb = (today['habits'] as Map?) ?? {};
     final goals = [
@@ -261,7 +285,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
         colors: G.night,
         kicker: 'سلسلة أيامك',
         title: '${arCount(s['streak']!, daysN)} على التوالي',
-        subtitle: 'أطول سلسلة: ${arCount(s['best']!, daysN)} · مجموع أيام الطاعة: ${toAr(s['activeDays']!)}',
+        subtitle: 'أطول سلسلة: ${arCount(s['best']!, daysN)}، مجموع أيام الطاعة: ${toAr(s['activeDays']!)}',
         icon: Icons.local_fire_department_rounded,
         child: Row(children: [
           for (final d in week)
@@ -283,14 +307,14 @@ class _JourneyScreenState extends State<JourneyScreen> {
         child: Column(children: [
           Row(children: [
             const Expanded(child: Text('أهداف اليوم', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17))),
-            Text('${toAr(goals.where((g) => g.$3).length)}/٤', style: const TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 18)),
+            Text('${toAr(goals.where((g) => g.$3).length)}/٤', style: TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 18)),
           ]),
           for (final g in goals)
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(g.$2, color: g.$3 ? C.primary : C.muted),
               title: Text(g.$1, style: TextStyle(decoration: g.$3 ? TextDecoration.lineThrough : null)),
-              trailing: g.$3 ? const Icon(Icons.check_circle_rounded, color: C.primary) : Text(g.$5 ?? '›', style: mutedStyle),
+              trailing: g.$3 ? Icon(Icons.check_circle_rounded, color: C.primary) : Text(g.$5 ?? '›', style: mutedStyle),
               onTap: () async {
                 final r = routeFor(g.$4);
                 if (r != null) await go(context, r);
@@ -299,9 +323,9 @@ class _JourneyScreenState extends State<JourneyScreen> {
             ),
         ]),
       ),
-      SectionTitle('أوسمتي · ${toAr(earned)} من ${toAr(badges.length)}'),
+      SectionTitle('أوسمتي (${toAr(earned)} من ${toAr(badges.length)})'),
       for (final group in const [('steady', 'الثبات'), ('prayer', 'الصلاة'), ('quran', 'القرآن والذكر'), ('good', 'الخير والبر'), ('knowledge', 'العلم والهمّة')]) ...[
-        Text(group.$2, style: const TextStyle(fontWeight: FontWeight.w700, color: C.primary)),
+        Text(group.$2, style: TextStyle(fontWeight: FontWeight.w700, color: C.primary)),
         TileGrid([
           for (final b in badges.where((b) => b.$1 == group.$1))
             AppCard(
@@ -339,6 +363,15 @@ class _JourneyScreenState extends State<JourneyScreen> {
         ('knowledge', 'bronze', 'جامع الحكمة', 'حفظت ٥ نصائح', 'احفظ النصائح التي تؤثر فيك من «مواعظ ونصائح».', Icons.lightbulb_rounded, s['savedNasiha']!, 5),
         ('knowledge', 'silver', 'طالب علم', '١٠ إجابات صحيحة في المسابقة', 'أجب عن «سؤال اليوم» والجولات في المسابقة.', Icons.school_rounded, s['quizCorrect']!, 10),
         ('knowledge', 'gold', 'فقيه صغير', '٥٠ إجابة صحيحة', 'واصل جولات المسابقة في كل الأبواب.', Icons.local_library_rounded, s['quizCorrect']!, 50),
+        ('steady', 'silver', 'محاسبة النفس', '٧ ليالٍ من محاسبة النفس', 'راجع يومك قبل النوم في «محاسبة النفس».', Icons.fact_check_rounded, s['muhasabaDays']!, 7),
+        ('good', 'bronze', 'داعٍ لا يملّ', 'دعوت ٤٠ مرة من «دعواتي»', 'اكتب دعواتك في «دعواتي» واضغط «دعوت بها» كلما دعوت بها.', Icons.back_hand_rounded, s['duasMade']!, 40),
+        ('good', 'gold', 'استجاب الله لي', 'علّمت دعوةً استُجيبت', 'حين يستجيب الله دعوة من «دعواتي» علّمها «استُجيبت» واحمده عليها.', Icons.verified_rounded, s['duasAnswered']!, 1),
+        ('good', 'silver', 'صائم متطوّع', '١٠ أيام من صيام التطوع', 'سجّل صيامك في «صيام التطوع».', Icons.nights_stay_rounded, s['fastDays']!, 10),
+        ('knowledge', 'silver', 'قارئ القصص', '٣٠ قصة من قصص الأنبياء والصحابة والقرآن', 'اقرأ القصص كاملة في «قصص الأنبياء» و«قصص الصحابة» و«قصص القرآن».', Icons.auto_stories_rounded, s['storiesRead']!, 30),
+        ('knowledge', 'silver', 'عشرة من الأربعين', 'حفظت ١٠ أحاديث من الأربعين النووية', 'احفظ الأحاديث وعلّمها «حفظته» في «الأربعون النووية».', Icons.format_list_numbered_rtl_rounded, s['nawawi']!, 10),
+        ('knowledge', 'gold', 'حافظ الأربعين', 'حفظت الأربعين النووية كلها', 'أتمّ حفظ الأحاديث الاثنين والأربعين.', Icons.workspace_premium_rounded, s['nawawi']!, 42),
+        ('knowledge', 'silver', 'قال الله تعالى', 'حفظت ١٠ من الأحاديث القدسية', 'احفظها وعلّمها «حفظته» في «الأحاديث القدسية».', Icons.auto_awesome_rounded, s['qudsi']!, 10),
+        ('good', 'silver', 'مُعظِّم الجمعة', '٤ جُمَع طبّقت فيها نصف سننها', 'علّم ما فعلته من سنن الجمعة في «سنن يوم الجمعة»: الغسل والتبكير والكهف والصلاة على النبي ﷺ…', Icons.mosque_rounded, s['jumuahs']!, 4),
         ('quran', 'bronze', 'أدعيتي', '١٠ أدعية في المفضلة', 'اضغط النجمة بجانب الأدعية التي تحبها في حصن المسلم.', Icons.star_rounded, s['favDuas']!, 10),
       ];
 }

@@ -117,17 +117,17 @@ class _DateConverterScreenState extends State<DateConverterScreen> {
             const SizedBox(width: S.md),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('التاريخ الميلادي', style: mutedStyle),
+                Text('التاريخ الميلادي', style: mutedStyle),
                 Text('${_weekday(greg)} ${toAr(greg.day)} ${gregMonths[greg.month - 1]} ${toAr(greg.year)} م', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
               ]),
             ),
-            const Text('تغيير', style: TextStyle(color: C.primary, fontWeight: FontWeight.w700)),
+            Text('تغيير', style: TextStyle(color: C.primary, fontWeight: FontWeight.w700)),
           ]),
         )
       else
         AppCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('التاريخ الهجري', style: mutedStyle),
+            Text('التاريخ الهجري', style: mutedStyle),
             const SizedBox(height: S.sm),
             Row(children: [
               Expanded(
@@ -155,7 +155,7 @@ class _DateConverterScreenState extends State<DateConverterScreen> {
               const Text('السنة', style: TextStyle(fontWeight: FontWeight.w700)),
               const Spacer(),
               IconButton.filledTonal(onPressed: hy > _minH ? () => setState(() => hy--) : null, icon: const Icon(Icons.remove_rounded)),
-              SizedBox(width: 90, child: Text('${toAr(hy)} هـ', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18, color: C.primary))),
+              SizedBox(width: 90, child: Text('${toAr(hy)} هـ', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18, color: C.primary))),
               IconButton.filledTonal(onPressed: hy < _maxH ? () => setState(() => hy++) : null, icon: const Icon(Icons.add_rounded)),
             ]),
           ]),
@@ -164,7 +164,7 @@ class _DateConverterScreenState extends State<DateConverterScreen> {
         padding: const EdgeInsets.all(S.lg),
         decoration: BoxDecoration(gradient: const LinearGradient(colors: G.primary, begin: Alignment.topRight, end: Alignment.bottomLeft), borderRadius: BorderRadius.circular(R.lg), boxShadow: raisedShadow),
         child: Column(children: [
-          Text(g2h ? 'يوافق بالتقويم الهجري' : 'يوافق بالتقويم الميلادي', style: const TextStyle(color: C.goldSoft, fontSize: 13)),
+          Text(g2h ? 'يوافق بالتقويم الهجري' : 'يوافق بالتقويم الميلادي', style: TextStyle(color: C.goldLight, fontSize: 13)),
           const SizedBox(height: 4),
           Text(
             g2h ? '${toAr(h.d)} ${hijriMonths[h.m - 1]} ${toAr(h.y)} هـ' : '${toAr(g.day)} ${gregMonths[g.month - 1]} ${toAr(g.year)} م',
@@ -241,8 +241,8 @@ class _Drop<T> extends StatelessWidget {
           filled: true,
           fillColor: C.paper,
           isDense: true,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.sm), borderSide: const BorderSide(color: C.border)),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.sm), borderSide: const BorderSide(color: C.border)),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.sm), borderSide: BorderSide(color: C.border)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.sm), borderSide: BorderSide(color: C.border)),
         ),
         items: [for (final (v, t) in items) DropdownMenuItem<T>(value: v, child: Text(t, style: const TextStyle(fontFamily: F.ui, fontSize: 15)))],
         onChanged: (v) => v == null ? null : onChanged(v),
@@ -337,7 +337,7 @@ class _QadaScreenState extends State<QadaScreen> {
           'prayer' => _prayer(),
           _ => _fidya(),
         },
-        const Text('العدّاد للتذكير والمتابعة فقط ويبقى على هاتفك. وللمسائل الخاصة اسأل عالمًا موثوقًا أو دار الإفتاء في بلدك.', textAlign: TextAlign.center, style: TextStyle(color: C.muted, fontSize: 12, height: 1.7)),
+        Text('العدّاد للتذكير والمتابعة فقط ويبقى على هاتفك. وللمسائل الخاصة اسأل عالمًا موثوقًا أو دار الإفتاء في بلدك.', textAlign: TextAlign.center, style: TextStyle(color: C.muted, fontSize: 12, height: 1.7)),
       ]);
 
   Widget _counter(int value, ValueChanged<int> onChanged, {double size = 40}) => Row(mainAxisSize: MainAxisSize.min, children: [
@@ -378,7 +378,7 @@ class _QadaScreenState extends State<QadaScreen> {
       if (ayah != null)
         Container(
           padding: const EdgeInsets.all(S.lg),
-          decoration: BoxDecoration(color: C.paper, borderRadius: BorderRadius.circular(R.lg), border: const BorderDirectional(start: BorderSide(color: C.gold, width: 4))),
+          decoration: BoxDecoration(color: C.paper, borderRadius: BorderRadius.circular(R.lg), border: BorderDirectional(start: BorderSide(color: C.gold, width: 4))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('﴿$ayah﴾', style: quranStyle.copyWith(fontSize: 20)),
             Text('سورة البقرة · آية ${toAr(184)}', style: mutedStyle.copyWith(color: C.gold)),
@@ -418,7 +418,7 @@ class _QadaScreenState extends State<QadaScreen> {
               ),
             const Divider(),
             Row(children: [
-              Expanded(child: Text('المتبقي: ${toAr(_prayersLeft)} · قضيت: ${toAr(prayersDone)}', style: mutedStyle)),
+              Expanded(child: Text('المتبقي: ${toAr(_prayersLeft)}، قضيت: ${toAr(prayersDone)}', style: mutedStyle)),
               TextButton.icon(
                 onPressed: () => _set(() {
                   for (final k in _prayerKeys) {
@@ -468,7 +468,7 @@ class _QadaScreenState extends State<QadaScreen> {
             decoration: BoxDecoration(color: C.goldSoft, borderRadius: BorderRadius.circular(R.md)),
             child: Column(children: [
               Text('الفدية: إطعام ${arCount(fidyaDays, const Noun('مسكين واحد', 'مسكينين', 'مساكين', 'مسكينًا'))}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-              if (total > 0) Text('بقيمة تقريبية ${money(total)}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 22, color: C.primary)),
+              if (total > 0) Text('بقيمة تقريبية ${money(total)}', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 22, color: C.primary)),
             ]),
           ),
         ]),

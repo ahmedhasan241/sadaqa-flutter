@@ -54,26 +54,26 @@ class _LearnScreenState extends State<LearnScreen> {
           hintText: 'ابحث: الوضوء، سجود السهو، زكاة الذهب…',
           prefixIcon: const Icon(Icons.search_rounded),
           filled: true,
-          fillColor: Colors.white,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: const BorderSide(color: C.border)),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: const BorderSide(color: C.border)),
+          fillColor: C.card,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: C.border)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: C.border)),
         ),
       ),
       if (q.length >= 2) ...[
-        if (results.isEmpty) const Text('لا توجد نتائج — جرّب كلمة أخرى', textAlign: TextAlign.center, style: mutedStyle),
+        if (results.isEmpty) Text('لا توجد نتائج — جرّب كلمة أخرى', textAlign: TextAlign.center, style: mutedStyle),
         for (final (c, t) in results)
           AppCard(
             onTap: () => go(context, TopicScreen(topic: t)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(c['title'], style: const TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 12)),
-              Text(t['title'], style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 17)),
+              Text(c['title'], style: TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 12)),
+              Text(t['title'], style: TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 17)),
               Text(t['summary'], maxLines: 2, overflow: TextOverflow.ellipsis, style: mutedStyle),
             ]),
           ),
       ] else ...[
         AppCard(
           onTap: () => go(context, const PrayerGuideScreen()),
-          child: const Row(children: [
+          child: Row(children: [
             IconCircle(Icons.accessibility_new_rounded, size: 52),
             SizedBox(width: S.md),
             Expanded(
@@ -95,7 +95,7 @@ class _LearnScreenState extends State<LearnScreen> {
                   await go(context, TopicScreen(topic: x.$2));
                   _load();
                 },
-                child: Row(children: [const Icon(Icons.star_rounded, color: C.gold), const SizedBox(width: 8), Expanded(child: Text(x.$2['title'], style: const TextStyle(fontWeight: FontWeight.w700)))]),
+                child: Row(children: [Icon(Icons.star_rounded, color: C.gold), const SizedBox(width: 8), Expanded(child: Text(x.$2['title'], style: const TextStyle(fontWeight: FontWeight.w700)))]),
               ),
         ],
         const SectionTitle('الأقسام'),
@@ -151,8 +151,8 @@ class LearnCategoryScreen extends StatelessWidget {
               width: 32,
               height: 32,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(color: C.goldSoft, shape: BoxShape.circle),
-              child: Text(toAr(i + 1), style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 13)),
+              decoration: BoxDecoration(color: C.goldSoft, shape: BoxShape.circle),
+              child: Text(toAr(i + 1), style: TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 13)),
             ),
             const SizedBox(width: S.md),
             Expanded(
@@ -161,7 +161,7 @@ class LearnCategoryScreen extends StatelessWidget {
                 Text(topics[i]['summary'], maxLines: 2, overflow: TextOverflow.ellipsis, style: mutedStyle),
               ]),
             ),
-            const Icon(Icons.chevron_left_rounded, color: C.muted),
+            Icon(Icons.chevron_left_rounded, color: C.muted),
           ]),
         ),
     ]);
@@ -220,7 +220,7 @@ class _TopicScreenState extends State<TopicScreen> {
         IconButton(onPressed: _toggle, icon: Icon(saved ? Icons.star_rounded : Icons.star_border_rounded, color: C.gold)),
       ],
       children: [
-        Text(t['title'], style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 22, color: C.primary, height: 1.6)),
+        Text(t['title'], style: TextStyle(fontWeight: FontWeight.w700, fontSize: 22, color: C.primary, height: 1.6)),
         Text(t['summary'], style: mutedStyle.copyWith(fontSize: 14)),
         for (final b in t['blocks'] as List) _block(b),
       ],
@@ -230,7 +230,7 @@ class _TopicScreenState extends State<TopicScreen> {
   Widget _block(dynamic b) {
     switch (b['t']) {
       case 'h':
-        return Padding(padding: const EdgeInsets.only(top: S.sm), child: Text(b['text'], style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18, color: C.primary)));
+        return Padding(padding: const EdgeInsets.only(top: S.sm), child: Text(b['text'], style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18, color: C.primary)));
       case 'list':
       case 'steps':
         final items = b['items'] as List;
@@ -246,10 +246,10 @@ class _TopicScreenState extends State<TopicScreen> {
                           height: 24,
                           margin: const EdgeInsets.only(top: 4),
                           alignment: Alignment.center,
-                          decoration: const BoxDecoration(color: C.primary, shape: BoxShape.circle),
+                          decoration: BoxDecoration(color: C.primary, shape: BoxShape.circle),
                           child: Text(toAr(i + 1), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
                         )
-                      : const Padding(padding: EdgeInsets.only(top: 10), child: Icon(Icons.circle, size: 7, color: C.gold)),
+                      : Padding(padding: EdgeInsets.only(top: 10), child: Icon(Icons.circle, size: 7, color: C.gold)),
                   const SizedBox(width: S.sm),
                   Expanded(child: Text(items[i], style: bodyStyle)),
                 ]),
@@ -259,7 +259,7 @@ class _TopicScreenState extends State<TopicScreen> {
       case 'quote':
         return Container(
           padding: const EdgeInsets.all(S.lg),
-          decoration: BoxDecoration(color: C.paper, borderRadius: BorderRadius.circular(R.lg), border: const BorderDirectional(start: BorderSide(color: C.gold, width: 4))),
+          decoration: BoxDecoration(color: C.paper, borderRadius: BorderRadius.circular(R.lg), border: BorderDirectional(start: BorderSide(color: C.gold, width: 4))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(b['text'], style: serifStyle.copyWith(fontSize: 20)),
             const SizedBox(height: 4),
@@ -279,7 +279,7 @@ class _TopicScreenState extends State<TopicScreen> {
           padding: const EdgeInsets.all(S.md),
           decoration: BoxDecoration(color: C.skySoft, borderRadius: BorderRadius.circular(R.md)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Icon(Icons.info_outline_rounded, color: C.sky, size: 20),
+            Icon(Icons.info_outline_rounded, color: C.sky, size: 20),
             const SizedBox(width: S.sm),
             Expanded(child: Text(b['text'], style: bodyStyle.copyWith(fontSize: 14.5))),
           ]),

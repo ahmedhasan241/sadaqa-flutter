@@ -97,9 +97,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
           decoration: InputDecoration(
             hintText: 'ابحث باسم الكتاب أو المؤلف…',
             prefixIcon: const Icon(Icons.search_rounded),
-            suffixIcon: IconButton(onPressed: _search, icon: const Icon(Icons.arrow_back_rounded, color: C.primary)),
+            suffixIcon: IconButton(onPressed: _search, icon: Icon(Icons.arrow_back_rounded, color: C.primary)),
             filled: true,
-            fillColor: Colors.white,
+            fillColor: C.card,
             contentPadding: const EdgeInsets.symmetric(vertical: 6),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(99), borderSide: BorderSide.none),
           ),
@@ -115,7 +115,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               _load();
             },
             child: Row(children: [
-              const Icon(Icons.bookmark_rounded, color: C.gold),
+              Icon(Icons.bookmark_rounded, color: C.gold),
               const SizedBox(width: S.sm),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -123,7 +123,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   Text('${r['book']['a']} · الجزء ${toAr((r['part'] as num).toInt() + 1)}', style: mutedStyle),
                 ]),
               ),
-              const Icon(Icons.chevron_left_rounded, color: C.muted),
+              Icon(Icons.chevron_left_rounded, color: C.muted),
             ]),
           ),
       ],
@@ -139,12 +139,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(colors: G.primary, begin: Alignment.topRight, end: Alignment.bottomLeft),
                   borderRadius: BorderRadius.circular(12),
-                  border: const BorderDirectional(start: BorderSide(color: C.gold, width: 6)),
+                  border: BorderDirectional(start: BorderSide(color: C.gold, width: 6)),
                   boxShadow: cardShadow,
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                   Text(b['t'], maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, color: Colors.white, fontSize: 15, height: 1.6)),
-                  Text(b['a'], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.goldSoft, fontSize: 11.5)),
+                  Text(b['a'], maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.goldLight, fontSize: 11.5)),
                 ]),
               ),
             ),
@@ -218,7 +218,7 @@ class _LibraryListScreenState extends State<LibraryListScreen> {
             child: Text(c > 0 ? '${centuryName(c)} الهجري' : centuryName(c), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
           ),
           const SizedBox(width: S.sm),
-          const Expanded(child: Divider(color: C.border, thickness: 1.2)),
+          Expanded(child: Divider(color: C.border, thickness: 1.2)),
         ]),
       );
 
@@ -253,7 +253,7 @@ class _LibraryListScreenState extends State<LibraryListScreen> {
               t?.cancel();
               t = Timer(const Duration(milliseconds: 350), _fetch);
             },
-            decoration: InputDecoration(hintText: 'ابحث باسم الكتاب أو المؤلف', prefixIcon: const Icon(Icons.search_rounded), filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md))),
+            decoration: InputDecoration(hintText: 'ابحث باسم الكتاب أو المؤلف', prefixIcon: const Icon(Icons.search_rounded), filled: true, fillColor: C.card, border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md))),
           ),
           if (eras.length > 1) ...[
             const SizedBox(height: S.sm),
@@ -275,7 +275,7 @@ class _LibraryListScreenState extends State<LibraryListScreen> {
               padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.md),
               onTap: () => go(context, BookScreen(book: b)),
               child: Row(children: [
-                Container(width: 40, height: 52, decoration: BoxDecoration(color: C.primary, borderRadius: BorderRadius.circular(6)), child: const Icon(Icons.menu_book_rounded, color: C.gold, size: 20)),
+                Container(width: 40, height: 52, decoration: BoxDecoration(color: C.primary, borderRadius: BorderRadius.circular(6)), child: Icon(Icons.menu_book_rounded, color: C.gold, size: 20)),
                 const SizedBox(width: S.md),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -283,10 +283,10 @@ class _LibraryListScreenState extends State<LibraryListScreen> {
                     Text([b['a'], _death(b)].where((x) => x.isNotEmpty).join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle),
                   ]),
                 ),
-                const Icon(Icons.chevron_left_rounded, color: C.muted),
+                Icon(Icons.chevron_left_rounded, color: C.muted),
               ]),
             ),
-            const SizedBox(height: S.sm),
+            const SizedBox(height: S.md),
           ],
           if (loading) const Center(child: Padding(padding: EdgeInsets.all(S.lg), child: CircularProgressIndicator())),
         ]),
@@ -338,7 +338,7 @@ class _BookScreenState extends State<BookScreen> {
     return AppPage(title: b['t'], children: [
       HeroBanner(kicker: _death(b).isEmpty ? 'كتاب' : _death(b), title: b['t'], subtitle: b['a'], stats: i == null ? [] : [((i['parts'] as num).toInt(), 'جزءًا للقراءة'), (((b['w'] ?? 0) as num).toInt(), 'كلمة')]),
       if (error != null && i == null) ...[Text(apiErrorMessage(error!), textAlign: TextAlign.center), AppButton('إعادة المحاولة', onPressed: _load)],
-      if (i == null && error == null) const Center(child: Column(children: [CircularProgressIndicator(), SizedBox(height: 8), Text('يُجهَّز الكتاب للقراءة…', style: mutedStyle)])),
+      if (i == null && error == null) Center(child: Column(children: [CircularProgressIndicator(), SizedBox(height: 8), Text('يُجهَّز الكتاب للقراءة…', style: mutedStyle)])),
       if (i != null) ...[
         Row(children: [
           Expanded(flex: 2, child: AppButton(resume != null ? 'تابع من الجزء ${toAr(resume! + 1)}' : 'ابدأ القراءة', icon: Icons.menu_book_rounded, onPressed: () => _open(resume ?? 0))),
@@ -351,12 +351,12 @@ class _BookScreenState extends State<BookScreen> {
               setState(() => saved = !saved);
             }),
           ),
-          IconButton(onPressed: () => SharePlus.instance.share(ShareParams(text: '📖 «${b['t']}» — ${b['a']}\nاقرأه كاملًا في المكتبة الإسلامية بتطبيق «صدقة جارية» · $appLink')), icon: const Icon(Icons.share_rounded, color: C.primary)),
+          IconButton(onPressed: () => SharePlus.instance.share(ShareParams(text: '📖 «${b['t']}» — ${b['a']}\nاقرأه كاملًا في المكتبة الإسلامية بتطبيق «صدقة جارية» · $appLink')), icon: Icon(Icons.share_rounded, color: C.primary)),
         ]),
         AppCard(
           padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: 12),
           onTap: () => go(context, BookSearchScreen(book: b)),
-          child: const Row(children: [
+          child: Row(children: [
             Icon(Icons.manage_search_rounded, color: C.primary),
             SizedBox(width: S.sm),
             Expanded(child: Text('ابحث في نص الكتاب…', style: mutedStyle)),
@@ -375,7 +375,7 @@ class _BookScreenState extends State<BookScreen> {
               ]),
             ),
           ),
-        const Text(libraryCredit, style: mutedStyle),
+        Text(libraryCredit, style: mutedStyle),
       ],
     ]);
   }
@@ -508,7 +508,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(4),
-          child: Text(find.isNotEmpty ? 'الكلمات المطلوبة مظلّلة · اضغط مطولًا على فقرة لمشاركتها' : 'اضغط مطولًا على أي فقرة لمشاركتها كصورة', textAlign: TextAlign.center, style: const TextStyle(color: C.muted, fontSize: 11.5)),
+          child: Text(find.isNotEmpty ? 'الكلمات المطلوبة مظلّلة · اضغط مطولًا على فقرة لمشاركتها' : 'اضغط مطولًا على أي فقرة لمشاركتها كصورة', textAlign: TextAlign.center, style: TextStyle(color: C.muted, fontSize: 11.5)),
         ),
       ),
     );
@@ -540,7 +540,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       onLongPress: () => shareCard(context, ShareContent(label: widget.book['t'], text: x['p'], source: widget.book['a'] ?? '')),
       child: Container(
         padding: const EdgeInsets.only(bottom: 10),
-        decoration: i == (_target ?? -2) + 1 ? const BoxDecoration(border: BorderDirectional(start: BorderSide(color: C.gold, width: 3))) : null,
+        decoration: i == (_target ?? -2) + 1 ? BoxDecoration(border: BorderDirectional(start: BorderSide(color: C.gold, width: 3))) : null,
         child: Padding(
           padding: EdgeInsetsDirectional.only(start: i == (_target ?? -2) + 1 ? 8 : 0),
           child: Text.rich(highlighted(x['p'], find, TextStyle(fontFamily: F.serif, fontSize: size, height: 1.95, color: C.text)), textAlign: TextAlign.justify),
@@ -611,18 +611,18 @@ class _BookSearchScreenState extends State<BookSearchScreen> {
             hintText: 'كلمة أو أكثر من نص الكتاب…',
             prefixIcon: const Icon(Icons.search_rounded),
             filled: true,
-            fillColor: Colors.white,
+            fillColor: C.card,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md)),
           ),
         ),
         const SizedBox(height: S.sm),
         if (loading) const LinearProgressIndicator(minHeight: 2),
         if (error != null) ...[
-          Text(error is ApiError && (error as ApiError).code == 'too_short' ? 'اكتب حرفين على الأقل' : apiErrorMessage(error!), textAlign: TextAlign.center, style: const TextStyle(color: C.danger)),
+          Text(error is ApiError && (error as ApiError).code == 'too_short' ? 'اكتب حرفين على الأقل' : apiErrorMessage(error!), textAlign: TextAlign.center, style: TextStyle(color: C.danger)),
           TextButton(onPressed: _search, child: const Text('إعادة المحاولة')),
         ],
         if (res == null && error == null && !loading)
-          const Padding(padding: EdgeInsets.all(S.lg), child: Text('تظهر هنا المواضع التي فيها كل الكلمات التي تكتبها، بلا اعتبار للتشكيل.', textAlign: TextAlign.center, style: mutedStyle)),
+          Padding(padding: EdgeInsets.all(S.lg), child: Text('تظهر هنا المواضع التي فيها كل الكلمات التي تكتبها، بلا اعتبار للتشكيل.', textAlign: TextAlign.center, style: mutedStyle)),
         if (res != null)
           Padding(
             padding: const EdgeInsets.only(bottom: S.sm),
@@ -641,21 +641,21 @@ class _BookSearchScreenState extends State<BookSearchScreen> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: x['chapter'] == true
-                      ? Text.rich(highlighted('${x['heading']}', words, const TextStyle(fontWeight: FontWeight.w700, color: C.primary, fontSize: 15)), maxLines: 2, overflow: TextOverflow.ellipsis)
-                      : Text(x['heading'] != null ? '${x['heading']}' : 'الجزء ${toAr((x['part'] as num).toInt() + 1)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: C.primary, fontSize: 14)),
+                      ? Text.rich(highlighted('${x['heading']}', words, TextStyle(fontWeight: FontWeight.w700, color: C.primary, fontSize: 15)), maxLines: 2, overflow: TextOverflow.ellipsis)
+                      : Text(x['heading'] != null ? '${x['heading']}' : 'الجزء ${toAr((x['part'] as num).toInt() + 1)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, color: C.primary, fontSize: 14)),
                 ),
                 Text('الجزء ${toAr((x['part'] as num).toInt() + 1)}', style: mutedStyle.copyWith(fontSize: 12)),
               ]),
               if (x['snippet'] != null) ...[
                 const SizedBox(height: 4),
-                Text.rich(highlighted('${x['snippet']}', words, const TextStyle(fontFamily: F.serif, fontSize: 16.5, height: 1.8, color: C.text))),
+                Text.rich(highlighted('${x['snippet']}', words, TextStyle(fontFamily: F.serif, fontSize: 16.5, height: 1.8, color: C.text))),
               ],
             ]),
           ),
-          const SizedBox(height: S.sm),
+          const SizedBox(height: S.md),
         ],
         const SizedBox(height: S.md),
-        const Text(libraryCredit, style: TextStyle(fontSize: 11.5, color: C.muted, height: 1.7)),
+        Text(libraryCredit, style: TextStyle(fontSize: 11.5, color: C.muted, height: 1.7)),
       ]),
     );
   }

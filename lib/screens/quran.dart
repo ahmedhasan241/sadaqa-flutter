@@ -22,6 +22,7 @@ class _QuranScreenState extends State<QuranScreen> {
   String query = '';
   int mode = 0; // 0 surahs, 1 juz
   int lastPage = 1;
+  Set<int> virtues = {}; // surahs with an authentic virtue (surah_virtues.json)
 
   @override
   void initState() {
@@ -33,12 +34,26 @@ class _QuranScreenState extends State<QuranScreen> {
     final data = await Repo.quran();
     final lp = (await Store.get<num>('lastPage', 1)).toInt();
     if (mounted) setState(() => (q = data, lastPage = lp));
+    if (virtues.isEmpty) {
+      try {
+        final v = await Repo.load('surah_virtues');
+        // Whole-surah virtues only (an ayah such as آية الكرسي doesn't mark its surah); a few items cover sister surahs.
+        const sisters = {'muawwidhatan': [114], 'takwir': [82, 84], 'ala': [88]};
+        final set = <int>{};
+        for (final it in ((v['items'] as List?) ?? const []).cast<Map>()) {
+          if (it['from'] != 1 || it['s'] is! num) continue;
+          set.add((it['s'] as num).toInt());
+          set.addAll(sisters[it['id']] ?? const []);
+        }
+        if (mounted) setState(() => virtues = set);
+      } catch (_) {}
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final data = q;
-    if (data == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (data == null) return const LoadingPage();
     final surahs = data['surahs'] as List;
     final juz = data['juz'] as List;
     final pageSurah = _surahOfPage(data, lastPage);
@@ -61,12 +76,15 @@ class _QuranScreenState extends State<QuranScreen> {
         ),
         const SizedBox(height: S.md),
         TileGrid(columns: 3, [
-          Tile(icon: Icons.school_rounded, label: 'الحفظ', onTap: () => go(context, const HifzScreen())),
-          Tile(icon: Icons.search_rounded, label: 'البحث', onTap: () => go(context, const QuranSearchScreen())),
-          Tile(icon: Icons.chrome_reader_mode_rounded, label: 'التفسير', onTap: () => go(context, const TafsirIndexScreen())),
-          Tile(icon: Icons.task_alt_rounded, label: 'الختمة', onTap: () => go(context, const KhatmaScreen())),
-          Tile(icon: Icons.headphones_rounded, label: 'الاستماع', onTap: () => go(context, const ListenScreen())),
-          Tile(icon: Icons.radio_rounded, label: 'الإذاعة', onTap: () => go(context, const RadioScreen())),
+          Tile(colors: const [Color(0xFF1B6B5A), Color(0xFF0E3F35)], icon: Icons.school_rounded, label: 'الحفظ', onTap: () => go(context, const HifzScreen())),
+          Tile(colors: const [Color(0xFF2F8F74), Color(0xFF17594A)], icon: Icons.search_rounded, label: 'البحث', onTap: () => go(context, const QuranSearchScreen())),
+          Tile(colors: const [Color(0xFF1B6B5A), Color(0xFF0E3F35)], icon: Icons.chrome_reader_mode_rounded, label: 'التفسير', onTap: () => go(context, const TafsirIndexScreen())),
+          Tile(colors: const [Color(0xFFD9A955), Color(0xFF9C6A22)], icon: Icons.task_alt_rounded, label: 'الختمة', onTap: () => go(context, const KhatmaScreen())),
+          Tile(colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], icon: Icons.headphones_rounded, label: 'الاستماع', onTap: () => go(context, const ListenScreen())),
+          Tile(colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], icon: Icons.radio_rounded, label: 'الإذاعة', onTap: () => go(context, const RadioScreen())),
+          Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.menu_book_rounded, label: 'قصص القرآن', onTap: () => go(context, routeFor('/quran-stories')!)),
+          Tile(colors: const [Color(0xFF2F8F74), Color(0xFF17594A)], icon: Icons.auto_awesome_rounded, label: 'فضائل السور', onTap: () => go(context, routeFor('/surah-virtues')!)),
+          Tile(colors: const [Color(0xFFC4685E), Color(0xFF8C3B33)], icon: Icons.favorite_rounded, label: 'آيات لمشاعرك', onTap: () => go(context, routeFor('/feelings')!)),
         ]),
         const SizedBox(height: S.md),
         TextField(
@@ -75,9 +93,9 @@ class _QuranScreenState extends State<QuranScreen> {
             hintText: 'ابحث باسم السورة أو رقمها',
             prefixIcon: const Icon(Icons.search_rounded),
             filled: true,
-            fillColor: Colors.white,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: const BorderSide(color: C.border)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: const BorderSide(color: C.border)),
+            fillColor: C.card,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: C.border)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: C.border)),
           ),
         ),
         const SizedBox(height: S.md),
@@ -94,10 +112,28 @@ class _QuranScreenState extends State<QuranScreen> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(s['name'], style: const TextStyle(fontFamily: F.quran, fontSize: 20, height: 1.9)),
-                    Text('${s['type'] == 'm' ? 'مكية' : 'مدنية'} · ${arCount(s['ayahs'], ayahsN)}', style: mutedStyle),
+                    Row(children: [
+                      Text('${s['type'] == 'm' ? 'مكية' : 'مدنية'}، ${arCount(s['ayahs'], ayahsN)}', style: mutedStyle),
+                      if (virtues.contains(s['n'])) ...[
+                        const SizedBox(width: S.sm),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(99),
+                          onTap: () => go(context, routeFor('/surah-virtues')!),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(color: C.goldSoft, borderRadius: BorderRadius.circular(99)),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Icon(Icons.auto_awesome_rounded, size: 12, color: C.gold),
+                              const SizedBox(width: 3),
+                              Text('لها فضل ثابت', style: TextStyle(color: C.gold, fontSize: 11, fontWeight: FontWeight.w700)),
+                            ]),
+                          ),
+                        ),
+                      ],
+                    ]),
                   ]),
                 ),
-                Text(toAr(s['page']), style: const TextStyle(color: C.gold, fontWeight: FontWeight.w700)),
+                Text(toAr(s['page']), style: TextStyle(color: C.gold, fontWeight: FontWeight.w700)),
               ]),
             ),
             const SizedBox(height: S.sm),
@@ -114,7 +150,7 @@ class _QuranScreenState extends State<QuranScreen> {
                 Text('صفحة ${toAr(j['page'])}', style: mutedStyle),
               ]),
             ),
-            const SizedBox(height: S.sm),
+            const SizedBox(height: S.md),
           ],
       ]),
     );
@@ -134,7 +170,7 @@ class _Num extends StatelessWidget {
         width: 38,
         height: 38,
         alignment: Alignment.center,
-        decoration: const BoxDecoration(color: C.goldSoft, shape: BoxShape.circle),
-        child: Text(toAr(n), style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 13)),
+        decoration: BoxDecoration(color: C.goldSoft, shape: BoxShape.circle),
+        child: Text(toAr(n), style: TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 13)),
       );
 }

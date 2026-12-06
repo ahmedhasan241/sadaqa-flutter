@@ -101,7 +101,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   @override
   Widget build(BuildContext context) {
     final c = city;
-    if (c == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (c == null) return const LoadingPage();
     final now = DateTime.now();
     final today = _day(now), tomorrow = _day(now.add(const Duration(days: 1)));
     final yesterday = _day(now.subtract(const Duration(days: 1)));
@@ -130,7 +130,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
           _load();
         },
         child: Row(children: [
-          const IconCircle(Icons.tune_rounded, bg: C.primarySoft, color: C.primary),
+          IconCircle(Icons.tune_rounded, bg: C.primarySoft, color: C.primary),
           const SizedBox(width: S.md),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -142,7 +142,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
               ),
             ]),
           ),
-          const Text('ضبط', style: TextStyle(color: C.primary, fontWeight: FontWeight.w700)),
+          Text('ضبط', style: TextStyle(color: C.primary, fontWeight: FontWeight.w700)),
         ]),
       ),
       const SectionTitle('اليوم'),
@@ -151,7 +151,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
         child: Column(children: [
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Text('${weekdays[today.weekday]} ${toAr(today.hijriDay)} ${hijriMonths[today.hijriMonth - 1]} ${toAr(today.hijriYear)} هـ · ${toAr(now.day)} ${gregMonths[now.month - 1]}',
+            child: Text('${weekdays[today.weekday]} ${toAr(today.hijriDay)} ${hijriMonths[today.hijriMonth - 1]} ${toAr(today.hijriYear)} هـ، ${toAr(now.day)} ${gregMonths[now.month - 1]}',
                 style: mutedStyle),
           ),
           for (final k in _six) _TimeRow(label: prayerNames[k]!, time: today.t[k]!, on: k == next, icon: _icon(k)),
@@ -170,7 +170,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
       AppCard(
         color: C.roseSoft,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Row(children: [
+          Row(children: [
             Icon(Icons.do_not_disturb_on_rounded, color: C.rose, size: 20),
             SizedBox(width: S.sm),
             Expanded(child: Text('أوقات النهي عن صلاة النافلة', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
@@ -180,7 +180,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
           _Bullet('حين تتوسط الشمس السماء قُبيل الظهر — من ${clock(x.duhaEnd)} إلى ${clock(today.t['Dhuhr']!)} تقريبًا'),
           _Bullet('من صلاة العصر حتى تغرب الشمس — ${clock(today.t['Maghrib']!)}'),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'لحديث عقبة بن عامر وأبي سعيد الخدري (رواهما مسلم والبخاري). أما قضاء الفريضة الفائتة فيجوز فيها عند جمهور العلماء، واختلفوا في ذوات الأسباب كتحية المسجد.',
             style: TextStyle(color: C.muted, fontSize: 12, height: 1.6),
           ),
@@ -188,7 +188,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
       ),
       AppCard(
         onTap: () => go(context, const MosquesScreen()),
-        child: const Row(children: [
+        child: Row(children: [
           IconCircle(Icons.mosque_rounded, bg: C.goldSoft, color: C.primary),
           SizedBox(width: S.md),
           Expanded(
@@ -250,7 +250,7 @@ class _Bullet extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Padding(padding: EdgeInsets.only(top: 8), child: Icon(Icons.circle, size: 6, color: C.rose)),
+          Padding(padding: EdgeInsets.only(top: 8), child: Icon(Icons.circle, size: 6, color: C.rose)),
           const SizedBox(width: S.sm),
           Expanded(child: Text(text, style: const TextStyle(fontSize: 14, height: 1.6))),
         ]),
@@ -277,7 +277,7 @@ class _TimeRow extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(label, style: TextStyle(fontWeight: on ? FontWeight.w800 : FontWeight.w600, fontSize: 15)),
-              if (sub != null) Text(sub!, style: const TextStyle(color: C.muted, fontSize: 11.5, height: 1.5)),
+              if (sub != null) Text(sub!, style: TextStyle(color: C.muted, fontSize: 11.5, height: 1.5)),
             ]),
           ),
           Text(end == null ? clock(time) : '${clock(time)} – ${clock(end!)}',
@@ -323,7 +323,7 @@ class _Table extends StatelessWidget {
                   Text(ramadan ? '${toAr(d.hijriDay)} رمضان' : '${weekdays[d.weekday]} ${toAr(d.date.day)}',
                       textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
                   Text(ramadan ? '${weekdays[d.weekday]} ${toAr(d.date.day)}/${toAr(d.date.month)}' : '${toAr(d.hijriDay)} ${_hijriShort[d.hijriMonth - 1]}',
-                      maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: C.muted)),
+                      maxLines: 1, textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: C.muted)),
                 ]),
                 for (final k in cols) Text(_hm(k == 'Imsak' ? extras(d).imsak : d.t[k]!), textAlign: TextAlign.center, style: cell),
               ],
@@ -374,7 +374,7 @@ class _PrayerCalcScreenState extends State<PrayerCalcScreen> {
   @override
   Widget build(BuildContext context) {
     final c = city;
-    if (c == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (c == null) return const LoadingPage();
     final today = Prayer.dayFor(c, DateTime.now());
     return AppPage(title: 'طريقة حساب المواقيت', children: [
       AppCard(
@@ -393,7 +393,7 @@ class _PrayerCalcScreenState extends State<PrayerCalcScreen> {
           ]),
         ]),
       ),
-      const Text('اختر الطريقة التي يعتمدها بلدك أو مسجدك. «تلقائي» يختار الطريقة الرسمية لبلدك حسب موقعك.', style: mutedStyle),
+      Text('اختر الطريقة التي يعتمدها بلدك أو مسجدك. «تلقائي» يختار الطريقة الرسمية لبلدك حسب موقعك.', style: mutedStyle),
       const SectionTitle('طريقة الحساب'),
       AppCard(
         padding: const EdgeInsets.symmetric(vertical: S.xs),
@@ -406,7 +406,7 @@ class _PrayerCalcScreenState extends State<PrayerCalcScreen> {
                 value: key,
                 dense: true,
                 title: Text(key == 'auto' ? '$name — ${methodName(c, const PrayerCalc())}' : name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
-                subtitle: Text(sub, style: const TextStyle(fontSize: 12, color: C.muted)),
+                subtitle: Text(sub, style: TextStyle(fontSize: 12, color: C.muted)),
               ),
           ]),
         ),
@@ -418,7 +418,7 @@ class _PrayerCalcScreenState extends State<PrayerCalcScreen> {
         onChanged: (v) => _set(PrayerCalc(method: calc.method, hanafi: v, adjust: calc.adjust)),
       ),
       SectionTitle('تعديل يدوي بالدقائق', action: calc.adjust.values.any((v) => v != 0) ? 'إرجاع' : null, onAction: () => _set(PrayerCalc(method: calc.method, hanafi: calc.hanafi))),
-      const Text('لو مسجدك بيأذّن قبل أو بعد المواقيت المحسوبة بدقائق، عدّلها هنا. الأذان والتنبيهات هتمشي على الأوقات الجديدة.', style: mutedStyle),
+      Text('لو مسجدك بيأذّن قبل أو بعد المواقيت المحسوبة بدقائق، عدّلها هنا. الأذان والتنبيهات هتمشي على الأوقات الجديدة.', style: mutedStyle),
       AppCard(
         padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.xs),
         child: Column(children: [
@@ -428,7 +428,7 @@ class _PrayerCalcScreenState extends State<PrayerCalcScreen> {
               IconButton(
                 tooltip: 'دقيقة أقل',
                 onPressed: (calc.adjust[k] ?? 0) <= -30 ? null : () => _bump(k, -1),
-                icon: const Icon(Icons.remove_circle_outline_rounded, color: C.primary),
+                icon: Icon(Icons.remove_circle_outline_rounded, color: C.primary),
               ),
               SizedBox(
                 width: 64,
@@ -441,7 +441,7 @@ class _PrayerCalcScreenState extends State<PrayerCalcScreen> {
               IconButton(
                 tooltip: 'دقيقة أكثر',
                 onPressed: (calc.adjust[k] ?? 0) >= 30 ? null : () => _bump(k, 1),
-                icon: const Icon(Icons.add_circle_outline_rounded, color: C.primary),
+                icon: Icon(Icons.add_circle_outline_rounded, color: C.primary),
               ),
             ]),
         ]),

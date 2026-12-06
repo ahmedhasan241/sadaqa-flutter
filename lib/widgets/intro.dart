@@ -92,7 +92,7 @@ class _IntroOverlayState extends State<IntroOverlay> with TickerProviderStateMix
                             offset: Offset(0, 14 * (1 - words)),
                             child: Column(children: [
                               const Text('صدقة جارية', style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 36, color: Colors.white)),
-                              const Text('أجرٌ لا ينقطع', style: TextStyle(color: C.gold, fontSize: 15, fontWeight: FontWeight.w600)),
+                              Text('أجرٌ لا ينقطع', style: TextStyle(color: C.gold, fontSize: 15, fontWeight: FontWeight.w600)),
                               Container(width: 60, height: 2, margin: const EdgeInsets.symmetric(vertical: 12), color: C.gold.withValues(alpha: 0.6)),
                               const Padding(
                                 padding: EdgeInsets.symmetric(horizontal: 32),

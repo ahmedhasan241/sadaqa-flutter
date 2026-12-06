@@ -32,14 +32,14 @@ Future<void> shareCard(BuildContext context, ShareContent c) => showModalBottomS
 /// A small "share as image" button for cards across the app.
 class ShareCardButton extends StatelessWidget {
   final ShareContent content;
-  final Color color;
-  const ShareCardButton(this.content, {super.key, this.color = C.muted});
+  final Color? color;
+  const ShareCardButton(this.content, {super.key, this.color});
   @override
   Widget build(BuildContext context) => IconButton(
         tooltip: 'مشاركة كصورة',
         visualDensity: VisualDensity.compact,
         onPressed: () => shareCard(context, content),
-        icon: Icon(Icons.ios_share_rounded, size: 21, color: color),
+        icon: Icon(Icons.ios_share_rounded, size: 21, color: color ?? C.muted),
       );
 }
 
@@ -51,10 +51,10 @@ class _Theme {
 }
 
 const _themes = [
-  _Theme('زمردي', G.primary, Colors.white, C.gold, C.goldSoft, C.goldSoft),
-  _Theme('ليلي', G.night, Colors.white, C.gold, Color(0xFFD8E3F0), Color(0xFFD8E3F0)),
+  _Theme('زمردي', G.primary, Colors.white, Color(0xFFC8963E), Color(0xFFF6EBD3), Color(0xFFF6EBD3)),
+  _Theme('ليلي', G.night, Colors.white, Color(0xFFC8963E), Color(0xFFD8E3F0), Color(0xFFD8E3F0)),
   _Theme('ذهبي', [Color(0xFFE7C27A), Color(0xFFB8822E)], Color(0xFF2B1D07), Color(0xFF0A4A40), Color(0xFF3B2A0E), Colors.white),
-  _Theme('ورقي', [Color(0xFFFFFCF5), Color(0xFFF3EAD6)], C.text, C.primary, C.muted, C.gold),
+  _Theme('ورقي', [Color(0xFFFFFCF5), Color(0xFFF3EAD6)], Color(0xFF1D2A27), Color(0xFF11695A), Color(0xFF6F7D78), Color(0xFFC8963E)),
 ];
 
 class _ShareSheet extends StatefulWidget {

@@ -87,7 +87,7 @@ class PrayerHero extends StatelessWidget {
         ]),
         const SizedBox(height: S.sm),
         Row(children: [
-          const Icon(Icons.nightlight_round, size: 15, color: C.gold),
+          Icon(Icons.nightlight_round, size: 15, color: C.gold),
           const SizedBox(width: 5),
           Expanded(child: Text(hijri, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12.5))),
           GestureDetector(
@@ -95,7 +95,7 @@ class PrayerHero extends StatelessWidget {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Text(city, style: const TextStyle(color: Colors.white, fontSize: 12.5)),
               const SizedBox(width: 4),
-              const Icon(Icons.near_me_rounded, size: 15, color: C.gold),
+              Icon(Icons.near_me_rounded, size: 15, color: C.gold),
             ]),
           ),
         ]),
@@ -357,7 +357,7 @@ class PrayerStrip extends StatelessWidget {
             else
               Icon(prayerIcon(k), size: 21, color: sunrise ? Colors.white54 : const Color(0xFFE9C987)),
             if (done)
-              const PositionedDirectional(
+              PositionedDirectional(
                 end: -7,
                 top: -5,
                 child: Pop(child: CircleAvatar(radius: 7, backgroundColor: C.gold, child: Icon(Icons.check_rounded, size: 11, color: heroFrame))),

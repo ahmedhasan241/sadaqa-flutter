@@ -47,7 +47,7 @@ class _QuranSearchScreenState extends State<QuranSearchScreen> {
       body: ListView.separated(
         padding: const EdgeInsets.all(S.lg),
         itemCount: items.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(height: S.sm),
+        separatorBuilder: (_, _) => const SizedBox(height: S.md),
         itemBuilder: (_, i) {
           if (i == 0) {
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -57,9 +57,9 @@ class _QuranSearchScreenState extends State<QuranSearchScreen> {
                 decoration: InputDecoration(
                   hintText: 'اكتب كلمة أو جزءًا من آية… (بدون تشكيل)',
                   filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: const BorderSide(color: C.border)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: const BorderSide(color: C.border)),
+                  fillColor: C.card,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: C.border)),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: C.border)),
                 ),
               ),
               if (q.trim().length >= 2)
@@ -74,7 +74,7 @@ class _QuranSearchScreenState extends State<QuranSearchScreen> {
             onTap: () => go(context, MushafScreen(page: x.page)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(x.text, style: quranStyle.copyWith(fontSize: 20)),
-              Text('سورة ${surahs.isEmpty ? '' : shortSurah(surahs[x.s - 1]['name'])} · آية ${toAr(x.a)} · صفحة ${toAr(x.page)}', style: mutedStyle),
+              Text('سورة ${surahs.isEmpty ? '' : shortSurah(surahs[x.s - 1]['name'])}، آية ${toAr(x.a)}، صفحة ${toAr(x.page)}', style: mutedStyle),
             ]),
           );
         },
@@ -112,7 +112,7 @@ class _TafsirIndexScreenState extends State<TafsirIndexScreen> {
             onTap: () => go(context, MushafScreen(page: s['page'], tafsirMode: true)),
             child: Row(children: [
               Expanded(child: Text(s['name'], style: const TextStyle(fontFamily: F.quran, fontSize: 20, height: 1.9))),
-              Text('${arCount(s['ayahs'], ayahsN)} · من صفحة ${toAr(s['page'])}', style: mutedStyle),
+              Text('${arCount(s['ayahs'], ayahsN)}، من صفحة ${toAr(s['page'])}', style: mutedStyle),
             ]),
           ),
       ]);
@@ -147,7 +147,7 @@ class _KhatmaScreenState extends State<KhatmaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (!loaded) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (!loaded) return const LoadingPage();
     final kk = k;
     if (kk == null || kk['ended'] == true || (kk['readTo'] as num) >= pageCount) {
       return AppPage(title: 'ختمة القرآن', children: [
@@ -167,7 +167,7 @@ class _KhatmaScreenState extends State<KhatmaScreen> {
                   Text('${arCount((pageCount / days).ceil(), pagesN)} يوميًا تقريبًا', style: mutedStyle),
                 ]),
               ),
-              const Icon(Icons.chevron_left_rounded, color: C.muted),
+              Icon(Icons.chevron_left_rounded, color: C.muted),
             ]),
           ),
       ]);
@@ -180,7 +180,7 @@ class _KhatmaScreenState extends State<KhatmaScreen> {
     final per = QuranTools.pagesPerDay(kk);
     return AppPage(title: 'ختمة القرآن', children: [
       HeroBanner(
-        kicker: 'اليوم ${toAr(plan.day)} من ${arCount(kk['days'], daysN)} · ${arCount(per, pagesN)} يوميًا',
+        kicker: 'اليوم ${toAr(plan.day)} من ${arCount(kk['days'], daysN)}، ${arCount(per, pagesN)} يوميًا',
         title: 'وِرد اليوم: صفحة ${toAr(plan.from)} – ${toAr(plan.to)}',
         subtitle: 'قرأت ${toAr(readTo)} من ${toAr(pageCount)} صفحة (${toAr((pct * 100).round())}٪)'
             '${plan.done ? '\n✓ أتممت ورد اليوم — بارك الله فيك' : plan.behind > per ? '\nمتأخر ${arCount(plan.behind, pagesN)} عن الخطة' : ''}',
@@ -212,7 +212,7 @@ class _KhatmaScreenState extends State<KhatmaScreen> {
           await QuranTools.saveKhatma(kk);
           _load();
         },
-        child: const Text('إنهاء هذه الختمة والبدء من جديد', style: TextStyle(color: C.danger)),
+        child: Text('إنهاء هذه الختمة والبدء من جديد', style: TextStyle(color: C.danger)),
       ),
     ]);
   }
@@ -288,11 +288,11 @@ class _ZakatScreenState extends State<ZakatScreen> {
           Text('النصاب (${toAr(nisabGrams)} جرام ذهب عيار ٢٤): ${price > 0 ? _money(nisab) : 'أدخل سعر الذهب'}', style: const TextStyle(color: C.onPrimaryMuted)),
           const Divider(color: Colors.white24),
           const Text('الزكاة الواجبة (٢٫٥٪)', style: TextStyle(color: C.onPrimaryMuted)),
-          Text(_money(due), style: const TextStyle(color: C.goldSoft, fontWeight: FontWeight.w700, fontSize: 34)),
+          Text(_money(due), style: TextStyle(color: C.goldLight, fontWeight: FontWeight.w700, fontSize: 34)),
           if (price > 0 && total < nisab) const Text('المال لم يبلغ النصاب، فلا زكاة عليه.', style: TextStyle(color: C.onPrimaryMuted)),
         ]),
       ),
-      const Text('تجب الزكاة إذا بلغ المال النصاب ومرّ عليه عام هجري كامل. هذه الحاسبة للتقدير، وفي الحالات الخاصة يُرجع لأهل العلم.', style: mutedStyle),
+      Text('تجب الزكاة إذا بلغ المال النصاب ومرّ عليه عام هجري كامل. هذه الحاسبة للتقدير، وفي الحالات الخاصة يُرجع لأهل العلم.', style: mutedStyle),
     ]);
   }
 }

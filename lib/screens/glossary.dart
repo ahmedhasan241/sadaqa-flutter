@@ -57,7 +57,7 @@ class _GlossaryScreenState extends State<GlossaryScreen> {
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 48),
         itemCount: list.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(height: S.sm),
+        separatorBuilder: (_, _) => const SizedBox(height: S.md),
         itemBuilder: (_, i) {
           if (i == 0) {
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -85,9 +85,9 @@ class _GlossaryScreenState extends State<GlossaryScreen> {
                               }),
                           icon: const Icon(Icons.close_rounded)),
                   filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: const BorderSide(color: C.border)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: const BorderSide(color: C.border)),
+                  fillColor: C.card,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: C.border)),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: C.border)),
                 ),
               ),
               const SizedBox(height: S.sm),
@@ -119,14 +119,14 @@ class _TermCard extends StatelessWidget {
         color: open ? C.paper : C.card,
         padding: const EdgeInsets.fromLTRB(S.md, S.md, S.md, S.xs),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (category != null) Text(category!, style: const TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 12)),
-          Text(term['t'], style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 21, color: C.primary, height: 1.6)),
+          if (category != null) Text(category!, style: TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 12)),
+          Text(term['t'], style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 21, color: C.primary, height: 1.6)),
           Text(term['d'], style: bodyStyle.copyWith(fontSize: 15)),
           Row(mainAxisAlignment: MainAxisAlignment.end, children: [
             IconButton(
               tooltip: 'مشاركة نصًا',
               onPressed: () => SharePlus.instance.share(ShareParams(text: '${term['t']}: ${term['d']}\n\n— من «معجم المصطلحات» في تطبيق «صدقة جارية» · $appLink')),
-              icon: const Icon(Icons.share_rounded, color: C.muted, size: 20),
+              icon: Icon(Icons.share_rounded, color: C.muted, size: 20),
             ),
             ShareCardButton(ShareContent(label: 'من معجم المصطلحات', text: '${term['t']}\n${term['d']}', source: 'معجم المصطلحات الشرعية')),
           ]),

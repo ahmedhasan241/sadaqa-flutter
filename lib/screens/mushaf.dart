@@ -24,7 +24,7 @@ class MushafLook {
 }
 
 const mushafLooks = [
-  MushafLook('light', 'فاتح', bg: Color(0xFFEFE6CF), paper: Color(0xFFFFFBF0), ink: Color(0xFF1B1B1B), accent: C.primary, frame: C.gold, highlight: Color(0xFFF6E3A6), banner: Color(0xFFF4ECD3)),
+  MushafLook('light', 'فاتح', bg: Color(0xFFEFE6CF), paper: Color(0xFFFFFBF0), ink: Color(0xFF1B1B1B), accent: Color(0xFF11695A), frame: Color(0xFFC8963E), highlight: Color(0xFFF6E3A6), banner: Color(0xFFF4ECD3)),
   MushafLook('sepia', 'ورقي', bg: Color(0xFFDCCBA4), paper: Color(0xFFF3E6C6), ink: Color(0xFF3B2A14), accent: Color(0xFF7A4E1D), frame: Color(0xFFA77B36), highlight: Color(0xFFE9CF8C), banner: Color(0xFFEAD8AE)),
   MushafLook('night', 'ليلي', bg: Color(0xFF060B09), paper: Color(0xFF121C18), ink: Color(0xFFE9E2CC), accent: Color(0xFFC9A227), frame: Color(0xFF8C7322), highlight: Color(0xFF3A3214), banner: Color(0xFF1B2A24)),
 ];
@@ -67,7 +67,8 @@ class _MushafScreenState extends State<MushafScreen> {
     if (p <= 0) p = (await Store.get<num>('lastPage', 1)).toInt();
     edition = await Store.get<String>('tafsirEdition', 'ar.muyassar');
     fontSize = (await Store.get<num>('mushafFont', 22)).toDouble();
-    final lookId = await Store.get<String>('mushafLook', 'light');
+    // Until a look is picked here, the page follows the app: night pages on the dark theme.
+    final lookId = await Store.get<String>('mushafLook', C.dark ? 'night' : 'light');
     look = mushafLooks.firstWhere((l) => l.id == lookId, orElse: () => mushafLooks.first);
     bookmarks = await QuranTools.bookmarks();
     for (final x in data['quarters'] as List) {
@@ -158,7 +159,7 @@ class _MushafScreenState extends State<MushafScreen> {
         initialChildSize: 0.6,
         maxChildSize: 0.92,
         builder: (_, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(S.lg, 0, S.lg, S.xl), children: [
-          Text('${surahName(s)} · آية ${toAr(a)}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, color: C.primary)),
+          Text('${surahName(s)} · آية ${toAr(a)}', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, color: C.primary)),
           const SizedBox(height: S.sm),
           Container(
             padding: const EdgeInsets.all(S.md),
@@ -202,7 +203,7 @@ class _MushafScreenState extends State<MushafScreen> {
           FutureBuilder<Map<String, String>>(
             future: QuranTools.tafsirPage(page, edition),
             builder: (_, snap) => snap.hasError
-                ? const Text('تعذّر تحميل التفسير، تحقق من الاتصال', style: mutedStyle)
+                ? Text('تعذّر تحميل التفسير، تحقق من الاتصال', style: mutedStyle)
                 : !snap.hasData
                     ? const Center(child: Padding(padding: EdgeInsets.all(S.lg), child: CircularProgressIndicator()))
                     : Text(snap.data!['$s:$a'] ?? '—', style: bodyStyle.copyWith(fontSize: 17)),
@@ -222,7 +223,7 @@ class _MushafScreenState extends State<MushafScreen> {
             child: Column(children: [
               Container(
                 padding: const EdgeInsets.all(8),
-                decoration: const BoxDecoration(color: C.primarySoft, shape: BoxShape.circle),
+                decoration: BoxDecoration(color: C.primarySoft, shape: BoxShape.circle),
                 child: Icon(i, color: C.primary, size: 24),
               ),
               const SizedBox(height: 2),
@@ -254,7 +255,7 @@ class _MushafScreenState extends State<MushafScreen> {
         builder: (ctx, set) => Padding(
           padding: const EdgeInsets.fromLTRB(S.lg, 0, S.lg, S.xl),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('إعدادات القراءة', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18, color: C.primary)),
+            Text('إعدادات القراءة', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18, color: C.primary)),
             const SizedBox(height: S.md),
             const Text('لون الصفحة', style: TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: S.sm),
@@ -300,7 +301,7 @@ class _MushafScreenState extends State<MushafScreen> {
                   onChangeEnd: (v) => Store.set('mushafFont', v),
                 ),
               ),
-              Text(toAr(fontSize.round()), style: const TextStyle(fontWeight: FontWeight.w700, color: C.primary)),
+              Text(toAr(fontSize.round()), style: TextStyle(fontWeight: FontWeight.w700, color: C.primary)),
             ]),
             const SizedBox(height: S.sm),
             AppButton('استمع للسورة كاملة (القارئ الافتراضي)', icon: Icons.headphones_rounded, color: C.gold, onPressed: () async {
@@ -328,7 +329,7 @@ class _MushafScreenState extends State<MushafScreen> {
   @override
   Widget build(BuildContext context) {
     final data = q;
-    if (data == null || ctl == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (data == null || ctl == null) return const LoadingPage();
     final first = ((data['pages'] as List)[page - 1] as List).first;
     final quarter = quarterOf(page);
     final hizb = (quarter - 1) ~/ 4 + 1;
@@ -357,9 +358,9 @@ class _MushafScreenState extends State<MushafScreen> {
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Row(children: [
                                 Flexible(child: Text(surahName(first[0]), overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 18, color: Colors.white))),
-                                const Icon(Icons.expand_more_rounded, color: C.goldSoft, size: 18),
+                                Icon(Icons.expand_more_rounded, color: C.goldLight, size: 18),
                               ]),
-                              Text('صفحة ${toAr(page)} · الجزء ${toAr(juzOf(page))} · الحزب ${toAr(hizb)}', style: const TextStyle(fontSize: 11.5, color: C.goldSoft)),
+                              Text('صفحة ${toAr(page)}، الجزء ${toAr(juzOf(page))}، الحزب ${toAr(hizb)}', style: TextStyle(fontSize: 11.5, color: C.goldLight)),
                             ]),
                           ),
                         ),
@@ -583,9 +584,9 @@ class _MushafScreenState extends State<MushafScreen> {
                   ),
                   Divider(color: look.frame.withValues(alpha: 0.3)),
                   if (snap.hasError)
-                    const Text('تعذّر تحميل التفسير، تحقق من الاتصال', style: mutedStyle)
+                    Text('تعذّر تحميل التفسير، تحقق من الاتصال', style: mutedStyle)
                   else if (!snap.hasData)
-                    const LinearProgressIndicator(color: C.gold)
+                    LinearProgressIndicator(color: C.gold)
                   else
                     Text(snap.data!['${a[0]}:${a[1]}'] ?? '—', style: bodyStyle.copyWith(fontSize: 17, color: look.ink)),
                 ]),
@@ -770,7 +771,7 @@ class _IndexSheetState extends State<_IndexSheet> {
             padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 0),
             child: TextField(
               onChanged: (v) => setState(() => q = v.trim()),
-              decoration: InputDecoration(hintText: 'ابحث عن سورة…', prefixIcon: const Icon(Icons.search_rounded), isDense: true, filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md))),
+              decoration: InputDecoration(hintText: 'ابحث عن سورة…', prefixIcon: const Icon(Icons.search_rounded), isDense: true, filled: true, fillColor: C.card, border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md))),
             ),
           ),
         Expanded(
@@ -780,7 +781,7 @@ class _IndexSheetState extends State<_IndexSheet> {
                 _row(
                   lead: s['n'] as int,
                   title: s['name'],
-                  sub: '${s['type'] == 'm' ? 'مكية' : 'مدنية'} · ${arCount(s['ayahs'], ayahsN)}',
+                  sub: '${s['type'] == 'm' ? 'مكية' : 'مدنية'}، ${arCount(s['ayahs'], ayahsN)}',
                   trail: 'ص ${toAr(s['page'])}',
                   current: widget.page >= (s['page'] as int) && (s['n'] == 114 || widget.page < (surahs[s['n']]['page'] as int)),
                   onTap: () => Navigator.pop(context, s['page']),
@@ -796,7 +797,7 @@ class _IndexSheetState extends State<_IndexSheet> {
                   onTap: () => Navigator.pop(context, j['page']),
                 ),
             if (tab == 'marks') ...[
-              if (widget.bookmarks.isEmpty) const Padding(padding: EdgeInsets.all(S.xl), child: Text('لا توجد علامات بعد — اضغط على أي آية ثم «علامة»', textAlign: TextAlign.center, style: mutedStyle)),
+              if (widget.bookmarks.isEmpty) Padding(padding: EdgeInsets.all(S.xl), child: Text('لا توجد علامات بعد — اضغط على أي آية ثم «علامة»', textAlign: TextAlign.center, style: mutedStyle)),
               for (final b in widget.bookmarks)
                 _row(
                   lead: 0,
@@ -839,7 +840,7 @@ class _IndexSheetState extends State<_IndexSheet> {
                     Text(sub, style: mutedStyle.copyWith(fontSize: 12)),
                   ]),
                 ),
-                Text(trail, style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                Text(trail, style: TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 12.5)),
               ]),
             ),
           ),

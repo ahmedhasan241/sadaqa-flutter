@@ -156,7 +156,7 @@ class _HadithCardState extends State<HadithCard> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           if (widget.showBook)
-            Expanded(child: Text(hadithRef(h), style: const TextStyle(fontWeight: FontWeight.w700, color: C.primary, fontSize: 14.5)))
+            Expanded(child: Text(hadithRef(h), style: TextStyle(fontWeight: FontWeight.w700, color: C.primary, fontSize: 14.5)))
           else ...[
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
@@ -189,7 +189,7 @@ class _HadithCardState extends State<HadithCard> {
               Clipboard.setData(ClipboardData(text: '$text\n(${hadithRef(h)}${grade != null ? ' · $grade' : ''})'));
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('نُسخ الحديث')));
             },
-            icon: const Icon(Icons.copy_rounded, size: 19, color: C.muted),
+            icon: Icon(Icons.copy_rounded, size: 19, color: C.muted),
           ),
           // Only graded, accepted hadiths become images; the rest can still go out as text.
           if (shareable)
@@ -199,7 +199,7 @@ class _HadithCardState extends State<HadithCard> {
               tooltip: 'مشاركة كنص',
               visualDensity: VisualDensity.compact,
               onPressed: () => SharePlus.instance.share(ShareParams(text: '$text\n(${hadithRef(h)}${grade != null ? ' · $grade' : ''})\n— من تطبيق «صدقة جارية» · $appLink')),
-              icon: const Icon(Icons.share_rounded, size: 20, color: C.muted),
+              icon: Icon(Icons.share_rounded, size: 20, color: C.muted),
             ),
           const Spacer(),
           if (widget.onContext != null) TextButton.icon(onPressed: widget.onContext, icon: const Icon(Icons.menu_book_rounded, size: 18), label: const Text('في الكتاب')),
@@ -441,7 +441,7 @@ class _HadithReaderScreenState extends State<HadithReaderScreen> {
   Widget _head() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(
           count > 0 && items.isNotEmpty
-              ? 'الأحاديث ${toAr(_n(items.first))} – ${toAr(_n(items.last))} · في الكتاب ${arCount(count, hadithN)}'
+              ? 'الأحاديث ${toAr(_n(items.first))} – ${toAr(_n(items.last))}، في الكتاب ${arCount(count, hadithN)}'
               : '',
           textAlign: TextAlign.center,
           style: mutedStyle.copyWith(fontSize: 12.5),
@@ -452,7 +452,7 @@ class _HadithReaderScreenState extends State<HadithReaderScreen> {
             padding: const EdgeInsets.all(S.md),
             child: const Text('لم يُحكم على أحاديث هذا الكتاب في المصدر (Open-Hadith-Data)، ففيها الصحيح وغيره — اسأل أهل العلم قبل أن تنشر شيئًا منها.', style: TextStyle(fontSize: 13, height: 1.7)),
           ),
-        if (note.isNotEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: S.sm), child: Text(note, textAlign: TextAlign.center, style: const TextStyle(color: C.danger, fontSize: 13))),
+        if (note.isNotEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: S.sm), child: Text(note, textAlign: TextAlign.center, style: TextStyle(color: C.danger, fontSize: 13))),
         if (start > 0)
           Padding(
             padding: const EdgeInsets.only(bottom: S.sm),
@@ -463,7 +463,7 @@ class _HadithReaderScreenState extends State<HadithReaderScreen> {
       ]);
 
   Widget _tail() {
-    if (done) return const Padding(padding: EdgeInsets.all(S.lg), child: Text('تمّ الكتاب، والحمد لله', textAlign: TextAlign.center, style: mutedStyle));
+    if (done) return Padding(padding: EdgeInsets.all(S.lg), child: Text('تمّ الكتاب، والحمد لله', textAlign: TextAlign.center, style: mutedStyle));
     if (loading) return const Center(child: Padding(padding: EdgeInsets.all(S.lg), child: CircularProgressIndicator()));
     return Center(child: TextButton.icon(onPressed: _more, icon: const Icon(Icons.expand_more_rounded), label: const Text('المزيد')));
   }

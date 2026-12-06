@@ -8,6 +8,7 @@ import '../services/prayer.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/motion.dart';
+import '../widgets/ui.dart';
 import 'settings.dart';
 
 const _kaaba = (lat: 21.4225, lng: 39.8262);
@@ -90,7 +91,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
   @override
   Widget build(BuildContext context) {
     final c = city;
-    if (c == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (c == null) return const LoadingPage();
     final qibla = Prayer.qibla(c);
     final h = heading;
     final live = h != null;
@@ -124,7 +125,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(99)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.location_on_rounded, color: C.gold, size: 18),
+                  Icon(Icons.location_on_rounded, color: C.gold, size: 18),
                   const SizedBox(width: 4),
                   Text(c.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                   const SizedBox(width: 6),

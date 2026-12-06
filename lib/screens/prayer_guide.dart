@@ -25,7 +25,7 @@ class _PrayerGuideScreenState extends State<PrayerGuideScreen> {
   @override
   Widget build(BuildContext context) {
     final data = g, st = steps;
-    if (data == null || st == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (data == null || st == null) return const LoadingPage();
     final prayers = data['PRAYERS'] as List;
     final p = prayers.firstWhere((x) => x['key'] == pick);
     final count = (st[pick] as List).length;
@@ -38,8 +38,8 @@ class _PrayerGuideScreenState extends State<PrayerGuideScreen> {
           const SizedBox(height: S.sm),
           ChipBar<String>(items: [for (final x in prayers) (x['key'] as String, '${x['name']} ${toAr(x['rakahs'])}')], value: pick, onChanged: (v) => setState(() => pick = v)),
           const SizedBox(height: S.md),
-          Text('صلاة ${p['name']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 20, color: C.primary)),
-          Text('${arCount(p['rakahs'], rakahsN)} · ${arCount(count, const Noun('خطوة واحدة', 'خطوتان', 'خطوات', 'خطوة'))}${(p['loud'] as List?)?.isNotEmpty == true ? ' · جهرية' : ' · سرية'}', style: mutedStyle),
+          Text('صلاة ${p['name']}', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 20, color: C.primary)),
+          Text('${arCount(p['rakahs'], rakahsN)}، ${arCount(count, const Noun('خطوة واحدة', 'خطوتان', 'خطوات', 'خطوة'))}${(p['loud'] as List?)?.isNotEmpty == true ? '، جهرية' : '، سرية'}', style: mutedStyle),
           const SizedBox(height: S.md),
           AppButton('ابدأ خطوة بخطوة', icon: Icons.play_arrow_rounded, onPressed: () => go(context, StepsScreen(title: 'صلاة ${p['name']}', steps: st[pick]))),
         ]),
@@ -47,7 +47,7 @@ class _PrayerGuideScreenState extends State<PrayerGuideScreen> {
       AppCard(
         onTap: () => go(context, StepsScreen(title: 'الوضوء', steps: wudu, wudu: true, note: data['WUDU_NOTE'])),
         child: Row(children: [
-          const IconCircle(Icons.water_drop_rounded, color: C.sky, bg: C.skySoft),
+          IconCircle(Icons.water_drop_rounded, color: C.sky, bg: C.skySoft),
           const SizedBox(width: S.md),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -55,7 +55,7 @@ class _PrayerGuideScreenState extends State<PrayerGuideScreen> {
               Text('${arCount(wudu.length, const Noun('خطوة واحدة', 'خطوتان', 'خطوات', 'خطوة'))} بالترتيب، مع الفرائض والسنن والذكر بعده', style: mutedStyle),
             ]),
           ),
-          const Icon(Icons.chevron_left_rounded, color: C.muted),
+          Icon(Icons.chevron_left_rounded, color: C.muted),
         ]),
       ),
       const SectionTitle('عدد الركعات والسنن الرواتب'),
@@ -64,7 +64,7 @@ class _PrayerGuideScreenState extends State<PrayerGuideScreen> {
         child: Table(
           columnWidths: const {0: FlexColumnWidth(1.1), 1: FlexColumnWidth(0.7), 2: FlexColumnWidth(1.4), 3: FlexColumnWidth(1.2)},
           children: [
-            TableRow(decoration: const BoxDecoration(color: C.primary, borderRadius: BorderRadius.vertical(top: Radius.circular(R.lg))), children: [
+            TableRow(decoration: BoxDecoration(color: C.primary, borderRadius: BorderRadius.vertical(top: Radius.circular(R.lg))), children: [
               for (final h in ['الصلاة', 'الفرض', 'قبلها', 'بعدها']) _cell(h, header: true),
             ]),
             for (var i = 0; i < prayers.length; i++)
@@ -146,7 +146,7 @@ class _StepsScreenState extends State<StepsScreen> {
                   child: Container(
                     width: 120,
                     height: 120,
-                    decoration: const BoxDecoration(color: C.primarySoft, shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: C.primarySoft, shape: BoxShape.circle),
                     child: TweenAnimationBuilder<double>(
                       key: ValueKey(k),
                       tween: Tween(begin: 0, end: 1),
@@ -163,13 +163,13 @@ class _StepsScreenState extends State<StepsScreen> {
                   if (s['ruling'] != null) _pill(s['ruling'], C.primarySoft, C.primary),
                 ]),
                 const SizedBox(height: S.sm),
-                Text(s['title'], textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 22, color: C.primary)),
+                Text(s['title'], textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 22, color: C.primary)),
                 const SizedBox(height: S.md),
                 for (final h in how)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Padding(padding: EdgeInsets.only(top: 10), child: Icon(Icons.circle, size: 7, color: C.gold)),
+                      Padding(padding: EdgeInsets.only(top: 10), child: Icon(Icons.circle, size: 7, color: C.gold)),
                       const SizedBox(width: 8),
                       Expanded(child: Text(h, style: bodyStyle)),
                     ]),

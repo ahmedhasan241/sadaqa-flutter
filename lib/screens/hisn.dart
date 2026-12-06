@@ -28,7 +28,7 @@ class _HisnScreenState extends State<HisnScreen> {
   @override
   Widget build(BuildContext context) {
     final data = h;
-    if (data == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (data == null) return const LoadingPage();
     final groups = data['groups'] as List;
     final chapters = [for (final g in groups) ...g['chapters'] as List];
     final items = [for (final c in chapters) ...c['items'] as List];
@@ -46,9 +46,9 @@ class _HisnScreenState extends State<HisnScreen> {
           hintText: 'ابحث: دعاء السفر، الكرب، المطر…',
           prefixIcon: const Icon(Icons.search_rounded),
           filled: true,
-          fillColor: Colors.white,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: const BorderSide(color: C.border)),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: const BorderSide(color: C.border)),
+          fillColor: C.card,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: C.border)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: C.border)),
         ),
       ),
       if (q.length >= 2)
@@ -68,7 +68,7 @@ Widget _chapterRow(BuildContext context, dynamic c) => AppCard(
       child: Row(children: [
         Expanded(child: Text(c['title'], style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
         Text(arCount((c['items'] as List).length, dhikrsN), style: mutedStyle),
-        const Icon(Icons.chevron_left_rounded, color: C.muted),
+        Icon(Icons.chevron_left_rounded, color: C.muted),
       ]),
     );
 
@@ -131,7 +131,7 @@ class _HisnChapterScreenState extends State<HisnChapterScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   decoration: BoxDecoration(color: C.goldSoft, borderRadius: BorderRadius.circular(99)),
-                  child: Text('يُكرَّر ${arCount(it['repeat'], timesN)}', style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                  child: Text('يُكرَّر ${arCount(it['repeat'], timesN)}', style: TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 12.5)),
                 ),
               const Spacer(),
               ShareCardButton(ShareContent(label: widget.chapter['title'], text: it['text'], source: 'حصن المسلم')),

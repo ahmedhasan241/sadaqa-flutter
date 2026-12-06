@@ -12,7 +12,7 @@ import 'plans.dart';
 
 String _when(SeasonStatus s) => s.active
     ? (s.length > 1 ? 'اليوم ${toAr(s.day)} من ${toAr(s.length)}' : 'اليوم')
-    : 'بعد ${arCount(s.startsIn, daysN)} · ${toAr(s.start.day)} ${gregMonths[s.start.month - 1]}';
+    : 'بعد ${arCount(s.startsIn, daysN)}، ${toAr(s.start.day)} ${gregMonths[s.start.month - 1]}';
 
 const _seasonIcon = {
   'ramadan': Icons.nightlight_round,
@@ -52,7 +52,7 @@ class _SeasonsScreenState extends State<SeasonsScreen> {
   @override
   Widget build(BuildContext context) {
     final c = content;
-    if (c == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (c == null) return const LoadingPage();
     final all = allSeasons(offset);
     final now = all.where((s) => s.active).toList();
     final next = all.where((s) => !s.active && !recurringSeasons.contains(s.id)).toList()..sort((a, b) => a.startsIn.compareTo(b.startsIn));
@@ -69,14 +69,14 @@ class _SeasonsScreenState extends State<SeasonsScreen> {
                 Text(big ? c[s.id]['subtitle'] : _when(s), style: TextStyle(fontSize: 12.5, color: big ? C.onPrimaryMuted : C.muted)),
               ]),
             ),
-            if (!s.active) Column(children: [Text(toAr(s.startsIn), style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 20)), const Text('يومًا', style: mutedStyle)]),
+            if (!s.active) Column(children: [Text(toAr(s.startsIn), style: TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 20)), Text('يومًا', style: mutedStyle)]),
           ]),
         );
     return AppPage(title: 'مواسم الطاعات', children: [
       const HeroBanner(kicker: 'أوّلًا بأوّل', title: 'مواسم الطاعات', subtitle: 'رمضان والعشر وعرفة وعاشوراء — كلٌّ في وقته بأعماله وأدعيته', icon: Icons.nightlight_round, colors: G.night),
       AppCard(
         onTap: () => go(context, const PlansScreen()),
-        child: const Row(children: [
+        child: Row(children: [
           IconCircle(Icons.checklist_rounded, bg: C.goldSoft, color: C.gold),
           SizedBox(width: S.md),
           Expanded(
@@ -91,13 +91,13 @@ class _SeasonsScreenState extends State<SeasonsScreen> {
       AppCard(
         color: C.paper,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('الأشهر الحرم', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: C.primary)),
+          Text('الأشهر الحرم', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: C.primary)),
           const SizedBox(height: 4),
           const Text('﴿مِنْهَا أَرْبَعَةٌ حُرُمٌ ۚ ذَٰلِكَ الدِّينُ الْقَيِّمُ ۚ فَلَا تَظْلِمُوا فِيهِنَّ أَنفُسَكُمْ﴾', textAlign: TextAlign.center, style: TextStyle(fontFamily: F.quran, fontSize: 18, height: 1.9)),
           const SizedBox(height: S.sm),
           Wrap(alignment: WrapAlignment.center, spacing: S.sm, runSpacing: S.sm, children: [
             for (final (id, label) in const [('rajab', 'رجب'), ('dhulQadah', 'ذو القعدة'), ('dhulHijjah10', 'ذو الحجة'), ('muharram', 'المحرم')])
-              ActionChip(label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, color: C.primary)), backgroundColor: C.card, onPressed: () => go(context, SeasonScreen(id: id))),
+              ActionChip(label: Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: C.primary)), backgroundColor: C.card, onPressed: () => go(context, SeasonScreen(id: id))),
           ]),
         ]),
       ),
@@ -140,7 +140,7 @@ class _SeasonScreenState extends State<SeasonScreen> {
   @override
   Widget build(BuildContext context) {
     final c = s;
-    if (c == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (c == null) return const LoadingPage();
     final st = seasonStatus(widget.id, offset);
     final done = doneOn(log, widget.id);
     final acts = (c['acts'] as List?) ?? [];
@@ -192,7 +192,7 @@ class _SeasonScreenState extends State<SeasonScreen> {
           AppCard(
             color: C.paper,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(d['title'], style: const TextStyle(color: C.gold, fontWeight: FontWeight.w700)),
+              Text(d['title'], style: TextStyle(color: C.gold, fontWeight: FontWeight.w700)),
               Text(d['text'], style: serifStyle.copyWith(fontSize: 20)),
               Row(children: [Expanded(child: Text(d['source'], style: mutedStyle)), ShareCardButton(ShareContent(label: d['title'], text: d['text'], source: d['source']))]),
             ]),
@@ -205,7 +205,7 @@ class _SeasonScreenState extends State<SeasonScreen> {
 
 Widget _quote(String text, String source, {bool small = false}) => Container(
       padding: EdgeInsets.all(small ? S.md : S.lg),
-      decoration: BoxDecoration(color: C.paper, borderRadius: BorderRadius.circular(R.md), border: const BorderDirectional(start: BorderSide(color: C.gold, width: 4))),
+      decoration: BoxDecoration(color: C.paper, borderRadius: BorderRadius.circular(R.md), border: BorderDirectional(start: BorderSide(color: C.gold, width: 4))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(text, style: serifStyle.copyWith(fontSize: small ? 17 : 20)),
         Text(source, style: mutedStyle.copyWith(color: C.gold)),
@@ -256,14 +256,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
         subtitle: '${toAr(today.day)} ${gregMonths[today.month - 1]} ${toAr(today.year)} م',
       ),
       Row(children: [
-        IconButton(onPressed: () => setState(() => month = DateTime(month.year, month.month - 1)), icon: const Icon(Icons.chevron_right_rounded, color: C.primary)),
+        IconButton(onPressed: () => setState(() => month = DateTime(month.year, month.month - 1)), icon: Icon(Icons.chevron_right_rounded, color: C.primary)),
         Expanded(
           child: Column(children: [
-            Text('${gregMonths[month.month - 1]} ${toAr(month.year)}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18, color: C.primary)),
+            Text('${gregMonths[month.month - 1]} ${toAr(month.year)}', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18, color: C.primary)),
             Text('${hijriMonths[h1.m - 1]}${h1.m != hLast.m ? ' – ${hijriMonths[hLast.m - 1]}' : ''} ${toAr(hLast.y)}', style: mutedStyle),
           ]),
         ),
-        IconButton(onPressed: () => setState(() => month = DateTime(month.year, month.month + 1)), icon: const Icon(Icons.chevron_left_rounded, color: C.primary)),
+        IconButton(onPressed: () => setState(() => month = DateTime(month.year, month.month + 1)), icon: Icon(Icons.chevron_left_rounded, color: C.primary)),
       ]),
       AppCard(
         padding: const EdgeInsets.all(S.sm),
@@ -296,7 +296,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 ),
             ]),
           const SizedBox(height: 4),
-          const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Icon(Icons.circle, size: 7, color: C.rose),
             Text(' مناسبة   ', style: mutedStyle),
             Icon(Icons.circle, size: 7, color: C.gold),
@@ -318,8 +318,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
               ]),
             ),
             Column(children: [
-              Text(toAr(daysBetween(today, g)), style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 22)),
-              const Text('يومًا', style: mutedStyle),
+              Text(toAr(daysBetween(today, g)), style: TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 22)),
+              Text('يومًا', style: mutedStyle),
             ]),
           ]),
         ),
@@ -363,7 +363,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
   @override
   Widget build(BuildContext context) {
     final c = seasons;
-    if (c == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (c == null) return const LoadingPage();
     final info = ramadanInfo(offset);
     final ram = c['ramadan'];
     final last10 = info.during && info.day >= 20;
@@ -438,7 +438,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
                 Text('نحو ${toAr(21)} صفحة يوميًا تختم القرآن في ثلاثين يومًا', style: mutedStyle),
               ]),
             ),
-            const Text('ابدأ', style: TextStyle(color: C.primary, fontWeight: FontWeight.w700)),
+            Text('ابدأ', style: TextStyle(color: C.primary, fontWeight: FontWeight.w700)),
           ]),
         ),
         for (final a in c['shaban']['acts'] as List)

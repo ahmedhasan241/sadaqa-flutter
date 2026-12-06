@@ -97,7 +97,7 @@ class _HifzScreenState extends State<HifzScreen> {
   @override
   Widget build(BuildContext context) {
     final pr = p;
-    if (pr == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (pr == null) return const LoadingPage();
     final total = Hifz.count(pr);
     final queue = Hifz.reviewQueue(pr);
     // Short surahs first, like the RN app (from An-Nas upward).
@@ -105,7 +105,7 @@ class _HifzScreenState extends State<HifzScreen> {
     return AppPage(title: 'حفظ القرآن', children: [
       HeroBanner(
         kicker: 'محفوظك من القرآن',
-        title: '${arCount(total, ayahsN)} · ${toAr((total / totalAyahs * 100).toStringAsFixed(1))}٪',
+        title: '${arCount(total, ayahsN)}، ${toAr((total / totalAyahs * 100).toStringAsFixed(1))}٪',
         icon: Icons.school_rounded,
         child: LinearProgressIndicator(value: total / totalAyahs, color: C.gold, backgroundColor: Colors.white24, minHeight: 8, borderRadius: BorderRadius.circular(99)),
       ),
@@ -119,7 +119,7 @@ class _HifzScreenState extends State<HifzScreen> {
               _load();
             },
             child: Row(children: [
-              const IconCircle(Icons.refresh_rounded, size: 38, bg: C.goldSoft),
+              IconCircle(Icons.refresh_rounded, size: 38, bg: C.goldSoft),
               const SizedBox(width: S.md),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -133,7 +133,7 @@ class _HifzScreenState extends State<HifzScreen> {
       const SectionTitle('اختر سورة للحفظ'),
       TextField(
         onChanged: (v) => setState(() => q = v.trim()),
-        decoration: InputDecoration(hintText: 'ابحث عن سورة…', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: const BorderSide(color: C.border))),
+        decoration: InputDecoration(hintText: 'ابحث عن سورة…', filled: true, fillColor: C.card, border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: C.border))),
       ),
       for (final s in list)
         Builder(builder: (_) {
@@ -146,7 +146,7 @@ class _HifzScreenState extends State<HifzScreen> {
               _load();
             },
             child: Row(children: [
-              Container(width: 36, height: 36, alignment: Alignment.center, decoration: const BoxDecoration(color: C.goldSoft, shape: BoxShape.circle), child: Text(toAr(s['n']), style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 12))),
+              Container(width: 36, height: 36, alignment: Alignment.center, decoration: BoxDecoration(color: C.goldSoft, shape: BoxShape.circle), child: Text(toAr(s['n']), style: TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 12))),
               const SizedBox(width: S.md),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -293,7 +293,7 @@ class _HifzSessionState extends State<HifzSession> {
   @override
   Widget build(BuildContext context) {
     final c = cfg;
-    if (c == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (c == null) return const LoadingPage();
     final inRange = ayahs.where((x) => x[0] >= from && x[0] <= to).toList();
     return ValueListenableBuilder<Track?>(
       valueListenable: Player.current,
@@ -304,7 +304,7 @@ class _HifzSessionState extends State<HifzSession> {
             child: Column(children: [
               _stepper('من آية', from, (v) => setState(() => from = v.clamp(1, to))),
               _stepper('إلى آية', to, (v) => setState(() => to = v.clamp(from, total))),
-              Text('${arCount(to - from + 1, ayahsN)} · محفوظ من السورة ${toAr(memorized.length)}/${toAr(total)}', style: mutedStyle),
+              Text('${arCount(to - from + 1, ayahsN)}، محفوظ من السورة ${toAr(memorized.length)}/${toAr(total)}', style: mutedStyle),
             ]),
           ),
           AppCard(
@@ -359,7 +359,7 @@ class _HifzSessionState extends State<HifzSession> {
           AppCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Text('سجّل تلاوتك وقارنها', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-              const Text('اقرأ المقطع من حفظك، ثم استمع لتسجيلك وقارنه بتلاوة القارئ.', style: mutedStyle),
+              Text('اقرأ المقطع من حفظك، ثم استمع لتسجيلك وقارنه بتلاوة القارئ.', style: mutedStyle),
               const SizedBox(height: S.sm),
               Row(children: [
                 Expanded(child: AppButton(recording ? '⏹ إيقاف التسجيل' : '🎙 سجّل', color: recording ? C.danger : C.primary, onPressed: _toggleRecord)),
@@ -386,7 +386,7 @@ class _HifzSessionState extends State<HifzSession> {
               }
             });
           }),
-          if (msg.isNotEmpty) Text(msg, textAlign: TextAlign.center, style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700)),
+          if (msg.isNotEmpty) Text(msg, textAlign: TextAlign.center, style: TextStyle(color: C.primary, fontWeight: FontWeight.w700)),
         ]);
       },
     );

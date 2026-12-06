@@ -47,7 +47,7 @@ class _NasihaScreenState extends State<NasihaScreen> {
         AppCard(
           onTap: () => go(context, NasihaDetail(item: n)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(n['title'], style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17, color: C.primary)),
+            Text(n['title'], style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17, color: C.primary)),
             Text(n['body'], maxLines: 2, overflow: TextOverflow.ellipsis, style: mutedStyle),
           ]),
         ),
@@ -95,12 +95,12 @@ class NasihaDetail extends StatelessWidget {
         ),
       ],
       children: [
-        Text(item['title'], style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 28, color: C.primary)),
+        Text(item['title'], style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 28, color: C.primary)),
         Text(item['body'], style: bodyStyle.copyWith(fontSize: 17)),
         if (q is Map)
           Container(
             padding: const EdgeInsets.all(S.lg),
-            decoration: BoxDecoration(color: C.paper, borderRadius: BorderRadius.circular(R.lg), border: const BorderDirectional(start: BorderSide(color: C.gold, width: 4))),
+            decoration: BoxDecoration(color: C.paper, borderRadius: BorderRadius.circular(R.lg), border: BorderDirectional(start: BorderSide(color: C.gold, width: 4))),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(q['text'] ?? '', style: serifStyle),
               if (q['source'] != null) Text(q['source'], style: mutedStyle.copyWith(color: C.gold)),
@@ -110,7 +110,7 @@ class NasihaDetail extends StatelessWidget {
           AppCard(
             color: C.primarySoft,
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Icon(Icons.flag_rounded, color: C.primary),
+              Icon(Icons.flag_rounded, color: C.primary),
               const SizedBox(width: S.sm),
               Expanded(child: Text('خطوة اليوم: ${item['action']}', style: bodyStyle)),
             ]),
@@ -157,7 +157,7 @@ class _NamesScreenState extends State<NamesScreen> {
             padding: const EdgeInsets.fromLTRB(S.lg, 0, S.lg, S.lg),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text('الاسم ${toAr(i + 1)} من ٩٩', style: mutedStyle),
-              Text(names[i], style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 34, color: C.primary)),
+              Text(names[i], style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 34, color: C.primary)),
               const SizedBox(height: S.sm),
               Text(_meaning(i), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, height: 1.8)),
               // An ayah that names Allah by it (some names are known from the Sunnah, not in this form in the Quran).
@@ -167,7 +167,7 @@ class _NamesScreenState extends State<NamesScreen> {
                   padding: const EdgeInsets.all(S.md),
                   decoration: BoxDecoration(color: C.paper, borderRadius: BorderRadius.circular(R.md), border: Border.all(color: C.border)),
                   child: Column(children: [
-                    const Text('من الدليل في القرآن', style: TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                    Text('من الدليل في القرآن', style: TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 12.5)),
                     Text('﴿${evidence[i]['text']}﴾', textAlign: TextAlign.center, style: quranStyle.copyWith(fontSize: 20)),
                     Text('سورة ${evidence[i]['name']}: ${toAr(evidence[i]['ayah'])}', style: mutedStyle.copyWith(fontSize: 12)),
                   ]),
@@ -186,7 +186,7 @@ class _NamesScreenState extends State<NamesScreen> {
 
   @override
   Widget build(BuildContext context) => AppPage(title: 'أسماء الله الحسنى', children: [
-        const Text('«إِنَّ لِلَّهِ تِسْعَةً وَتِسْعِينَ اسْمًا، مِائَةً إِلَّا وَاحِدًا، مَنْ أَحْصَاهَا دَخَلَ الْجَنَّةَ» متفق عليه', textAlign: TextAlign.center, style: serifStyle),
+        Text('«إِنَّ لِلَّهِ تِسْعَةً وَتِسْعِينَ اسْمًا، مِائَةً إِلَّا وَاحِدًا، مَنْ أَحْصَاهَا دَخَلَ الْجَنَّةَ» متفق عليه', textAlign: TextAlign.center, style: serifStyle),
         TextField(
           decoration: const InputDecoration(hintText: 'ابحث في الأسماء أو معانيها', prefixIcon: Icon(Icons.search_rounded)),
           onChanged: (v) => setState(() => q = v.trim()),
@@ -200,7 +200,7 @@ class _NamesScreenState extends State<NamesScreen> {
                   padding: const EdgeInsets.symmetric(vertical: S.md, horizontal: 6),
                   child: Column(children: [
                     Text(toAr(i + 1), style: mutedStyle.copyWith(fontSize: 11)),
-                    Text(names[i], textAlign: TextAlign.center, style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 20, color: C.primary)),
+                    Text(names[i], textAlign: TextAlign.center, style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 20, color: C.primary)),
                     if (_meaning(i).isNotEmpty) Text(_meaning(i), maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 11, height: 1.5)),
                   ]),
                 ),

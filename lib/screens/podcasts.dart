@@ -92,7 +92,7 @@ class PodcastCover extends StatelessWidget {
             end: 6,
             child: Container(
               padding: const EdgeInsets.all(3),
-              decoration: const BoxDecoration(color: C.gold, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: C.gold, shape: BoxShape.circle),
               child: const Icon(Icons.notifications_active_rounded, color: Colors.white, size: 12),
             ),
           ),
@@ -158,7 +158,7 @@ class EpisodeRow extends StatelessWidget {
             if (e['podcastTitle'] != null)
               GestureDetector(
                 onTap: onPodcast,
-                child: Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text(e['podcastTitle'], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.primary, fontSize: 12.5))),
+                child: Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text(e['podcastTitle'], maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.primary, fontSize: 12.5))),
               ),
             Row(children: [
               if (isNew)
@@ -173,7 +173,7 @@ class EpisodeRow extends StatelessWidget {
                   margin: const EdgeInsetsDirectional.only(end: 6),
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   decoration: BoxDecoration(color: C.roseSoft, borderRadius: BorderRadius.circular(99)),
-                  child: const Text('فيديو', style: TextStyle(color: C.rose, fontSize: 11)),
+                  child: Text('فيديو', style: TextStyle(color: C.rose, fontSize: 11)),
                 ),
               Text([formatDate(e['publishedAt']), formatDuration(e['duration'])].where((x) => x.isNotEmpty).join(' · '), style: mutedStyle.copyWith(fontSize: 11.5)),
             ]),
@@ -184,7 +184,7 @@ class EpisodeRow extends StatelessWidget {
     );
   }
 
-  Widget _ph() => Container(width: 64, height: 64, color: C.primarySoft, child: const Icon(Icons.podcasts_rounded, color: C.primary));
+  Widget _ph() => Container(width: 64, height: 64, color: C.primarySoft, child: Icon(Icons.podcasts_rounded, color: C.primary));
 }
 
 /// All podcasts of one section: search, sort and audio/video filters over a lazily built grid of
@@ -246,7 +246,7 @@ class _PodcastCategoryScreenState extends State<PodcastCategoryScreen> {
                 hintText: widget.category == 'القرآن والتجويد' ? 'ابحث باسم القارئ أو الرواية أو السلسلة…' : 'ابحث في هذا القسم…',
                 prefixIcon: const Icon(Icons.search_rounded),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: C.card,
                 contentPadding: const EdgeInsets.symmetric(vertical: 6),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md)),
               ),
@@ -267,8 +267,10 @@ class _PodcastCategoryScreenState extends State<PodcastCategoryScreen> {
           sliver: SliverLayoutBuilder(builder: (_, cs) {
             final cols = wide ? 4 : 2;
             final w = (cs.crossAxisExtent - S.md * (cols - 1)) / cols;
+            // Room for a two-line title and the episode count at the phone's text size.
+            final ts = MediaQuery.textScalerOf(context);
             return SliverGrid.builder(
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: cols, mainAxisSpacing: S.md, crossAxisSpacing: S.md, mainAxisExtent: w + 64),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: cols, mainAxisSpacing: S.md, crossAxisSpacing: S.md, mainAxisExtent: w + 24 + ts.scale(13.5) * 1.5 * 2 + ts.scale(11.5) * 1.5),
               itemCount: list.length,
               itemBuilder: (_, i) {
                 final p = list[i];
@@ -338,7 +340,7 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
       return AppPage(title: 'البودكاست', children: [Text(apiErrorMessage(error!), textAlign: TextAlign.center), AppButton('إعادة المحاولة', onPressed: _load)]);
     }
     final ps = podcasts;
-    if (ps == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (ps == null) return const LoadingPage();
     final groups = groupPodcasts(ps);
     final followed = ps.where((p) => follows.contains(p['id'])).toList();
     return Scaffold(
@@ -356,8 +358,8 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
               onTap: () => go(context, const PodcastSearchScreen()),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: 12),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99)),
-                child: const Row(children: [Icon(Icons.search_rounded, color: C.primary), SizedBox(width: 8), Text('ابحث: فنجان، الدحيح، الشعراوي…', style: mutedStyle)]),
+                decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(99)),
+                child: Row(children: [Icon(Icons.search_rounded, color: C.primary), SizedBox(width: 8), Text('ابحث: فنجان، الدحيح، الشعراوي…', style: mutedStyle)]),
               ),
             ),
           ),
@@ -371,24 +373,27 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
                 isNew: lastSeen != null && (e['publishedAt'] ?? '').compareTo(lastSeen!) > 0,
                 onPodcast: () => go(context, PodcastScreen(id: e['podcastId'])),
               ),
-              const SizedBox(height: S.sm),
+              const SizedBox(height: S.md),
             ],
           if (tab == 'all') ...[
             // Quick jump: one gradient tile per section.
-            GridView.count(
-              crossAxisCount: 2,
+            GridView(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: S.sm,
-              crossAxisSpacing: S.sm,
-              childAspectRatio: 2.6,
+              // Height follows the text size, so two lines of text never get clipped.
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: S.sm,
+                crossAxisSpacing: S.sm,
+                mainAxisExtent: 22 + MediaQuery.textScalerOf(context).scale(25) * 1.45,
+              ),
               children: [for (final (c, items) in groups) _sectionTile(c, items.length)],
             ),
             for (final (c, items) in groups) _shelf(c, items),
           ],
           if (tab == 'following') ...[
             if (followed.isEmpty) ...[
-              const Text('لم تتابع أي بودكاست بعد — افتح أي بودكاست واضغط «متابعة» لتصلك حلقاته الجديدة.', textAlign: TextAlign.center, style: mutedStyle),
+              Text('لم تتابع أي بودكاست بعد — افتح أي بودكاست واضغط «متابعة» لتصلك حلقاته الجديدة.', textAlign: TextAlign.center, style: mutedStyle),
               const SizedBox(height: S.md),
               AppButton('تصفح كل البودكاست', onPressed: () => setState(() => tab = 'all')),
             ],
@@ -496,17 +501,17 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
             borderRadius: BorderRadius.circular(12),
             child: p['image'] != null
                 ? Image.network(p['image'], width: 60, height: 60, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox(width: 60, height: 60))
-                : Container(width: 60, height: 60, color: C.primarySoft, child: const Icon(Icons.podcasts_rounded, color: C.primary)),
+                : Container(width: 60, height: 60, color: C.primarySoft, child: Icon(Icons.podcasts_rounded, color: C.primary)),
           ),
           const SizedBox(width: S.md),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(p['title'] ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-              Text('${p['category']} · ${arCount((p['episodeCount'] ?? 0) as int, _episodesN)}', style: mutedStyle.copyWith(fontSize: 12)),
+              Text('${p['category']}، ${arCount((p['episodeCount'] ?? 0) as int, _episodesN)}', style: mutedStyle.copyWith(fontSize: 12)),
             ]),
           ),
-          if (follows.contains(p['id'])) const Icon(Icons.notifications_active_rounded, color: C.gold, size: 20),
-          if (p['video'] == 1) const Icon(Icons.smart_display_rounded, color: C.rose, size: 20),
+          if (follows.contains(p['id'])) Icon(Icons.notifications_active_rounded, color: C.gold, size: 20),
+          if (p['video'] == 1) Icon(Icons.smart_display_rounded, color: C.rose, size: 20),
         ]),
       );
 }
@@ -572,8 +577,8 @@ class _PodcastScreenState extends State<PodcastScreen> {
     if (p == null && gone) {
       return AppPage(title: 'البودكاست', children: [
         const SizedBox(height: S.lg),
-        const Icon(Icons.podcasts_rounded, size: 48, color: C.muted),
-        const Text('هذا البودكاست لم يعد متاحًا في التطبيق — حُذف من القائمة لأن مصدره توقف.', textAlign: TextAlign.center, style: mutedStyle),
+        Icon(Icons.podcasts_rounded, size: 48, color: C.muted),
+        Text('هذا البودكاست لم يعد متاحًا في التطبيق — حُذف من القائمة لأن مصدره توقف.', textAlign: TextAlign.center, style: mutedStyle),
         AppButton('تصفح البودكاست', onPressed: () => Navigator.pop(context)),
       ]);
     }
@@ -586,7 +591,7 @@ class _PodcastScreenState extends State<PodcastScreen> {
         }),
       ]);
     }
-    if (p == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (p == null) return const LoadingPage();
     return Scaffold(
       appBar: AppBar(title: Text(p['title'] ?? '')),
       body: NotificationListener<ScrollNotification>(
@@ -604,7 +609,7 @@ class _PodcastScreenState extends State<PodcastScreen> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(p['title'] ?? '', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
-                Text('${p['category']} · ${arCount((p['episodeCount'] ?? 0) as int, _episodesN)}', style: mutedStyle),
+                Text('${p['category']}، ${arCount((p['episodeCount'] ?? 0) as int, _episodesN)}', style: mutedStyle),
               ]),
             ),
           ]),
@@ -692,7 +697,7 @@ class _PodcastSearchScreenState extends State<PodcastSearchScreen> {
               Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle.copyWith(fontSize: 12)),
             ]),
           ),
-          if (loading) const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: C.gold)),
+          if (loading) SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: C.gold)),
         ]),
       );
 
@@ -711,37 +716,37 @@ class _PodcastSearchScreenState extends State<PodcastSearchScreen> {
           prefixIcon: const Icon(Icons.search_rounded),
           suffixIcon: IconButton(onPressed: () => _search(ctl.text), icon: const Icon(Icons.arrow_back_rounded)),
           filled: true,
-          fillColor: Colors.white,
+          fillColor: C.card,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md)),
         ),
       ),
-      if (busy) const LinearProgressIndicator(color: C.gold),
+      if (busy) LinearProgressIndicator(color: C.gold),
       if (!searched) ...[
         if (recent.isNotEmpty) ...[const Text('عمليات بحث سابقة', style: TextStyle(fontWeight: FontWeight.w700)), ChipBar<String>(items: [for (final r in recent) (r, r)], value: null, onChanged: _search)],
         const Text('اقتراحات', style: TextStyle(fontWeight: FontWeight.w700)),
         ChipBar<String>(items: [for (final s in suggestions) (s, s)], value: null, onChanged: _search),
       ] else if (nothing)
-        const Text('لا توجد نتائج — جرّب كلمة أخرى', textAlign: TextAlign.center, style: mutedStyle)
+        Text('لا توجد نتائج — جرّب كلمة أخرى', textAlign: TextAlign.center, style: mutedStyle)
       else ...[
         if (podcasts!.isNotEmpty) const Text('بودكاست', style: TextStyle(fontWeight: FontWeight.w700)),
         for (final p in podcasts!)
           _podcastCard(
             image: p['image'],
             title: p['title'] ?? '',
-            sub: '${p['author'] ?? ''} · ${arCount(((p['episodeCount'] ?? p['episodes'] ?? 0) as num).toInt(), _episodesN)}',
+            sub: '${p['author'] ?? ''}، ${arCount(((p['episodeCount'] ?? p['episodes'] ?? 0) as num).toInt(), _episodesN)}',
             onTap: () => go(context, PodcastScreen(id: p['id'])),
           ),
         if (episodes!.isNotEmpty) const Text('حلقات', style: TextStyle(fontWeight: FontWeight.w700)),
         for (final e in episodes!) EpisodeRow(e: e, onPodcast: () => go(context, PodcastScreen(id: e['podcastId']))),
         if (directory == null)
-          const Padding(padding: EdgeInsets.all(S.sm), child: Text('جاري البحث في كل البودكاست…', textAlign: TextAlign.center, style: mutedStyle))
+          Padding(padding: EdgeInsets.all(S.sm), child: Text('جاري البحث في كل البودكاست…', textAlign: TextAlign.center, style: mutedStyle))
         else if (directory!.isNotEmpty) ...[
           const Text('من كل البودكاست', style: TextStyle(fontWeight: FontWeight.w700)),
           for (final d in directory!)
             _podcastCard(
               image: d['image'],
               title: d['title'] ?? '',
-              sub: '${d['author'] ?? ''}${d['episodes'] != null ? ' · ${arCount((d['episodes'] as num).toInt(), _episodesN)}' : ''}',
+              sub: '${d['author'] ?? ''}${d['episodes'] != null ? '، ${arCount((d['episodes'] as num).toInt(), _episodesN)}' : ''}',
               loading: opening == d['itunesId'],
               onTap: () => _openDirectory(d),
             ),
