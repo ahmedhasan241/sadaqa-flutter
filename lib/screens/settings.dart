@@ -135,6 +135,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ]),
           gap,
+          InkWell(
+            borderRadius: BorderRadius.circular(R.md),
+            onTap: () async {
+              await go(context, routeFor('/prayer-calc')!);
+              _load();
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(children: [
+                const Icon(Icons.tune_rounded, color: C.primary, size: 20),
+                const SizedBox(width: S.sm),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('طريقة حساب المواقيت', style: TextStyle(fontWeight: FontWeight.w700)),
+                    Text(
+                      '${city == null ? '' : methodName(city!, Prayer.calc)} · العصر ${Prayer.calc.hanafi ? 'حنفي' : 'جمهور'}${Prayer.calc.adjust.values.any((v) => v != 0) ? ' · تعديل يدوي' : ''}',
+                      style: mutedStyle.copyWith(fontSize: 12.5),
+                    ),
+                  ]),
+                ),
+                const Icon(Icons.chevron_left_rounded, color: C.muted),
+              ]),
+            ),
+          ),
+          gap,
           _choice<int>('ضبط التاريخ الهجري', hijriOffset, const [(-1, 'يوم قبل'), (0, 'كما هو'), (1, 'يوم بعد')], (x) async {
             await Store.set('hijriOffset', x);
             setState(() => hijriOffset = x);

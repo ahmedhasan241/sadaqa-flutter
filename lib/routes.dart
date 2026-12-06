@@ -31,6 +31,9 @@ import 'screens/glossary.dart';
 import 'screens/saved.dart';
 import 'screens/search.dart';
 import 'screens/tools.dart';
+import 'screens/prayer_times.dart';
+import 'screens/mosques.dart';
+import 'screens/manasik.dart';
 import 'util/ar.dart';
 
 /// Screens reachable from a notification or a link, by the same paths the RN app uses.
@@ -89,6 +92,11 @@ Widget? routeFor(String path) {
     '/qada' => const QadaScreen(),
     '/saved' => const SavedScreen(),
     '/about' => const AboutScreen(),
+    '/prayer-times' => const PrayerTimesScreen(),
+    '/imsakiya' => const PrayerTimesScreen(ramadan: true),
+    '/prayer-calc' => const PrayerCalcScreen(),
+    '/mosques' => const MosquesScreen(),
+    '/manasik' => const ManasikScreen(),
     _ => null,
   };
 }

@@ -210,7 +210,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 left: left,
                 progress: progress,
                 phase: skyPhase(d, now),
-                onSettings: () => go(context, const SettingsScreen()),
+                onSettings: () => go(context, routeFor('/prayer-times')!),
                 onBell: () => go(context, const SettingsScreen()),
                 onCity: () => go(context, const SettingsScreen()),
               ),

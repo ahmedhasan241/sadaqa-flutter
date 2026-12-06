@@ -45,3 +45,16 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Shared names sort | `screens/deceased.dart` | `GET /api/deceased?sort=new|prayers|random` | «الأحدث / الأكثر دعاءً / عشوائي» chips; «أسماء أخرى» for random. |
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
+
+## New in v1.22.0 (Flutter only)
+
+| Area | Flutter | Notes |
+|---|---|---|
+| Prayer calculation «طريقة حساب المواقيت» | `services/prayer.dart` (`PrayerCalc`, `calcMethods`, `methodName`), `screens/prayer_times.dart` (`PrayerCalcScreen`, `/prayer-calc`) | Auto (country's official method, as before) or 11 Sunni methods by hand; Asr majority/Hanafi; ±30 min per prayer. Stored as `prayerCalc`, loaded by `Prayer.city()` so every screen, the adhan scheduler and the widget use it; changes bump `Prayer.changed` and re-sync notifications. Link in Settings. |
+| Prayer times «مواقيت الصلاة» | `screens/prayer_times.dart` (`/prayer-times`, `/imsakiya`) | Today with the next prayer marked; imsak, duha (from–to), middle and last third of the night; the three times voluntary prayer is not allowed (with the qada note). Month table (Fridays tinted, today marked, prev/next month) and Ramadan imsakiya (this or next Ramadan, Umm al-Qura + Hijri offset); share as text. Home hero pill opens it. |
+| Nearby mosques «المساجد القريبة» | `screens/mosques.dart` (`/mosques`) | OpenStreetMap Overpass (two servers), 2 → 6 → 20 km until ≥5 found; distance, direction arrow, «جامع» tag; tap = map app (geo:), walk directions = Google Maps link. Falls back to the city centre without location permission. ODbL credit on screen and in «عن التطبيق». |
+| Home-screen widget | `android/.../PrayerWidget.kt`, `res/layout/prayer_widget.xml`, `services/home_widget.dart` | Next prayer, live countdown (Chronometer), the day's five times, Hijri date, city; tap opens the app. The app writes 30 days of times to `flutter.widgetData` on start, on resume and when the place/method changes (`sadaqa/widget` channel); the widget wakes itself (RTC alarm) at each prayer. |
+| Umrah & Hajj guide «دليل العمرة والحج» | `screens/manasik.dart` (`/manasik`), `assets/data/manasik.json` | Umrah step by step, Hajj (tamattu') day by day, ihram prohibitions, visiting the Prophet's ﷺ mosque; adhkar with sources, copy button, notes where scholars differ. |
+| Names of Allah | `screens/misc.dart`, `assets/data/asma.json` (`EVIDENCE`) | An ayah naming Allah by the name (74 of 99; the rest are known from the Sunnah), copied from quran.json. |
+| Hadith search paging | `screens/hadith.dart`, server `GET /api/hadith/search?offset=` | «عرض المزيد من النتائج» loads the next 50 (server keeps up to 400 per answer). |
+| Data | `quiz.json` | Quiz questions 225 → 360 (40 per topic). |

@@ -177,9 +177,9 @@ class PrayerHero extends StatelessWidget {
                     child: const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.tune_rounded, size: 16, color: Colors.white),
+                        Icon(Icons.calendar_view_month_rounded, size: 16, color: Colors.white),
                         SizedBox(width: 6),
-                        Text('إعدادات أوقات الصلاة والتنبيهات', style: TextStyle(color: Colors.white, fontSize: 12)),
+                        Text('مواقيت الشهر وأوقات الليل والضحى', style: TextStyle(color: Colors.white, fontSize: 12)),
                       ]),
                     ),
                   ),

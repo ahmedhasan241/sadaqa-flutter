@@ -10,6 +10,7 @@ import 'screens/more.dart';
 import 'screens/quran.dart';
 import 'screens/listen.dart';
 import 'services/crash.dart';
+import 'services/home_widget.dart';
 import 'services/notify.dart';
 import 'widgets/intro.dart';
 import 'services/player.dart';
@@ -29,7 +30,10 @@ Future<void> main() async {
   Future.delayed(const Duration(seconds: 2), () async {
     await Prayer.refreshAuto(ask: true, force: true);
     await Notify.sync(ask: true);
+    await HomeWidget.update();
   });
+  // New place, method or minutes: the home-screen widget shows the new times.
+  Prayer.changed.addListener(HomeWidget.update);
 }
 
 class SadaqaApp extends StatelessWidget {
@@ -90,7 +94,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   /// Coming back to the app: re-plan reminders (cheap, keeps prayer times and nudges fresh).
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s == AppLifecycleState.resumed) _followLocation();
+    if (s == AppLifecycleState.resumed) {
+      _followLocation();
+      HomeWidget.update(); // keeps 30 days ahead in the widget
+    }
   }
 
   /// Automatic location: moved to another place → new prayer times and the adhan/alarms re-planned for it.

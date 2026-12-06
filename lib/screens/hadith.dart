@@ -297,7 +297,7 @@ class HadithCheckScreen extends StatefulWidget {
 class _HadithCheckScreenState extends State<HadithCheckScreen> {
   final ctl = TextEditingController();
   Map? res;
-  bool loading = false, accepted = false;
+  bool loading = false, accepted = false, more = false;
   String error = '';
   late String? book = widget.book;
   List<Map> books = [];
@@ -321,6 +321,25 @@ class _HadithCheckScreenState extends State<HadithCheckScreen> {
       setState(() => (res = null, error = e is ApiError && e.code == 'loading' ? 'يتم تجهيز كتب الحديث على الخادم لأول مرة، حاول بعد دقائق' : apiErrorMessage(e)));
     }
     setState(() => loading = false);
+  }
+
+  /// The next 50 of the same answer (the server keeps up to 400 per search).
+  Future<void> _more() async {
+    final r = res;
+    if (r == null || more) return;
+    final have = ((r['items'] as List?) ?? []).length;
+    setState(() => more = true);
+    try {
+      final n = await Api.hadithSearch(ctl.text.trim(), book: book, accepted: accepted, limit: 50, offset: have);
+      final next = ((n['items'] as List?) ?? []).cast<Map>();
+      // An older server ignores offset and answers the first page again: stop there.
+      final seen = {for (final h in (r['items'] as List).cast<Map>()) '${h['book']}-${h['number']}'};
+      final fresh = [for (final h in next) if (!seen.contains('${h['book']}-${h['number']}')) h];
+      setState(() => res = {...r, 'items': [...(r['items'] as List), ...fresh], 'noMore': fresh.isEmpty});
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+    }
+    if (mounted) setState(() => more = false);
   }
 
   String get _where => book == null ? 'في كتب الحديث' : 'في «${books.where((b) => b['id'] == book).firstOrNull?['name'] ?? ''}»';
@@ -377,9 +396,9 @@ class _HadithCheckScreenState extends State<HadithCheckScreen> {
           total == 0
               ? 'لم يُعثر عليه $_where${accepted ? ' بين الصحيح والحسن' : ''} — تثبّت قبل نشره'
               : res!['capped'] == true
-                  ? 'أكثر من ${toAr(total)} نتيجة — تظهر أول ${toAr(items.length)}؛ أضف كلمات أو اختر كتابًا لتضييق البحث'
+                  ? 'أكثر من ${toAr(total)} نتيجة — يظهر ${toAr(items.length)}؛ أضف كلمات أو اختر كتابًا لتضييق البحث'
                   : total > items.length
-                      ? '${toAr(total)} نتيجة — تظهر أول ${toAr(items.length)}؛ أضف كلمات لتضييق البحث'
+                      ? '${toAr(total)} نتيجة — يظهر ${toAr(items.length)}'
                       : '${toAr(total)} نتيجة $_where',
           style: mutedStyle,
         ),
@@ -391,6 +410,8 @@ class _HadithCheckScreenState extends State<HadithCheckScreen> {
           clamp: 4,
           onContext: () => go(context, HadithReaderScreen(book: h['book'], name: h['bookName'] ?? '', number: h['number'] as num)),
         ),
+      if (res != null && items.length < total && res!['noMore'] != true)
+        AppButton(more ? 'جارٍ التحميل…' : 'عرض المزيد من النتائج', outline: true, icon: Icons.expand_more_rounded, onPressed: more ? null : _more),
       if (res != null) const Text('مسند أحمد وسنن الدارمي من مشروع Open-Hadith-Data (رخصة ODbL) ولا يصحبهما حكم على الأحاديث — «لم يُحكم عليه» يعني: اسأل أهل العلم قبل النشر.', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, color: C.muted)),
     ]);
   }

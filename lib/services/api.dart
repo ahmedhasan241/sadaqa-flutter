@@ -116,8 +116,9 @@ class Api {
   // ---- Hadith ----
   /// Hadiths holding every word of [q]: {total, capped, items}. [book] limits it to one book;
   /// [accepted] keeps only authentic and good (صحيح / حسن) grades.
-  static Future<Map> hadithSearch(String q, {String? book, bool accepted = false, int limit = 30}) async =>
-      await call('/api/hadith/search?q=${Uri.encodeComponent(q)}&limit=$limit${book != null ? '&book=$book' : ''}${accepted ? '&accepted=1' : ''}', cache: false);
+  static Future<Map> hadithSearch(String q, {String? book, bool accepted = false, int limit = 30, int offset = 0}) async => await call(
+      '/api/hadith/search?q=${Uri.encodeComponent(q)}&limit=$limit${offset > 0 ? '&offset=$offset' : ''}${book != null ? '&book=$book' : ''}${accepted ? '&accepted=1' : ''}',
+      cache: false);
   /// {ready, items: [{id, name, count, graded}]}
   static Future<Map> hadithBooks() async => await call('/api/hadith/books');
   /// {book: {id, name, count}, items: [...]} — a book read in order, [limit] at a time.

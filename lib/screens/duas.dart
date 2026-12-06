@@ -320,6 +320,11 @@ class _DuaShelfScreenState extends State<DuaShelfScreen> {
 /// Screens people look for by name in the search.
 const searchPlaces = <(String, String, IconData, String)>[
   ('اتجاه القبلة', 'قبله بوصله اتجاه', Icons.explore_rounded, '/qibla'),
+  ('مواقيت الصلاة وجدول الشهر', 'مواقيت صلاه جدول شهر امساكيه ضحي منتصف الليل ثلث الليل الاخير اوقات النهي الكراهه', Icons.schedule_rounded, '/prayer-times'),
+  ('إمساكية رمضان', 'امساكيه رمضان سحور افطار امساك', Icons.nightlight_round, '/imsakiya'),
+  ('طريقة حساب المواقيت', 'طريقه حساب مواقيت هيئه مصريه ام القري حنفي عصر تعديل دقائق', Icons.tune_rounded, '/prayer-calc'),
+  ('المساجد القريبة', 'مساجد مسجد جامع قريب قريبه خريطه', Icons.mosque_rounded, '/mosques'),
+  ('دليل العمرة والحج', 'عمره حج مناسك احرام طواف سعي عرفه منى مزدلفه رمي جمرات تلبيه', Icons.flight_takeoff_rounded, '/manasik'),
   ('حاسبة الزكاة', 'زكاه مال ذهب نصاب', Icons.calculate_rounded, '/zakat'),
   ('المصحف', 'قران مصحف قراءه', Icons.menu_book_rounded, '/mushaf'),
   ('ختمة القرآن', 'ختمه ختم ورد', Icons.workspace_premium_rounded, '/khatma'),

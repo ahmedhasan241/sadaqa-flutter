@@ -28,9 +28,42 @@ class PrayerDay {
   int get weekday => date.weekday % 7; // 0 = Sunday … 5 = Friday (like JS)
 }
 
+/// How prayer times are worked out (settings «طريقة حساب المواقيت»). Kept on the phone; loaded with
+/// [Prayer.city] so every screen and the notification scheduler use the same choice.
+class PrayerCalc {
+  final String method; // 'auto' (the country's official method) or a [calcMethods] key
+  final bool hanafi; // Asr when a thing's shadow is twice its length
+  final Map<String, int> adjust; // extra minutes per prayer (−30…+30), e.g. to match the local mosque
+  const PrayerCalc({this.method = 'auto', this.hanafi = false, this.adjust = const {}});
+  Map<String, dynamic> toJson() => {'method': method, 'hanafi': hanafi, 'adjust': adjust};
+  static PrayerCalc fromJson(Map? j) => j == null
+      ? const PrayerCalc()
+      : PrayerCalc(
+          method: j['method'] as String? ?? 'auto',
+          hanafi: j['hanafi'] == true,
+          adjust: {for (final e in ((j['adjust'] as Map?) ?? {}).entries) '${e.key}': (e.value as num).toInt()},
+        );
+  bool get isDefault => method == 'auto' && !hanafi && adjust.values.every((v) => v == 0);
+}
+
+/// Methods the user can pick by hand (Sunni authorities; «تلقائي» picks the country's own).
+const calcMethods = <(String, String, String)>[
+  ('auto', 'تلقائي حسب البلد', 'الطريقة الرسمية لبلدك'),
+  ('egyptian', 'الهيئة المصرية العامة للمساحة', 'الفجر ١٩٫٥° · العشاء ١٧٫٥°'),
+  ('umm_al_qura', 'أم القرى — مكة المكرمة', 'الفجر ١٨٫٥° · العشاء بعد المغرب بـ٩٠ دقيقة'),
+  ('muslim_world_league', 'رابطة العالم الإسلامي', 'الفجر ١٨° · العشاء ١٧°'),
+  ('karachi', 'جامعة العلوم الإسلامية بكراتشي', 'الفجر ١٨° · العشاء ١٨°'),
+  ('dubai', 'دبي', 'الفجر ١٨٫٢° · العشاء ١٨٫٢°'),
+  ('kuwait', 'الكويت', 'الفجر ١٨° · العشاء ١٧٫٥°'),
+  ('qatar', 'قطر', 'الفجر ١٨° · العشاء بعد المغرب بـ٩٠ دقيقة'),
+  ('turkey', 'رئاسة الشؤون الدينية التركية', 'الفجر ١٨° · العشاء ١٧°'),
+  ('singapore', 'سنغافورة وماليزيا وإندونيسيا', 'الفجر ٢٠° · العشاء ١٨°'),
+  ('north_america', 'الجمعية الإسلامية لأمريكا الشمالية', 'الفجر ١٥° · العشاء ١٥°'),
+  ('moon_sighting_committee', 'لجنة رؤية الهلال', 'الفجر ١٨° · العشاء ١٨° مع تعديل حسب الفصل'),
+];
+
 /// The official calculation method of each country (same choices as the RN app / Aladhan).
-ad.CalculationParameters _paramsFor(String country) {
-  final ad.CalculationMethod m = switch (country) {
+ad.CalculationMethod _countryMethod(String country) => switch (country) {
     'EG' || 'SD' || 'LY' || 'SY' || 'LB' || 'IQ' => ad.CalculationMethod.egyptian,
     'SA' || 'YE' || 'BH' || 'OM' => ad.CalculationMethod.umm_al_qura,
     'AE' => ad.CalculationMethod.dubai,
@@ -43,13 +76,44 @@ ad.CalculationParameters _paramsFor(String country) {
     'IR' => ad.CalculationMethod.tehran,
     _ => ad.CalculationMethod.muslim_world_league,
   };
+
+ad.CalculationParameters _paramsFor(String country, PrayerCalc calc) {
+  final m = calc.method == 'auto'
+      ? _countryMethod(country)
+      : ad.CalculationMethod.values.firstWhere((x) => x.name == calc.method, orElse: () => _countryMethod(country));
   final p = m.getParameters();
-  p.madhab = ad.Madhab.shafi;
+  p.madhab = calc.hanafi ? ad.Madhab.hanafi : ad.Madhab.shafi;
+  final a = calc.adjust;
+  p.adjustments
+    ..fajr = a['Fajr'] ?? 0
+    ..sunrise = a['Sunrise'] ?? 0
+    ..dhuhr = a['Dhuhr'] ?? 0
+    ..asr = a['Asr'] ?? 0
+    ..maghrib = a['Maghrib'] ?? 0
+    ..isha = a['Isha'] ?? 0;
   return p;
 }
 
+/// Name of the method actually used for a place (for the settings and timetable screens).
+String methodName(City c, PrayerCalc calc) {
+  final key = calc.method == 'auto' ? _countryMethod(c.country).name : calc.method;
+  return calcMethods.firstWhere((m) => m.$1 == key, orElse: () => (key, key == 'tehran' ? 'معهد الجيوفيزياء — طهران' : key, '')).$2;
+}
+
 class Prayer {
+  /// The calculation choice in use (loaded by [city], which every caller awaits before [dayFor]).
+  static PrayerCalc calc = const PrayerCalc();
+
+  static Future<PrayerCalc> loadCalc() async => calc = PrayerCalc.fromJson(await Store.get<Map?>('prayerCalc', null));
+
+  static Future<void> setCalc(PrayerCalc c) async {
+    calc = c;
+    await Store.set('prayerCalc', c.toJson());
+    changed.value++;
+  }
+
   static Future<City> city() async {
+    await loadCalc();
     final j = await Store.get<Map?>('city', null);
     return j == null ? cairo : City.fromJson(j);
   }
@@ -154,7 +218,7 @@ class Prayer {
 
   static PrayerDay dayFor(City c, DateTime day, {int hijriOffset = 0}) {
     final d = DateTime(day.year, day.month, day.day);
-    final pt = ad.PrayerTimes(ad.Coordinates(c.lat, c.lng), ad.DateComponents.from(d), _paramsFor(c.country));
+    final pt = ad.PrayerTimes(ad.Coordinates(c.lat, c.lng), ad.DateComponents.from(d), _paramsFor(c.country, calc));
     final h = HijriCalendar.fromDate(d.add(Duration(days: hijriOffset)));
     return PrayerDay(
       d,
@@ -218,3 +282,21 @@ class Prayer {
 const hijriMonths = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
 const gregMonths = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 const weekdays = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+/// Times worked out from a day's prayer times (the usual rules of thumb; shown as approximate).
+class DayExtras {
+  final DateTime imsak, duhaStart, duhaEnd, midnight, lastThird;
+  const DayExtras(this.imsak, this.duhaStart, this.duhaEnd, this.midnight, this.lastThird);
+
+  /// [d] is the day, [next] the day after (its Fajr ends the night that starts at [d]'s Maghrib).
+  static DayExtras of(PrayerDay d, PrayerDay next) {
+    final night = next.t['Fajr']!.difference(d.t['Maghrib']!);
+    return DayExtras(
+      d.t['Fajr']!.subtract(const Duration(minutes: 10)),
+      d.t['Sunrise']!.add(const Duration(minutes: 15)),
+      d.t['Dhuhr']!.subtract(const Duration(minutes: 10)),
+      d.t['Maghrib']!.add(night ~/ 2),
+      d.t['Maghrib']!.add(night * 2 ~/ 3),
+    );
+  }
+}

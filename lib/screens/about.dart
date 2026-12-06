@@ -6,7 +6,7 @@ import '../widgets/ui.dart';
 import 'library.dart' show libraryCredit;
 
 /// Shown in «المزيد» and here; keep in step with `version:` in pubspec.yaml.
-const appVersion = '1.21.0';
+const appVersion = '1.22.0';
 
 /// Where the app's content comes from, with each source's licence where it is known.
 const _sources = <({String name, String use, String? licence, String url})>[
@@ -20,6 +20,7 @@ const _sources = <({String name, String use, String? licence, String url})>[
   (name: 'مكتبة adhan', use: 'حساب مواقيت الصلاة واتجاه القبلة على الهاتف.', licence: 'MIT', url: 'https://pub.dev/packages/adhan'),
   (name: 'مكتبة hijri', use: 'التاريخ الهجري وفق تقويم أم القرى، ومحوّل التاريخ.', licence: 'BSD-2-Clause', url: 'https://pub.dev/packages/hijri'),
   (name: 'Open-Meteo Geocoding', use: 'البحث عن المدن باسمها في الإعدادات.', licence: null, url: 'https://open-meteo.com'),
+  (name: 'OpenStreetMap (Overpass وNominatim)', use: 'قائمة «المساجد القريبة» وأماكنها على الخريطة. © المساهمون في OpenStreetMap.', licence: 'ODbL', url: 'https://www.openstreetmap.org/copyright'),
   (name: 'BigDataCloud', use: 'معرفة اسم مدينتك من موقعك لحساب المواقيت.', licence: null, url: 'https://www.bigdatacloud.com'),
   (name: 'YouTube وApple Podcasts', use: 'الدروس والبودكاست: المحتوى ملك أصحابه، والتطبيق يعرض الروابط والخلاصات العامة فقط.', licence: null, url: 'https://www.youtube.com'),
   (name: 'خطّا Amiri وCairo', use: 'خطوط النصوص العربية في التطبيق.', licence: 'SIL OFL 1.1', url: 'https://fonts.google.com'),
@@ -58,7 +59,7 @@ class AboutScreen extends StatelessWidget {
               'لا نطلب حسابًا ولا بريدًا ولا رقم هاتف.',
               'قائمة أحبابك الراحلين تبقى على هاتفك؛ والأسماء التي تختار نشرها في «ادع للجميع» تُرسل إلى خادمنا للمراجعة فقط.',
               'يُستخدم معرّف عشوائي مجهول للجهاز لمنع إساءة الاستخدام، وتُرسل تقارير الأعطال التقنية بلا أي بيانات شخصية.',
-              'موقعك يُستخدم لحساب مواقيت الصلاة واتجاه القبلة، ولا يُرسل منه إلا الإحداثيات إلى خدمة معرفة اسم المدينة.',
+              'موقعك يُستخدم لحساب مواقيت الصلاة واتجاه القبلة، ولا يُرسل منه إلا الإحداثيات إلى خدمة معرفة اسم المدينة — وإلى OpenStreetMap حين تفتح «المساجد القريبة» فقط.',
               'المحفوظات والإعدادات وسجل عباداتك محفوظة على هاتفك وحده.',
             ])
               Padding(

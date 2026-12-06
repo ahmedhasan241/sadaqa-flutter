@@ -133,13 +133,14 @@ class NamesScreen extends StatefulWidget {
 class _NamesScreenState extends State<NamesScreen> {
   List<dynamic> names = [];
   List<dynamic> meanings = [];
+  List<dynamic> evidence = [];
   String q = '';
   @override
   void initState() {
     super.initState();
     Repo.load('asma').then((v) {
       if (!mounted) return;
-      setState(() => (names = v['ASMA'] as List, meanings = (v['MEANINGS'] as List?) ?? []));
+      setState(() => (names = v['ASMA'] as List, meanings = (v['MEANINGS'] as List?) ?? [], evidence = (v['EVIDENCE'] as List?) ?? []));
       final i = widget.open;
       if (i != null && i >= 0 && i < names.length) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _open(i) : null);
     });
@@ -150,14 +151,28 @@ class _NamesScreenState extends State<NamesScreen> {
   void _open(int i) => showModalBottomSheet(
         context: context,
         showDragHandle: true,
+        isScrollControlled: true,
         builder: (_) => SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(S.lg, 0, S.lg, S.lg),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text('الاسم ${toAr(i + 1)} من ٩٩', style: mutedStyle),
               Text(names[i], style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 34, color: C.primary)),
               const SizedBox(height: S.sm),
               Text(_meaning(i), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, height: 1.8)),
+              // An ayah that names Allah by it (some names are known from the Sunnah, not in this form in the Quran).
+              if (i < evidence.length && evidence[i] is Map) ...[
+                const SizedBox(height: S.md),
+                Container(
+                  padding: const EdgeInsets.all(S.md),
+                  decoration: BoxDecoration(color: C.paper, borderRadius: BorderRadius.circular(R.md), border: Border.all(color: C.border)),
+                  child: Column(children: [
+                    const Text('من الدليل في القرآن', style: TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                    Text('﴿${evidence[i]['text']}﴾', textAlign: TextAlign.center, style: quranStyle.copyWith(fontSize: 20)),
+                    Text('سورة ${evidence[i]['name']}: ${toAr(evidence[i]['ayah'])}', style: mutedStyle.copyWith(fontSize: 12)),
+                  ]),
+                ),
+              ],
               const SizedBox(height: S.md),
               FilledButton.icon(
                 onPressed: () => shareCard(context, ShareContent(label: 'من أسماء الله الحسنى', text: '${names[i]}\n${_meaning(i)}', source: 'أسماء الله الحسنى')),

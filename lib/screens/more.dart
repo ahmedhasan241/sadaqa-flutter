@@ -87,7 +87,10 @@ class _MoreScreenState extends State<MoreScreen> {
         const SectionTitle('العبادات والأذكار'),
         const SizedBox(height: S.sm),
         TileGrid([
+          Tile(colors: const [Color(0xFF147A68), Color(0xFF0A4A40)], icon: Icons.schedule_rounded, label: 'مواقيت الصلاة', onTap: () => go(context, routeFor('/prayer-times')!)),
           Tile(colors: const [Color(0xFFD9A955), Color(0xFF9C6A22)], icon: Icons.alarm_rounded, label: 'منبهات الصلاة', onTap: () => go(context, routeFor('/alarms')!)),
+          Tile(colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], icon: Icons.mosque_rounded, label: 'المساجد القريبة', onTap: () => go(context, routeFor('/mosques')!)),
+          Tile(colors: const [Color(0xFF7BA05B), Color(0xFF4E7034)], icon: Icons.flight_takeoff_rounded, label: 'دليل العمرة والحج', onTap: () => go(context, routeFor('/manasik')!)),
           Tile(colors: const [Color(0xFF2B3A6B), Color(0xFF0B1226)], icon: Icons.wb_twilight_rounded, label: 'السنن اليومية', onTap: () => go(context, routeFor('/sunnah-daily')!)),
           Tile(colors: const [Color(0xFF1B5E55), Color(0xFF123E39)], icon: Icons.back_hand_rounded, label: 'آداب الدعاء', onTap: () => go(context, routeFor('/dua-guide')!)),
           Tile(colors: const [Color(0xFFD9A955), Color(0xFF9C6A22)], icon: Icons.accessibility_new_rounded, label: 'دليل الصلاة', onTap: () => go(context, const PrayerGuideScreen())),
