@@ -277,7 +277,7 @@ class _HadithCheckScreenState extends State<HadithCheckScreen> {
               ]),
               const SizedBox(height: 6),
               Text(h['text'], maxLines: isOpen ? null : 4, overflow: isOpen ? null : TextOverflow.ellipsis, style: serifStyle.copyWith(fontSize: 18)),
-              if (h['grade'] != null && !RegExp('ضعيف|موضوع|منكر').hasMatch(h['grade']))
+              if (h['grade'] != null && !RegExp('ضعيف|موضوع|منكر|لم يُحكم').hasMatch(h['grade']))
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
                   child: ShareCardButton(ShareContent(label: 'حديث شريف', text: h['text'], source: '${h['bookName']} (${toAr(h['number'])}) · ${h['grade']}')),
@@ -285,6 +285,7 @@ class _HadithCheckScreenState extends State<HadithCheckScreen> {
             ]),
           );
         }),
+      if (res != null) const Text('مسند أحمد وسنن الدارمي من مشروع Open-Hadith-Data (رخصة ODbL) ولا يصحبهما حكم على الأحاديث — «لم يُحكم عليه» يعني: اسأل أهل العلم قبل النشر.', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, color: C.muted)),
     ]);
   }
 }
