@@ -15,7 +15,9 @@ class Planned {
   final bool sticky;
   /// Alarms: they ring (looping) until stopped, at the latest until this moment (just before the adhan).
   final DateTime? until;
-  Planned(this.at, this.title, this.body, this.channel, {this.route, this.id, this.prayerKey, this.prayerDay, this.sticky = false, this.until});
+  /// The alerts the app sounds itself ([AlertSounds]): adhan | alarm | pre | iqama; null for the rest.
+  final String? kind;
+  Planned(this.at, this.title, this.body, this.channel, {this.route, this.id, this.prayerKey, this.prayerDay, this.sticky = false, this.until, this.kind});
 }
 
 /// Ids: prayer alerts are stable so their nudges can be cancelled when the prayer is logged.
@@ -83,6 +85,7 @@ List<Planned> buildSchedule(NotifySettings s, List<PrayerDay> days, DateTime now
         prayerKey: key,
         prayerDay: dk,
         until: adhan.subtract(const Duration(minutes: adhanQuietBefore)),
+        kind: 'alarm',
       ));
     }
 
@@ -101,10 +104,11 @@ List<Planned> buildSchedule(NotifySettings s, List<PrayerDay> days, DateTime now
           prayerKey: key,
           prayerDay: dk,
           sticky: s.prayerSticky,
+          kind: 'adhan',
         ));
         if (s.preReminder > 0 && s.alarmMinutes(key) == 0) {
           add(Planned(adhan.subtract(Duration(minutes: s.preReminder)), '⏳ اقترب موعد صلاة ${jumuah ? 'الجمعة' : name}',
-              'باقٍ ${toAr(s.preReminder)} ${s.preReminder <= 10 ? 'دقائق' : 'دقيقة'} على الأذان — استعد للصلاة', Ch.prayer, route: '/'));
+              'باقٍ ${toAr(s.preReminder)} ${s.preReminder <= 10 ? 'دقائق' : 'دقيقة'} على الأذان — استعد للصلاة', Ch.prayer, route: '/', kind: 'pre'));
         }
         // «هل صلّيت؟» nudges: next two days only, never past 10 min before the next prayer.
         final logged = dk == dateKey(now) && ctx.prayedToday.contains(key);
@@ -135,7 +139,7 @@ List<Planned> buildSchedule(NotifySettings s, List<PrayerDay> days, DateTime now
     if (s.iqamaAlert && s.iqama > 2) {
       for (final key in prayerKeys) {
         final name = isFriday && key == 'Dhuhr' ? 'الجمعة' : prayerNames[key]!;
-        add(Planned(t[key]!.add(Duration(minutes: s.iqama - 2)), '🕌 اقتربت إقامة صلاة $name', 'بعد دقيقتين تقريبًا — «صلاة الجماعة تفضل صلاة الفذّ بسبع وعشرين درجة» متفق عليه', Ch.reminders, route: '/'));
+        add(Planned(t[key]!.add(Duration(minutes: s.iqama - 2)), '🕌 اقتربت إقامة صلاة $name', 'بعد دقيقتين تقريبًا — «صلاة الجماعة تفضل صلاة الفذّ بسبع وعشرين درجة» متفق عليه', Ch.reminders, route: '/', kind: 'iqama'));
       }
     }
     // Duha: twenty minutes after sunrise.
@@ -177,7 +181,7 @@ List<Planned> buildSchedule(NotifySettings s, List<PrayerDay> days, DateTime now
       final start = t['Maghrib']!, end = next.t['Fajr']!;
       final at = start.add(end.difference(start) * 2 ~/ 3);
       add(Planned(at, '⏰ منبه قيام الليل', '«ينزل ربنا كل ليلة إلى السماء الدنيا حين يبقى ثلث الليل الآخر» — قم فصلِّ ركعتين', Ch.alarm,
-          route: '/alarm?p=Qiyam&d=$dk', id: alarmId(dk, 'Qiyam'), prayerKey: 'Qiyam', prayerDay: dk, until: at.add(const Duration(minutes: 10))));
+          route: '/alarm?p=Qiyam&d=$dk', id: alarmId(dk, 'Qiyam'), prayerKey: 'Qiyam', prayerDay: dk, until: at.add(const Duration(minutes: 10)), kind: 'alarm'));
     }
 
     if (s.qiyam && next != null) {
@@ -314,7 +318,7 @@ DateTime _fromMinute(int m) => DateTime.fromMillisecondsSinceEpoch(m * 60000);
       continue;
     }
     taken.add(found);
-    placed.add(found == m0 ? p : Planned(_fromMinute(found), p.title, p.body, p.channel, route: p.route, id: p.id, prayerKey: p.prayerKey, prayerDay: p.prayerDay, sticky: p.sticky));
+    placed.add(found == m0 ? p : Planned(_fromMinute(found), p.title, p.body, p.channel, route: p.route, id: p.id, prayerKey: p.prayerKey, prayerDay: p.prayerDay, sticky: p.sticky, until: p.until, kind: p.kind));
   }
 
   final filler = <FillerSlot>[];

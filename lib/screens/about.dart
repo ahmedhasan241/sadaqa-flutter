@@ -5,7 +5,7 @@ import '../widgets/ui.dart';
 import 'library.dart' show libraryCredit;
 
 /// Shown in «المزيد» and here; keep in step with `version:` in pubspec.yaml.
-const appVersion = '1.33.3';
+const appVersion = '1.34.0';
 
 /// Where the app's content comes from, with each source's licence where it is known.
 const _sources = <({String name, String use, String? licence, String url})>[
@@ -18,6 +18,9 @@ const _sources = <({String name, String use, String? licence, String url})>[
   (name: 'QuranicAudio', use: 'تلاوات إضافية: تراويح الحرمين، وروايات أخرى، والتلاوات مع الترجمة.', licence: null, url: 'https://quranicaudio.com'),
   (name: 'حصن المسلم', use: 'أذكار حصن المسلم من تأليف الشيخ سعيد بن علي بن وهف القحطاني، والتسجيلات الصوتية من موقع حصن المسلم.', licence: null, url: 'https://www.hisnmuslim.com'),
   (name: 'مكتبة adhan', use: 'حساب مواقيت الصلاة واتجاه القبلة على الهاتف.', licence: 'MIT', url: 'https://pub.dev/packages/adhan'),
+  (name: 'الأذان المرفق بالتطبيق', use: 'تسجيل «Beautiful adhan» من Adam-synagda على Wikimedia Commons.', licence: 'CC0', url: 'https://commons.wikimedia.org/wiki/File:Beautiful_adhan.mp3'),
+  (name: 'تسجيلات المؤذنين', use: 'في «اختر المؤذن»: تُحمَّل عند طلبك من مواقعها الأصلية — Internet Archive وAssabile وAlAdhan وتطبيق Prayer Times مفتوح المصدر (metinkale38) وWikimedia Commons — ومصدر كل تسجيل مكتوب تحته. التسجيلات ملك أصحابها.', licence: null, url: 'https://archive.org/details/athan_sound'),
+  (name: 'Wikimedia Commons', use: 'أذان عاقب عزيز (رفعه Atcovi) وأذان رفعه Andrewler، في «اختر المؤذن».', licence: 'CC BY-SA 4.0', url: 'https://commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3'),
   (name: 'مكتبة hijri', use: 'التاريخ الهجري وفق تقويم أم القرى، ومحوّل التاريخ.', licence: 'BSD-2-Clause', url: 'https://pub.dev/packages/hijri'),
   (name: 'Open-Meteo Geocoding', use: 'البحث عن المدن باسمها في الإعدادات.', licence: null, url: 'https://open-meteo.com'),
   (name: 'OpenStreetMap (Overpass وNominatim)', use: 'قائمة «المساجد القريبة» وأماكنها على الخريطة. © المساهمون في OpenStreetMap.', licence: 'ODbL', url: 'https://www.openstreetmap.org/copyright'),

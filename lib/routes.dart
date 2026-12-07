@@ -25,6 +25,9 @@ import 'screens/settings.dart';
 import 'screens/tasbih.dart';
 import 'screens/tracker.dart';
 import 'screens/alarms.dart';
+import 'screens/adhan_settings.dart';
+import 'screens/alert_sounds.dart';
+import 'screens/custom_alerts.dart';
 import 'screens/sunnah.dart';
 import 'screens/about.dart';
 import 'screens/fawaid.dart';
@@ -96,6 +99,11 @@ Widget? routeFor(String path) {
     '/ramadan' => const RamadanScreen(),
     '/nasiha' => const NasihaScreen(),
     '/settings' => const SettingsScreen(),
+    '/adhan' => const AdhanScreen(),
+    '/muezzins' => MuezzinsScreen(target: Uri.parse(path).queryParameters['for'] ?? 'all'),
+    '/alert-sounds' => const AlertSoundsScreen(),
+    '/custom-alerts' => const CustomAlertsScreen(),
+    '/alert-check' => const AlertCheckScreen(),
     '/learn' => const LearnScreen(),
     '/library' => const LibraryScreen(),
     '/prayer-guide' => const PrayerGuideScreen(),

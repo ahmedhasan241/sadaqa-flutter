@@ -1,14 +1,53 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// The adhan, played to its end by the app itself: a foreground service on the alarm stream
-/// (`AdhanService.kt`), armed by an alarm clock (`AdhanAlarm.kt`).
+/// The adhan and every alert with a sound of its own (the alarm and the reminder before the prayer,
+/// the iqama, the person's own alerts), played to the end by the app itself: a foreground service on
+/// the alarm stream (`AdhanService.kt`), armed by an alarm clock (`AdhanAlarm.kt`).
 ///
-/// It used to be the prayer notification's sound, which Android plays and cuts by itself the moment
-/// the user touches the phone, opens the notification shade or swipes the alert, and which went with
-/// the alert whenever the reminders were re-planned. Now only «إيقاف الأذان» (or a phone call) stops it.
+/// They used to be notification sounds, which Android plays and cuts by itself the moment the user
+/// touches the phone, opens the notification shade or swipes the alert, and which went with the alert
+/// whenever the reminders were re-planned. Now only «إيقاف» (or turning the phone over, if chosen, or a
+/// phone call) stops them. Each event is a map; see `AdhanService.kt` for its fields.
 class Adhan {
   static const _ch = MethodChannel('sadaqa/adhan');
+
+  /// «استمع» in the settings: 'loading' | 'playing' | 'ended' | 'error' | null (stopped).
+  static final ValueNotifier<String?> previewState = ValueNotifier(null);
+
+  /// The sound being previewed (so only its button shows «إيقاف»).
+  static final ValueNotifier<String?> previewing = ValueNotifier(null);
+
+  static bool _listening = false;
+
+  /// Answers from the native side: the screen a ringing alert wants opened, the preview's state.
+  static void listen(void Function(String route) onRoute) {
+    if (_listening || defaultTargetPlatform != TargetPlatform.android) return;
+    _listening = true;
+    _ch.setMethodCallHandler((call) async {
+      if (call.method == 'route' && call.arguments is String) onRoute(call.arguments as String);
+      if (call.method == 'preview') {
+        final s = call.arguments as String?;
+        previewState.value = s == 'ended' || s == 'error' ? null : s;
+        if (s == 'ended' || s == 'error') previewing.value = null;
+        if (s == 'error') previewError.value++;
+      }
+      return null;
+    });
+  }
+
+  /// Bumped when a preview couldn't play (no internet for an online sound, a broken file).
+  static final ValueNotifier<int> previewError = ValueNotifier(0);
+
+  static Future<T?> _call<T>(String m, [Map<String, dynamic>? a]) async {
+    if (defaultTargetPlatform != TargetPlatform.android) return null;
+    try {
+      return await _ch.invokeMethod<T>(m, a);
+    } catch (e) {
+      debugPrint('adhan $m failed: $e');
+      return null;
+    }
+  }
 
   /// The native side answers (Android, main isolate)?
   static Future<bool> available() async {
@@ -21,40 +60,50 @@ class Adhan {
     }
   }
 
-  /// Hands the coming adhans to Android (only the next one holds an alarm); an empty list turns them off.
-  static Future<bool> plan(List<({DateTime at, String title, String body})> items) async {
-    if (defaultTargetPlatform != TargetPlatform.android) return false;
-    try {
-      await _ch.invokeMethod('plan', {
-        'items': [for (final i in items) {'at': i.at.millisecondsSinceEpoch, 'title': i.title, 'body': i.body}],
-      });
-      return true;
-    } catch (e) {
-      debugPrint('adhan plan failed: $e');
-      return false;
-    }
+  /// Hands the coming events to Android (only the next one holds an alarm); an empty list turns them off.
+  static Future<bool> plan(List<Map<String, dynamic>> events) async => await _call<bool>('plan', {'items': events}) != null;
+
+  /// One event at [at], outside the plan («جرّب»).
+  static Future<bool> test(DateTime at, Map<String, dynamic> event) async => await _call<bool>('test', {'at': at.millisecondsSinceEpoch, 'event': event}) ?? false;
+
+  static Future<void> stop() => _call('stop');
+
+  /// «غفوة» for what is ringing; false when nothing was.
+  static Future<bool> snooze() async => await _call<bool>('snooze') ?? false;
+
+  static Future<void> clearSnoozes() => _call('clearSnoozes');
+
+  static Future<bool> playing() async => await _call<bool>('playing') ?? false;
+
+  /// The next armed event (kind, title, at), for the check screen.
+  static Future<String?> next() => _call<String>('next');
+
+  /// The screen a ringing alert (tapped, or shown over the lock screen) opened the app with.
+  static Future<String?> takeRoute() => _call<String>('takeRoute');
+
+  static Future<void> preview(String sound, int volume) async {
+    previewing.value = sound;
+    previewState.value = 'loading';
+    await _call('preview', {'sound': sound, 'volume': volume});
   }
 
-  /// One adhan at [at], outside the plan (the settings' «جرّب»).
-  static Future<bool> test(DateTime at, String title, String body) async {
-    try {
-      return await _ch.invokeMethod<bool>('test', {'at': at.millisecondsSinceEpoch, 'title': title, 'body': body}) ?? false;
-    } catch (_) {
-      return false;
-    }
+  static Future<void> stopPreview() async {
+    previewing.value = null;
+    previewState.value = null;
+    await _call('stopPreview');
   }
 
-  static Future<void> stop() async {
-    try {
-      await _ch.invokeMethod('stop');
-    } catch (_) {}
-  }
+  /// The phone's own tones (type alarm | ringtone | notification): `{ref, name}` or null.
+  static Future<Map?> pickTone(String type, {String? current}) => _call<Map>('pickTone', {'type': type, 'current': current});
 
-  static Future<bool> playing() async {
-    try {
-      return await _ch.invokeMethod<bool>('playing') ?? false;
-    } catch (_) {
-      return false;
-    }
-  }
+  /// Any audio file, copied into the app: `{ref, name}` or null.
+  static Future<Map?> pickFile() => _call<Map>('pickFile');
+
+  /// What can silence the alerts: notifications, exact alarms, full screen, battery, alarm volume, DND.
+  static Future<Map> status() async => await _call<Map>('status') ?? const {};
+
+  static Future<void> setAlarmVolume(int percent) => _call('setAlarmVolume', {'percent': percent});
+
+  /// Opens a system settings page: battery | exact | fullScreen | notifications | channel | dnd | sound | app.
+  static Future<bool> open(String what) async => await _call<bool>('open', {'what': what}) ?? false;
 }

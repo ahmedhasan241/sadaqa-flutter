@@ -8,9 +8,12 @@ import '../data/repo.dart';
 import '../util/ar.dart';
 import 'adhan.dart';
 import 'challenges.dart';
+import 'custom_alerts.dart';
+import 'muezzins.dart';
 import 'prayer.dart';
 import 'schedule.dart';
 import 'settings.dart';
+import 'sounds.dart';
 import 'store.dart';
 import 'tracker.dart';
 
@@ -90,6 +93,10 @@ class Notify {
       if (p.startsWith('route|')) pendingRoute.value = p.substring(6);
       if (p.startsWith('alarm|')) pendingRoute.value = alarmRoute(p);
     }
+    // A ringing alert played by the app (tapped, or the alarm shown over the lock screen).
+    Adhan.listen((r) => pendingRoute.value = r);
+    final r = await Adhan.takeRoute();
+    if (r != null) pendingRoute.value = r;
     _ready = true;
   }
 
@@ -369,15 +376,27 @@ class Notify {
       plan = t.plan;
       final filler = t.filler;
 
-      await _plugin.cancelAll();
+      // Only what is planned: a ringing alarm or a prayer alert waiting for «صلّيت» stays in the tray.
+      await _plugin.cancelAllPendingNotifications();
       final exact = await canExact();
       final mode = exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
-      // «الأذان»: the app plays it to the end and the alert is silent. Without exact alarms (Android 12
-      // with the permission taken back) it stays the alert's sound, as before.
-      final byApp = s.prayerSound == 'adhan' && exact && await Adhan.available();
-      final adhans = <({DateTime at, String title, String body})>[];
+      // The app sounds the adhan, the alarms, the alerts before the prayer and the iqama, and the person's
+      // own alerts itself ([Adhan]), each with its own sound and volume, to the end. Without exact alarms
+      // (Android 12 with the permission taken back) they stay notification sounds, as before.
+      final native = exact && await Adhan.available();
+      final snd = await AlertSounds.load();
+      await Muezzins.init();
+      final byApp = native && s.prayerSound == 'adhan';
+      final events = <Map<String, dynamic>>[];
       var other = 2000000;
       for (final p in plan) {
+        if (native && p.kind != null && p.kind != 'adhan') {
+          final e = snd.eventFor(p);
+          if (e != null) {
+            events.add(e);
+            continue;
+          }
+        }
         if (p.channel == Ch.alarm) {
           await _plugin.zonedSchedule(
             id: p.id ?? other++,
@@ -393,7 +412,10 @@ class Notify {
         final isPrayer = p.prayerKey != null;
         // The adhan itself is an alarm clock: exact to the minute and never held back by battery saving.
         final adhan = isPrayer && p.channel == Ch.prayer;
-        if (adhan && byApp) adhans.add((at: p.at, title: p.title, body: 'الأذان يُرفع الآن، ويكمل حتى آخره'));
+        if (adhan && byApp) {
+          final e = snd.adhanEvent(p.prayerKey!, p.at, p.title); // null: silent for this prayer
+          if (e != null) events.add(e);
+        }
         final ch = adhan && byApp ? _byApp : (p.channel == Ch.prayer && !adhan ? _preChannel(s) : _channel(p.channel, s));
         await _plugin.zonedSchedule(
           id: p.id ?? other++,
@@ -405,7 +427,25 @@ class Notify {
           payload: isPrayer ? 'prayer|${p.prayerDay}|${p.prayerKey}' : 'route|${p.route ?? '/'}',
         );
       }
-      await Adhan.plan(adhans); // empty when the adhan is off or another sound is chosen
+      // «تنبيهاتي»: the person's own alerts.
+      final custom = CustomAlerts.occurrences(await CustomAlerts.load(), days, DateTime.now());
+      for (final (i, c) in custom.indexed) {
+        if (native) {
+          events.add(CustomAlerts.event(c.a, c.at, snd));
+          continue;
+        }
+        if (i >= 40) break; // as notifications they share Android's ~500 alarms with the rest
+        await _plugin.zonedSchedule(
+          id: 4500000 + i,
+          scheduledDate: tz.TZDateTime.from(c.at, tz.local),
+          notificationDetails: NotificationDetails(android: _details(_channel(Ch.reminders, s), big: c.a.note, title: c.a.title, route: c.a.route)),
+          androidScheduleMode: mode,
+          title: c.a.title,
+          body: c.a.note.isEmpty ? c.a.whenText : c.a.note,
+          payload: 'route|${c.a.route.isEmpty ? '/' : c.a.route}',
+        );
+      }
+      await Adhan.plan(native ? events : const []);
       // Salawat («صلّي على محمد ﷺ», spoken by the sheikh) and the varied adhkar, each on its own free minute.
       // Each one leaves the tray by itself before the next, so they don't pile up.
       const f = {'title': 'صلّي على محمد ﷺ', 'text': 'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ'};
@@ -477,6 +517,7 @@ class Notify {
       await _plugin.zonedSchedule(id: 4000001, scheduledDate: when, notificationDetails: NotificationDetails(android: _details(ch)), androidScheduleMode: mode, title: d['title'], body: d['text'], payload: 'route|/tasbih');
       return true;
     }
+    if (kind == 'alarm' && await testSound('alarm')) return true;
     if (kind == 'alarm') {
       await _ensureChannels(s);
       final until = DateTime.now().add(const Duration(minutes: 3));
@@ -494,7 +535,7 @@ class Notify {
     final prayer = kind == 'prayer';
     if (prayer) await _ensureChannels(s);
     // The same way as the real adhan: played by the app, to the end, whatever the user does.
-    final byApp = prayer && s.prayerSound == 'adhan' && await canExact() && await Adhan.test(when, '🕌 تجربة: الأذان', 'يكمل الأذان مهما لمست الهاتف أو فتحت التنبيهات أو تطبيقًا آخر');
+    final byApp = prayer && s.prayerSound == 'adhan' && await testSound('adhan', at: when);
     await _plugin.zonedSchedule(
       id: 4000000,
       scheduledDate: when,
@@ -505,5 +546,17 @@ class Notify {
       payload: prayer ? 'prayer|${dateKey()}|Sample' : 'route|/settings',
     );
     return true;
+  }
+
+  /// «جرّب»: a kind's sound (adhan | fajr | alarm | pre | iqama), or [event], a few seconds from now,
+  /// played the way the real one will be. False where the app can't play it itself.
+  static Future<bool> testSound(String kind, {Map<String, dynamic>? event, DateTime? at}) async {
+    await init();
+    if (!await ensurePermission() || !await canExact() || !await Adhan.available()) return false;
+    await Muezzins.init();
+    final when = at ?? DateTime.now().add(const Duration(seconds: 3));
+    final e = event ?? (await AlertSounds.load()).sample(kind, when);
+    if (e == null) return false;
+    return Adhan.test(when, e);
   }
 }

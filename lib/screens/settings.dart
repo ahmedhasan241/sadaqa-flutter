@@ -186,6 +186,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       const SectionTitle('الصلاة'),
       AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: S.sm),
+        child: Column(children: [
+          for (final (icon, title, sub, route) in const [
+            (Icons.mosque_rounded, 'الأذان والمؤذن', 'اختر المؤذن، ويتكرر حتى توقفه', '/adhan'),
+            (Icons.tune_rounded, 'أصوات التنبيهات', 'صوت وعلوّ المنبه وما قبل الصلاة والإقامة', '/alert-sounds'),
+            (Icons.add_alert_rounded, 'تنبيهاتي الخاصة', 'بوقتك وأيامك وصوتك', '/custom-alerts'),
+            (Icons.health_and_safety_rounded, 'فحص التنبيهات', 'ما قد يُسكت الأذان وكيف تصلحه', '/alert-check'),
+          ])
+            InkWell(
+              onTap: () async {
+                await go(context, routeFor(route)!);
+                _load();
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: S.sm),
+                child: Row(children: [
+                  IconCircle(icon, size: 40, bg: C.goldSoft, color: C.primary),
+                  const SizedBox(width: S.md),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+                      Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle.copyWith(fontSize: 12.5)),
+                    ]),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: C.muted),
+                ]),
+              ),
+            ),
+        ]),
+      ),
+      AppCard(
         onTap: () async {
           await go(context, routeFor('/alarms')!);
           _load();

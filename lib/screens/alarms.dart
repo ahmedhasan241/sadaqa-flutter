@@ -1,13 +1,17 @@
 import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import '../routes.dart';
+import '../services/adhan.dart';
 import '../services/notify.dart';
 import '../services/prayer.dart';
 import '../services/settings.dart';
+import '../services/sounds.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/motion.dart';
 import '../widgets/ui.dart';
+import 'alert_sounds.dart';
 
 String _hm(DateTime d) {
   final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
@@ -48,6 +52,8 @@ class _AlarmScreenState extends State<AlarmScreen> {
 
   Future<void> _stop() async {
     HapticFeedback.heavyImpact();
+    await Adhan.stop();
+    await Adhan.clearSnoozes();
     await Notify.stopAlarm(widget.day, widget.prayer);
     setState(() => done = 'أوقفت المنبه — تقبّل الله صلاتك');
     await Future.delayed(const Duration(milliseconds: 1200));
@@ -57,8 +63,15 @@ class _AlarmScreenState extends State<AlarmScreen> {
   Future<void> _snooze() async {
     HapticFeedback.mediumImpact();
     final qiyamUntil = widget.prayer == 'Qiyam' ? DateTime.now().add(const Duration(minutes: 15)) : null;
-    await Notify.stopAlarm(widget.day, widget.prayer);
     final until = qiyamUntil ?? (adhan ?? DateTime.now().add(const Duration(minutes: 30))).subtract(const Duration(minutes: 1));
+    // Rung by the app: it snoozes it itself, for the minutes chosen in «أصوات التنبيهات».
+    final mins = (await AlertSounds.load()).snooze;
+    if (await Adhan.snooze()) {
+      final ok = mins > 0 && DateTime.now().add(Duration(minutes: mins + 1)).isBefore(until);
+      if (mounted) setState(() => done = mins == 0 ? 'الغفوة متوقفة من «أصوات التنبيهات» — أوقفت المنبه' : (ok ? 'سيرن المنبه مرة أخرى بعد ${arCount(mins, minutesN)}' : 'الأذان قريب جدًا — لن يرن المنبه مرة أخرى'));
+      return;
+    }
+    await Notify.stopAlarm(widget.day, widget.prayer);
     await Notify.snooze('alarm|${widget.day}|${widget.prayer}|${until.millisecondsSinceEpoch}');
     final ok = DateTime.now().add(const Duration(minutes: snoozeMinutes)).isBefore(until);
     setState(() => done = ok ? 'سيرن المنبه مرة أخرى بعد ${arCount(snoozeMinutes, minutesN)}' : 'الأذان قريب جدًا — لن يرن المنبه مرة أخرى');
@@ -264,9 +277,22 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
                     onChanged: (x) => _update((s) => s.qiyamAlarm = x),
                   ),
                 ),
-                const SectionTitle('النغمة'),
+                const SectionTitle('النغمة والصوت'),
                 const SizedBox(height: S.sm),
-                ChipBar<String>(items: const [('phone', '⏰ نغمة منبه الهاتف'), ('chime', '🔔 نغمة هادئة')], value: v.alarmSound, onChanged: (x) => _update((s) => s.alarmSound = x), fill: C.card),
+                AppCard(
+                  onTap: () => go(context, const AlertSoundsScreen()),
+                  child: Row(children: [
+                    IconCircle(Icons.tune_rounded, bg: C.goldSoft, color: C.primary),
+                    const SizedBox(width: S.md),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Text('نغمة المنبه وعلوّه والغفوة', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+                        Text('أي نغمة من الهاتف أو ملف صوت، ويعلو تدريجيًا', maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle.copyWith(fontSize: 12.5)),
+                      ]),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: C.muted),
+                  ]),
+                ),
                 const SizedBox(height: S.md),
                 AppButton('جرّب المنبه الآن (بعد ٥ ثوانٍ)', icon: Icons.alarm_on_rounded, color: C.primary, onPressed: () async {
                   final ok = await Notify.test('alarm');
