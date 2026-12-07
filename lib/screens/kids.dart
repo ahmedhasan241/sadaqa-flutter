@@ -9,6 +9,7 @@ import '../util/ar.dart';
 import '../widgets/kids_ui.dart';
 import '../widgets/motion.dart';
 import '../widgets/ui.dart';
+import 'kids_asma.dart';
 import 'kids_bedtime.dart';
 import 'kids_certificate.dart';
 import 'kids_draw.dart';
@@ -18,6 +19,7 @@ import 'kids_prayers.dart';
 import 'kids_stickers.dart';
 import 'kids_stories.dart';
 import 'kids_tasbih.dart';
+import 'kids_teacher.dart';
 import 'mushaf.dart';
 import 'prophets.dart';
 
@@ -72,6 +74,8 @@ const _sections = [
   _Section('pillars', 'أركان ديني', 'الإسلام والإيمان', Icons.mosque_rounded, [Color(0xFF4F9D9A), Color(0xFF2E6E6B)]),
   _Section('prophets', 'قصص الأنبياء', 'للكبار مع الصغار', Icons.auto_awesome_rounded, [Color(0xFF5468C4), Color(0xFF33429A)]),
   _Section('bedtime', 'قبل النوم', 'سنن النوم مع نور', Icons.bedtime_rounded, kidsBedtimeColors),
+  _Section('teacher', 'احفظ مع المعلّم', 'اسمع الآية وردّدها', Icons.headphones_rounded, [Color(0xFF2E9C9A), Color(0xFF1D6E6C)]),
+  _Section('asma', 'أسماء الله', 'الحسنى للصغار', Icons.auto_awesome_rounded, [Color(0xFFC9A227), Color(0xFF97761A)]),
 ];
 
 class KidsScreen extends StatefulWidget {
@@ -149,6 +153,8 @@ class _KidsScreenState extends State<KidsScreen> {
       'azkar' => const KidsAzkarScreen(),
       'draw' => const KidsDrawScreen(),
       'bedtime' => const KidsBedtimeScreen(),
+      'teacher' => const KidsTeacherScreen(),
+      'asma' => const KidsAsmaScreen(),
       'stickers' => KidsStickersScreen(stars: total),
       _ => KidsSectionScreen(section: s.id, title: s.title, colors: s.colors, data: d),
     };
@@ -170,6 +176,7 @@ class _KidsScreenState extends State<KidsScreen> {
       'letters' => '${toAr(kidsLetters.length)} حرفًا',
       'stickers' => '${toAr(stickersUnlocked(total))} من ${toAr(kidsStickers.length)} 🎁',
       'bedtime' => nights == 0 ? 'كل ليلة نجمة' : '${toAr(nights)} 🌙',
+      'asma' => got('asma:') == 0 ? null : '${toAr(got('asma:'))} من ٩٩ ⭐',
       _ => null,
     };
   }
@@ -852,7 +859,7 @@ class _KidsSectionScreenState extends State<KidsSectionScreen> {
     final info = ((quran?['surahs'] as List?) ?? const []).cast<Map>();
     Map? of(Object? n) => info.where((s) => '${s['n']}' == '$n').firstOrNull;
     return [
-      ..._intro('ابدأ بهذه السور القصيرة، سورةً سورة، واقرأها في صلاتك. اضغط السورة لتقرأها من المصحف.'),
+      ..._intro('ابدأ بهذه السور القصيرة، سورةً سورة، واقرأها في صلاتك. اضغط السورة لتقرأها من المصحف، أو السمّاعة لتحفظها مع المعلّم.'),
       for (final (i, x) in list.indexed)
         PressScale(
           onTap: of(x['s']) == null ? null : () => go(context, MushafScreen(page: of(x['s'])!['page'])),
@@ -875,7 +882,11 @@ class _KidsSectionScreenState extends State<KidsSectionScreen> {
                   if (of(x['s']) != null && of(x['s'])!['ayahs'] != null) Text('${arCount((of(x['s'])!['ayahs'] as num).toInt(), ayahsN)}، اضغط لتقرأها', style: mutedStyle.copyWith(fontSize: 12)),
                 ]),
               ),
-              const SizedBox(width: S.xs),
+              IconButton(
+                tooltip: 'احفظ مع المعلّم',
+                onPressed: () => go(context, KidsTeacherScreen(surah: (x['s'] as num).toInt())),
+                icon: const Icon(Icons.headphones_rounded, color: Color(0xFF2E9C9A)),
+              ),
               _starButton('surah:${x['s']}', 'حفظتَ سورة ${surahName(x['s'])}.'),
             ]),
           ),

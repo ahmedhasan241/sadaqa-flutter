@@ -30,6 +30,7 @@ import 'tracker.dart';
 import 'duas.dart';
 import 'plans.dart';
 import 'about.dart';
+import 'fawaid.dart';
 import 'glossary.dart';
 import 'saved.dart';
 import 'search.dart';
@@ -198,6 +199,7 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], icon: Icons.auto_awesome_rounded, label: 'أسماء الله الحسنى', onTap: () => go(context, const NamesScreen())),
           Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.quiz_rounded, label: 'اختبر نفسك', onTap: () => go(context, const QuizScreen())),
           Tile(colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], icon: Icons.translate_rounded, label: 'معجم المصطلحات', onTap: () => go(context, const GlossaryScreen())),
+          Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.edit_note_rounded, label: 'مفكرة الفوائد', onTap: () => go(context, const FawaidScreen())),
         ]),
         ('المواسم والهمّة', null, null, [
           Tile(colors: const [Color(0xFFC2703D), Color(0xFF8A4420)], icon: Icons.nightlight_round, label: 'مواسم الطاعات', onTap: () => go(context, const SeasonsScreen())),

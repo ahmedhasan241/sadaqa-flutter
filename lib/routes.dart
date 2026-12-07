@@ -27,6 +27,7 @@ import 'screens/tracker.dart';
 import 'screens/alarms.dart';
 import 'screens/sunnah.dart';
 import 'screens/about.dart';
+import 'screens/fawaid.dart';
 import 'screens/glossary.dart';
 import 'screens/saved.dart';
 import 'screens/search.dart';
@@ -42,7 +43,9 @@ import 'screens/feelings.dart';
 import 'screens/sahaba.dart';
 import 'screens/family_quiz.dart';
 import 'screens/kids.dart';
+import 'screens/kids_asma.dart';
 import 'screens/kids_bedtime.dart';
+import 'screens/kids_teacher.dart';
 import 'screens/kids_games.dart';
 import 'screens/kids_draw.dart';
 import 'screens/kids_letters.dart';
@@ -132,6 +135,9 @@ Widget? routeFor(String path) {
     '/kids-letters' => const KidsLettersScreen(),
     '/kids-tasbih' => const KidsTasbihScreen(),
     '/kids-bedtime' => const KidsBedtimeScreen(),
+    '/kids-teacher' => const KidsTeacherScreen(),
+    '/kids-asma' => const KidsAsmaScreen(),
+    '/fawaid' => const FawaidScreen(),
     '/kids-draw' => const KidsDrawScreen(),
     '/kids-prayers' => const KidsPrayersScreen(),
     '/kids-azkar' => const KidsAzkarScreen(),

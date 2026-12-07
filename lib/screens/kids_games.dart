@@ -15,6 +15,7 @@ import 'family_quiz.dart';
 import 'kids_letters.dart' show LetterGame, WordGame;
 import 'kids_play.dart' show CountGame, TrueFalseGame;
 import 'kids_prayers.dart' show kidsHabitStars;
+import 'kids_shadow.dart' show ShadowGame;
 import 'prophets.dart' show surahName;
 
 /// Little games for the children's corner. Each game keeps its best result (1–3 stars) in
@@ -61,10 +62,13 @@ final _games = <_Game>[
   _Game('words', 'كوّن الكلمة', 'رتّب حروف اسم الرسمة', Icons.spellcheck_rounded, const [Color(0xFF4AA8D8), Color(0xFF2A78A8)], () => const WordGame()),
   _Game('truefalse', 'صح ولا غلط؟', 'اسحب البطاقة يمينًا أو يسارًا', Icons.swipe_rounded, const [Color(0xFFE06C9F), Color(0xFFB0437A)], () => const TrueFalseGame()),
   _Game('count', 'عدّ معي', 'كم نجمة؟ كم سمكة؟ عدّها!', Icons.looks_one_rounded, const [Color(0xFFF2B01E), Color(0xFFC98A0A)], () => const CountGame()),
+  _Game('shadow', 'ظلّ الرسمة', 'ظلّ مَن هذا؟ اختر صاحبه', Icons.contrast_rounded, const [Color(0xFF8E6BC4), Color(0xFF5E4290)], () => const ShadowGame()),
   _Game('ayah', 'أكمل الآية', 'ما الآية التالية في السورة؟', Icons.menu_book_rounded, const [Color(0xFF3FA37A), Color(0xFF237A57)], () => const NextAyahGame()),
   _Game('order_wudu', 'رتّب خطوات الوضوء', 'اضغط الخطوات بالترتيب', Icons.water_drop_rounded, const [Color(0xFF3A86A8), Color(0xFF1F5F7D)], () => const OrderGame(set: 'wudu')),
   _Game('order_salah', 'رتّب خطوات الصلاة', 'من التكبير حتى التسليم', Icons.mosque_rounded, const [Color(0xFF8E6BC4), Color(0xFF5E4290)], () => const OrderGame(set: 'salah')),
   _Game('order_iman', 'أركان الإيمان بالترتيب', 'كما علّمها جبريل عليه السلام', Icons.favorite_rounded, const [Color(0xFFD45D79), Color(0xFF9E3552)], () => const OrderGame(set: 'iman')),
+  _Game('order_umrah', 'رتّب خطوات العمرة', 'من الإحرام حتى الحلق', Icons.sync_rounded, const [Color(0xFF2E9C9A), Color(0xFF1D6E6C)], () => const OrderGame(set: 'umrah')),
+  _Game('order_hajj', 'رحلة الحج بالترتيب', 'من يوم التروية إلى الوداع', Icons.navigation_rounded, const [Color(0xFFC9A227), Color(0xFF97761A)], () => const OrderGame(set: 'hajj')),
   _Game('dua_match', 'اختر الدعاء المناسب', 'ماذا نقول عند النوم والأكل؟', Icons.back_hand_rounded, const [Color(0xFFE0893A), Color(0xFFB85A22)], () => const DuaMatchGame()),
   _Game('family', 'تحدي العائلة', 'العب مع أهلك بالدور', Icons.groups_rounded, const [Color(0xFF5468C4), Color(0xFF33429A)], () => const FamilyQuizScreen(kids: true)),
 ];
@@ -655,6 +659,34 @@ const _orderSets = <String, (String, String, List<(IconData, String)>, String)>{
       (Icons.balance_rounded, 'وبالقدر خيره وشره'),
     ],
     '«أَنْ تُؤْمِنَ بِاللَّهِ، وَمَلَائِكَتِهِ، وَكُتُبِهِ، وَرُسُلِهِ، وَالْيَوْمِ الْآخِرِ، وَتُؤْمِنَ بِالْقَدَرِ خَيْرِهِ وَشَرِّهِ» رواه مسلم (8)',
+  ),  'umrah': (
+    'رتّب خطوات العمرة',
+    'كيف يؤدّي المسلم العمرة؟ اضغط على الخطوة الأولى، ثم التي بعدها…',
+    [
+      (Icons.checkroom_rounded, 'أُحرم من الميقات وأنوي العمرة'),
+      (Icons.campaign_rounded, 'أُلبّي: لبيك اللهم لبيك'),
+      (Icons.mosque_rounded, 'أدخل المسجد الحرام'),
+      (Icons.sync_rounded, 'أطوف حول الكعبة سبعة أشواط'),
+      (Icons.explore_rounded, 'أصلّي ركعتين خلف مقام إبراهيم'),
+      (Icons.swap_horiz_rounded, 'أسعى بين الصفا والمروة سبعة أشواط'),
+      (Icons.content_cut_rounded, 'أحلق شعري أو أقصّره، وتمّت عمرتي'),
+    ],
+    'من صفة حجة النبي ﷺ في حديث جابر رضي الله عنه: رواه مسلم (1218)',
+  ),
+  'hajj': (
+    'رحلة الحج بالترتيب',
+    'من يوم التروية إلى طواف الوداع: ما الخطوة الأولى؟',
+    [
+      (Icons.checkroom_rounded, 'أُحرم بالحج يوم التروية وأذهب إلى منى'),
+      (Icons.wb_sunny_rounded, 'أقف بعرفة أدعو الله حتى غروب الشمس'),
+      (Icons.nightlight_round, 'أبيت في مزدلفة'),
+      (Icons.lens_rounded, 'أرمي جمرة العقبة بسبع حصيات يوم العيد'),
+      (Icons.content_cut_rounded, 'أحلق شعري أو أقصّره'),
+      (Icons.sync_rounded, 'أطوف طواف الإفاضة وأسعى'),
+      (Icons.more_horiz_rounded, 'أرمي الجمرات الثلاث في أيام التشريق'),
+      (Icons.home_rounded, 'أطوف طواف الوداع قبل أن أسافر'),
+    ],
+    'من صفة حجة النبي ﷺ في حديث جابر رضي الله عنه: رواه مسلم (1218). ومن قدّم شيئًا من أعمال يوم العيد على غيره قال له النبي ﷺ: «افْعَلْ وَلَا حَرَجَ» (متفق عليه)',
   ),
 };
 

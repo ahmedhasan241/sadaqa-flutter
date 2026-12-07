@@ -46,6 +46,18 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
 
+## New in v1.29.0 (Flutter and web)
+
+The web app (`../sadaqa`, sadaqa-zeta.vercel.app) caught up with every Flutter-only feature of v1.20.0–v1.27.0 on 2026-12-07 (not yet the v1.28.0 items above). Its big content files now live in `public/data/*.json` and load on demand. This batch was built on both platforms.
+
+| Area | Flutter | Web | Notes |
+|---|---|---|---|
+| «احفظ مع المعلّم» (kids) | `screens/kids_teacher.dart`, `/kids-teacher` | `app/kids/teacher.tsx`, `src/kids/extra/teacher.ts` | Per-ayah teaching recitations from everyayah.com: Minshawi with children (`Minshawy_Teacher_128kbps`) or Husary al-Mu'allim (`Husary_Muallim_128kbps`). Basmala before every surah but 1 and 9. Each ayah 1/3/5 times. The ayah being heard is highlighted and kept in view; tap an ayah to start there. A cheer at the end. The surah's star (`kidsStars` "surah:S"); prefs in `kidsTeacher`. Also a hub tile and a headphones button on every surah in «سور أحفظها». |
+| «أسماء الله الحسنى» for kids | `screens/kids_asma.dart`, `/kids-asma` | `app/kids/asma.tsx` | One name at a time with its meaning and the ayah that names it. «أعرفه» earns a star (`kidsStars` "asma:i"); place kept in `kidsAsmaAt`. «اختبرني»: up to 5 meaning→name questions from the names the child knows. |
+| «ظلّ الرسمة» game | `screens/kids_shadow.dart` | `src/kids/extra/ShadowGame.tsx` | 8 rounds; pick the drawing that owns the shadow (3 choices, then 4); game id `shadow`. |
+| «رتّب خطوات العمرة» / «رحلة الحج بالترتيب» | `kids_games.dart` `_orderSets` | `src/kids/extra/hajjSets.ts` | Two more order games (`order_umrah`, `order_hajj`), following «دليل المناسك» and Jabir's hadith (Muslim 1218), with «افعل ولا حرج» noted. Games are now 15. |
+| «مفكرة الفوائد» | `screens/fawaid.dart`, `/fawaid` | `app/fawaid.tsx` | Write down benefits with an optional source and one of 7 tags. Search ignores diacritics; tag chips; pin; copy; share as image; two-tap delete; «راجع فائدة» shows one at random. Store `fawaid`. |
+
 ## New in v1.28.0 (Flutter only)
 
 Ideas taken from a review of the «بيت المسلم» App Store listing and preview video, built in our own design.

@@ -5,7 +5,7 @@ import '../widgets/ui.dart';
 import 'library.dart' show libraryCredit;
 
 /// Shown in «المزيد» and here; keep in step with `version:` in pubspec.yaml.
-const appVersion = '1.28.0';
+const appVersion = '1.29.0';
 
 /// Where the app's content comes from, with each source's licence where it is known.
 const _sources = <({String name, String use, String? licence, String url})>[
@@ -13,6 +13,7 @@ const _sources = <({String name, String use, String? licence, String url})>[
   (name: 'hadith-api — fawazahmed0', use: 'كتب الحديث: نصوص البخاري ومسلم والسنن والموطأ والأربعين النووية والأحاديث القدسية والأربعين للدهلوي، مع أحكام الشيخ الألباني حيث وُجدت — في قارئ كتب الحديث، وحديث اليوم، والبحث، والقراءة بالأبواب (عبر cdn.jsdelivr.net).', licence: null, url: 'https://github.com/fawazahmed0/hadith-api'),
   (name: 'Open-Hadith-Data', use: 'مسند الإمام أحمد وسنن الدارمي في قارئ كتب الحديث وفي «التحقق من حديث»، بلا حكم على أحاديثهما.', licence: 'ODbL', url: 'https://github.com/mhashim6/Open-Hadith-Data'),
   (name: 'Al Quran Cloud / Islamic Network', use: 'نص القرآن الكريم والتفاسير الستة (api.alquran.cloud)، وتلاوة الآية الواحدة (cdn.islamic.network).', licence: null, url: 'https://alquran.cloud'),
+  (name: 'EveryAyah', use: 'تلاوات «احفظ مع المعلّم» في ركن الطفل: المنشاوي مع الأطفال والحصري المعلّم، آيةً آية.', licence: null, url: 'https://everyayah.com'),
   (name: 'mp3quran.net', use: 'تلاوات القرّاء وإذاعات القرآن الكريم، والمصاحف الكاملة لعشرات القرّاء في قسم «القرآن والتجويد» بالبودكاست.', licence: null, url: 'https://mp3quran.net'),
   (name: 'QuranicAudio', use: 'تلاوات إضافية: تراويح الحرمين، وروايات أخرى، والتلاوات مع الترجمة.', licence: null, url: 'https://quranicaudio.com'),
   (name: 'حصن المسلم', use: 'أذكار حصن المسلم من تأليف الشيخ سعيد بن علي بن وهف القحطاني، والتسجيلات الصوتية من موقع حصن المسلم.', licence: null, url: 'https://www.hisnmuslim.com'),
