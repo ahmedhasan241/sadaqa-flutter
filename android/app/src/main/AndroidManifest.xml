@@ -70,6 +70,17 @@
             </intent-filter>
         </receiver>
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver" />
+        <!-- The adhan plays to its end in its own foreground service on the alarm stream (AdhanService.kt):
+             as a notification sound Android cut it on any touch, the shade or another app. -->
+        <service android:name=".AdhanService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <receiver android:name=".AdhanReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
         <!-- Home-screen widget: next prayer, countdown and today's times (PrayerWidget.kt). -->
         <receiver android:name=".PrayerWidget" android:exported="false" android:label="مواقيت الصلاة">
             <intent-filter>

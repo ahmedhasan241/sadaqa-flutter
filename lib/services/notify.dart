@@ -6,6 +6,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import '../data/repo.dart';
 import '../util/ar.dart';
+import 'adhan.dart';
 import 'challenges.dart';
 import 'prayer.dart';
 import 'schedule.dart';
@@ -191,7 +192,14 @@ class Notify {
 
   // ---- Channels: Android fixes a channel's sound, so each kind × sound has its own ----
 
-  static const _soundLabel = {'phone': 'نغمة منبه الهاتف', 'adhan': 'أذان', 'chime': 'نغمة هادئة', 'default': 'صوت الهاتف', 'silent': 'صامت', 'voice': 'بصوت'};
+  static const _soundLabel = {'phone': 'نغمة منبه الهاتف', 'adhan': 'أذان', 'byapp': 'الأذان كاملًا', 'chime': 'نغمة هادئة', 'default': 'صوت الهاتف', 'silent': 'صامت', 'voice': 'بصوت'};
+
+  /// With «الأذان» chosen, the app plays the adhan itself ([Adhan]) and the prayer alert is silent:
+  /// as the alert's sound, Android cut the adhan on any touch, the shade or another app.
+  static const _byApp = 'prayer2_byapp';
+
+  /// The «اقترب موعد الصلاة» alert never plays the adhan (it isn't prayer time yet).
+  static String _preChannel(NotifySettings s) => s.prayerSound == 'adhan' ? 'prayer2_chime' : _channel(Ch.prayer, s);
 
   static String _channel(Ch c, NotifySettings s) {
     final sound = switch (c) {
@@ -223,7 +231,7 @@ class Notify {
       id,
       kind == 'salawat' ? names[kind]! : '${names[kind] ?? kind} — ${_soundLabel[sound.startsWith('voice') ? 'voice' : sound] ?? sound}${sound.startsWith('voice_') ? ' ${sound.substring(sound.length - 2)}' : ''}',
       importance: importance,
-      playSound: sound != 'silent',
+      playSound: sound != 'silent' && sound != 'byapp',
       sound: snd,
       enableVibration: sound != 'silent',
       audioAttributesUsage: alarm ? AudioAttributesUsage.alarm : AudioAttributesUsage.notification,
@@ -233,7 +241,7 @@ class Notify {
   static Future<void> _ensureChannels(NotifySettings s, {List<dynamic> voiced = const []}) async {
     final a = _android;
     if (a == null) return;
-    final ids = {for (final c in Ch.values) _channel(c, s)};
+    final ids = {for (final c in Ch.values) _channel(c, s), _preChannel(s), if (s.prayerSound == 'adhan') _byApp};
     await a.deleteNotificationChannel(channelId: 'salawat_voice_salawat'); // v1.4.1's computer voice
     for (final old in const ['prayer_adhan', 'prayer_chime', 'prayer_default', 'prayer_silent']) {
       await a.deleteNotificationChannel(channelId: old); // before v1.5 the adhan used the notification stream
@@ -322,8 +330,10 @@ class Notify {
       await Repo.preload();
       final voiced = await Repo.voicedDhikr();
       await _ensureChannels(s, voiced: voiced);
-      if (ask && !await ensurePermission()) return 0;
-      if (!(await _android?.areNotificationsEnabled() ?? false)) return 0;
+      if ((ask && !await ensurePermission()) || !(await _android?.areNotificationsEnabled() ?? false)) {
+        await Adhan.plan(const []); // alerts not allowed: no adhan either (it would play with no «إيقاف»)
+        return 0;
+      }
 
       final days = await Prayer.days(_daysAhead);
       final act = await Tracker.activity();
@@ -362,6 +372,10 @@ class Notify {
       await _plugin.cancelAll();
       final exact = await canExact();
       final mode = exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
+      // «الأذان»: the app plays it to the end and the alert is silent. Without exact alarms (Android 12
+      // with the permission taken back) it stays the alert's sound, as before.
+      final byApp = s.prayerSound == 'adhan' && exact && await Adhan.available();
+      final adhans = <({DateTime at, String title, String body})>[];
       var other = 2000000;
       for (final p in plan) {
         if (p.channel == Ch.alarm) {
@@ -379,16 +393,19 @@ class Notify {
         final isPrayer = p.prayerKey != null;
         // The adhan itself is an alarm clock: exact to the minute and never held back by battery saving.
         final adhan = isPrayer && p.channel == Ch.prayer;
+        if (adhan && byApp) adhans.add((at: p.at, title: p.title, body: 'الأذان يُرفع الآن، ويكمل حتى آخره'));
+        final ch = adhan && byApp ? _byApp : (p.channel == Ch.prayer && !adhan ? _preChannel(s) : _channel(p.channel, s));
         await _plugin.zonedSchedule(
           id: p.id ?? other++,
           scheduledDate: tz.TZDateTime.from(p.at, tz.local),
-          notificationDetails: NotificationDetails(android: _details(_channel(p.channel, s), sticky: p.sticky, prayerButtons: isPrayer, big: p.body, title: p.title, route: p.route)),
+          notificationDetails: NotificationDetails(android: _details(ch, sticky: p.sticky, prayerButtons: isPrayer, big: p.body, title: p.title, route: p.route)),
           androidScheduleMode: adhan && exact ? AndroidScheduleMode.alarmClock : mode,
           title: p.title,
           body: p.body,
           payload: isPrayer ? 'prayer|${p.prayerDay}|${p.prayerKey}' : 'route|${p.route ?? '/'}',
         );
       }
+      await Adhan.plan(adhans); // empty when the adhan is off or another sound is chosen
       // Salawat («صلّي على محمد ﷺ», spoken by the sheikh) and the varied adhkar, each on its own free minute.
       // Each one leaves the tray by itself before the next, so they don't pile up.
       const f = {'title': 'صلّي على محمد ﷺ', 'text': 'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ'};
@@ -476,10 +493,12 @@ class Notify {
     }
     final prayer = kind == 'prayer';
     if (prayer) await _ensureChannels(s);
+    // The same way as the real adhan: played by the app, to the end, whatever the user does.
+    final byApp = prayer && s.prayerSound == 'adhan' && await canExact() && await Adhan.test(when, '🕌 تجربة: الأذان', 'يكمل الأذان مهما لمست الهاتف أو فتحت التنبيهات أو تطبيقًا آخر');
     await _plugin.zonedSchedule(
       id: 4000000,
       scheduledDate: when,
-      notificationDetails: NotificationDetails(android: _details(_channel(prayer ? Ch.prayer : Ch.reminders, s), sticky: prayer && s.prayerSticky, prayerButtons: prayer)),
+      notificationDetails: NotificationDetails(android: _details(byApp ? _byApp : _channel(prayer ? Ch.prayer : Ch.reminders, s), sticky: prayer && s.prayerSticky, prayerButtons: prayer)),
       androidScheduleMode: prayer && await canExact() ? AndroidScheduleMode.alarmClock : mode,
       title: prayer ? '🕌 تجربة: حان موعد الصلاة' : '🔔 تجربة التنبيهات',
       body: prayer ? 'هكذا سيصلك تنبيه الصلاة — جرّب زر «صلّيت»' : 'سبحان الله وبحمده، سبحان الله العظيم',
