@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -55,6 +56,21 @@ class _MushafScreenState extends State<MushafScreen> {
   final quarterStarts = <String, int>{}; // "s:a" → quarter number (1..240)
   final sajdas = <String>{};
 
+  /// «إحصائيات القراءة»: a page counts as read after ten seconds on screen.
+  Timer? _readTimer;
+  void _watchPage(int p) {
+    _readTimer?.cancel();
+    _readTimer = Timer(const Duration(seconds: 10), () async {
+      final n = await QuranTools.notePage(p);
+      if (n == null || !mounted || n != await QuranTools.readGoal() || !mounted) return;
+      // The daily goal reached while reading.
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('أتممت وردك اليوم: ${arCount(n, pagesN)} — بارك الله فيك'),
+        action: SnackBarAction(label: 'إحصائياتي', onPressed: () => go(context, routeFor('/reading-stats')!)),
+      ));
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -78,10 +94,12 @@ class _MushafScreenState extends State<MushafScreen> {
     if (!mounted) return;
     setState(() => (q = data, page = p, ctl = PageController(initialPage: p - 1)));
     Store.set('lastPage', p);
+    _watchPage(p);
   }
 
   @override
   void dispose() {
+    _readTimer?.cancel();
     reciteRun++;
     if (reciting) Player.stop();
     ctl?.dispose();
@@ -395,6 +413,7 @@ class _MushafScreenState extends State<MushafScreen> {
                     setState(() => page = i + 1);
                     Store.set('lastPage', i + 1);
                     QuranTools.onPageRead(i + 1);
+                    _watchPage(i + 1);
                   },
                   itemBuilder: (_, i) => tafsirMode ? _tafsirPage(data, i + 1) : _textPage(data, i + 1),
                 ),

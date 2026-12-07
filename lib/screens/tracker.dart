@@ -186,11 +186,11 @@ class _TrackerScreenState extends State<TrackerScreen> {
         ]),
       ),
       Row(children: [
-        _Stat(value: toAr(stats.best), label: 'أطول سلسلة أيام', icon: Icons.local_fire_department_rounded),
+        _Stat(value: toAr(stats.best), label: 'أطول سلسلة', icon: Icons.local_fire_department_rounded),
         const SizedBox(width: S.sm),
-        _Stat(value: '${toAr(weekPrayers)}/${toAr(35)}', label: 'صلوات هذا الأسبوع', icon: Icons.done_all_rounded),
+        _Stat(value: '${toAr(weekPrayers)}/${toAr(35)}', label: 'صلوات الأسبوع', icon: Icons.done_all_rounded),
         const SizedBox(width: S.sm),
-        _Stat(value: toAr(jamaah), label: 'في جماعة هذا الأسبوع', icon: Icons.groups_rounded),
+        _Stat(value: toAr(jamaah), label: 'جماعة الأسبوع', icon: Icons.groups_rounded),
       ]),
       SectionTitle('تقويم الشهر'),
       _MonthCard(month: month, day: day, count: _count, onPick: _pick, onMonth: (m) => setState(() => month = m)),
@@ -448,7 +448,7 @@ class _Stat extends StatelessWidget {
           child: Column(children: [
             Icon(icon, color: C.gold, size: 20),
             Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 20)),
-            Text(label, textAlign: TextAlign.center, style: const TextStyle(color: C.onPrimaryMuted, fontSize: 11, height: 1.4)),
+            Text(label, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.onPrimaryMuted, fontSize: 11, height: 1.4)),
           ]),
         ),
       );

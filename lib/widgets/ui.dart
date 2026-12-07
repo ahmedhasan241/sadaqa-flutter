@@ -232,10 +232,10 @@ class _TileState extends State<Tile> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final icon = widget.colors != null ? GradientIcon(widget.icon, widget.colors!, size: 44) : IconCircle(widget.icon, color: widget.tint, bg: widget.bg);
-    // Every tile has the same shape: the icon at a fixed spot on top and a label box exactly two
-    // lines tall (one-line labels sit in its middle), so icons and labels line up across the grid.
+    // Every tile has the same shape: the icon at a fixed spot on top and a one-line label (a long
+    // one shrinks to fit rather than wrapping), so icons and labels line up across the grid.
     const fontSize = 12.5, lineHeight = 1.45;
-    final labelBox = MediaQuery.textScalerOf(context).scale(fontSize) * lineHeight * 2 + 2;
+    final labelBox = MediaQuery.textScalerOf(context).scale(fontSize) * lineHeight + 2;
     return Listener(
       onPointerDown: (_) => MediaQuery.of(context).disableAnimations ? null : w.forward(from: 0),
       child: AppCard(
@@ -258,12 +258,13 @@ class _TileState extends State<Tile> with SingleTickerProviderStateMixin {
         const SizedBox(height: S.sm),
         SizedBox(
           height: labelBox,
-          child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
             child: Text(
               widget.label,
               textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+              maxLines: 1,
+              softWrap: false,
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: fontSize, height: lineHeight),
             ),
           ),

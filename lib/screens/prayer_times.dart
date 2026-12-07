@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 import '../routes.dart';
 import '../services/notify.dart';
 import '../services/prayer.dart';
+import '../services/settings.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/share_card.dart' show appLink;
@@ -30,6 +31,8 @@ class PrayerTimesScreen extends StatefulWidget {
 class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   City? city;
   int off = 0;
+  /// Minutes from adhan to iqama (NotifySettings.iqama), shown under each prayer.
+  int iqama = 15;
   late String mode = widget.ramadan ? 'ramadan' : 'month';
   late DateTime month = DateTime(DateTime.now().year, DateTime.now().month);
 
@@ -49,7 +52,8 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   Future<void> _load() async {
     final c = await Prayer.city();
     final o = await Prayer.hijriOffset();
-    if (mounted) setState(() => (city = c, off = o));
+    final ns = await NotifySettings.load();
+    if (mounted) setState(() => (city = c, off = o, iqama = ns.iqama));
   }
 
   PrayerDay _day(DateTime d) => Prayer.dayFor(city!, d, hijriOffset: off);
@@ -154,7 +158,14 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
             child: Text('${weekdays[today.weekday]} ${toAr(today.hijriDay)} ${hijriMonths[today.hijriMonth - 1]} ${toAr(today.hijriYear)} هـ، ${toAr(now.day)} ${gregMonths[now.month - 1]}',
                 style: mutedStyle),
           ),
-          for (final k in _six) _TimeRow(label: prayerNames[k]!, time: today.t[k]!, on: k == next, icon: _icon(k)),
+          for (final k in _six)
+            _TimeRow(
+              label: prayerNames[k]!,
+              sub: k == 'Sunrise' ? null : 'الإقامة ${clock(today.t[k]!.add(Duration(minutes: iqama)))}',
+              time: today.t[k]!,
+              on: k == next,
+              icon: _icon(k),
+            ),
         ]),
       ),
       AppCard(

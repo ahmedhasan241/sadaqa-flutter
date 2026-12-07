@@ -8,6 +8,7 @@ import '../services/plans.dart';
 import '../services/settings.dart';
 import '../services/challenges.dart';
 import '../services/prayer.dart';
+import '../services/quran_tools.dart' show QuranTools;
 import '../services/seasons.dart';
 import '../services/store.dart';
 import '../services/tracker.dart';
@@ -30,6 +31,7 @@ import 'seasons.dart';
 import 'learn.dart';
 import 'library.dart';
 import 'misc.dart';
+import 'prophets.dart' show surahName;
 import 'prayer_guide.dart';
 import 'settings.dart';
 import 'tasbih.dart';
@@ -73,6 +75,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   ({int members, int full})? family;
   /// «أكمل القراءة»: the mushaf page last read and its surah (null before any reading).
   (int, String)? lastRead;
+  /// Pages read today in the mushaf, and the daily goal (QuranTools).
+  int readToday = 0, readGoal = 5;
   final scroll = ScrollController();
 
   static const _zikr = ['سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', 'لَا إِلَهَ إِلَّا اللَّهُ', 'اللَّهُ أَكْبَرُ', 'أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ', 'سُبْحَانَ اللَّهِ الْعَظِيمِ', 'الْحَمْدُ لِلَّهِ', 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ'];
@@ -96,13 +100,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await Store.set('whatsNewSeen', appVersion);
     if (recentTiles.value.isEmpty || !mounted) return;
     const items = [
-      (Icons.mosque_rounded, 'عدّاد الإقامة', 'في الرئيسية بين الأذان والإقامة', '/prayer-times'),
+      (Icons.insights_rounded, 'إحصائيات القراءة', 'هدف يومي من الصفحات وسلسلة أيامك', '/reading-stats'),
+      (Icons.schedule_rounded, 'وقت الإقامة', 'تحت كل صلاة في المواقيت حسب مسجدك', '/prayer-times'),
       (Icons.family_restroom_rounded, 'صلاة الأسرة', 'تابع صلوات أهلك وأذكاركم معًا', '/family-prayers'),
       (Icons.auto_stories_rounded, 'ورد البقرة اليومي', 'السورة كاملة، جزء بعد كل صلاة', '/baqara'),
       (Icons.edit_note_rounded, 'التسميع بالكتابة', 'اكتب الآية من حفظك', '/recite-write'),
-      (Icons.workspace_premium_rounded, 'متابعة الصلاة', 'تقويم الشهر وأوسمة تشجيعية', '/tracker'),
-      (Icons.auto_awesome_rounded, 'فضل الذكر', 'في أذكار الصباح والمساء', '/azkar/morning'),
-      (Icons.bedtime_rounded, 'مؤقت النوم', 'من شريط التلاوة: يتوقف الصوت وحده', '/listen'),
+      (Icons.lightbulb_rounded, 'مفكرة الفوائد', 'دوّن ما تتعلمه وراجعه', '/fawaid'),
+      (Icons.child_care_rounded, 'احفظ مع المعلّم', 'للأطفال: اسمع الآية وردّدها', '/kids-teacher'),
     ];
     await showModalBottomSheet(
       context: context,
@@ -112,7 +116,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(S.lg, 0, S.lg, S.lg),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('الجديد في الإصدار ${toAr(appVersion)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19)),
+            Text('الجديد في الإصدار \u2066${toAr(appVersion)}\u2069', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19)),
             const SizedBox(height: S.sm),
             for (final (i, (icon, title, sub, route)) in items.indexed)
               FadeIn(
@@ -204,8 +208,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final lp = (await Store.get<num>('lastPage', 0)).toInt();
     String? lpSurah;
     for (final x in q['surahs'] as List) {
-      if ((x['page'] as num) <= lp) lpSurah = x['name'];
+      if ((x['page'] as num) <= lp) lpSurah = surahName(x['n']);
     }
+    final rToday = (await QuranTools.pagesReadByDay())[dateKey()] ?? 0;
+    final rGoal = await QuranTools.readGoal();
     final fam = (await Store.get<List>('familyMembers', const [])).whereType<Map>().toList();
     final famDay = Map<String, dynamic>.from(((await Store.get<Map>('familyLog', const {}))[dateKey()] as Map?) ?? const {});
     final famFull = fam.where((x) => ((famDay['${x['id']}'] as List?)?.length ?? 0) >= 5).length;
@@ -228,6 +234,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       eveningDone = hb['eveningAzkar'] == true;
       family = fam.isEmpty ? null : (members: fam.length, full: famFull);
       lastRead = lp > 1 && lpSurah != null ? (lp, lpSurah) : null;
+      readToday = rToday;
+      readGoal = rGoal;
       today = d;
       prayed = p;
       ayah = {'s': pick[0], 'a': pick[1], 'text': text ?? '', 'surah': (q['surahs'] as List)[pick[0] - 1]['name']};
@@ -276,10 +284,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             const Text('الإقامة بعد الأذان', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
             Text('اضبطها على مسجدك القريب', style: mutedStyle),
             const SizedBox(height: S.md),
-            Wrap(spacing: 8, runSpacing: 8, children: [
+            Wrap(spacing: 6, runSpacing: 8, alignment: WrapAlignment.center, children: [
               for (final m in const [5, 10, 15, 20, 25, 30])
                 ChoiceChip(
                   label: Text('${toAr(m)} د'),
+                  showCheckmark: false,
+                  visualDensity: VisualDensity.compact,
                   selected: ns.iqama == m,
                   onSelected: (_) => set(() => ns.iqama = m),
                 ),
@@ -345,7 +355,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // Morning azkar from Fajr until Asr; evening azkar from Asr through the night.
     final eveningNow = d != null && (!now.isBefore(d.t['Asr']!) || now.isBefore(d.t['Fajr']!));
     final left = nextAt?.difference(now);
-    final morning = now.hour < 12;
+    final morning = !eveningNow;
     final span = (prevAt != null && nextAt != null) ? nextAt.difference(prevAt).inSeconds : 0;
     final progress = span > 0 ? now.difference(prevAt!).inSeconds / span : 0.0;
 
@@ -502,13 +512,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       const Text('أكمل القراءة', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
-                      Text('سورة $surah · صفحة ${toAr(page)} من ٦٠٤', maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle),
+                      Text('سورة $surah · صفحة ${toAr(page)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle),
                     ]),
                   ),
-                  SizedBox(
-                    width: 34,
-                    height: 34,
-                    child: CircularProgressIndicator(value: page / 604, strokeWidth: 4, strokeCap: StrokeCap.round, color: C.gold, backgroundColor: C.goldSoft),
+                  // Today's pages against the daily goal; opens «إحصائيات القراءة».
+                  InkWell(
+                    borderRadius: BorderRadius.circular(99),
+                    onTap: () async {
+                      await go(context, routeFor('/reading-stats')!);
+                      _load();
+                    },
+                    child: SizedBox(
+                      width: 46,
+                      height: 46,
+                      child: Stack(alignment: Alignment.center, children: [
+                        SizedBox.expand(
+                          child: CircularProgressIndicator(value: (readToday / readGoal).clamp(0.0, 1.0), strokeWidth: 4, strokeCap: StrokeCap.round, color: readToday >= readGoal ? C.primary : C.gold, backgroundColor: C.goldSoft),
+                        ),
+                        Text('${toAr(readToday)}/${toAr(readGoal)}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5, color: C.primary)),
+                      ]),
+                    ),
                   ),
                 ]),
               ),

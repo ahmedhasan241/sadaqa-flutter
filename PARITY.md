@@ -46,6 +46,14 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
 
+## New in v1.30.0 (Flutter only)
+
+- «إحصائيات القراءة» (/reading-stats, lib/screens/reading_stats.dart): mushaf pages read per day (a page counts after ten seconds on screen; Store pagesRead {date: [pages]}, 120 days, QuranTools.notePage / pagesReadByDay), a daily goal of 2–40 pages (Store readGoal, default 5), the days-in-a-row streak, the last seven days as bars, this month's pages and juz' read. Reaching the goal while reading shows «أتممت وردك اليوم». Linked from «المزيد», the search, and the ring on home's «أكمل القراءة» card (today's pages / goal).
+- Prayer times: the iqama time under each prayer (NotifySettings.iqama).
+- Tiles keep a one-line label everywhere (a long one shrinks to fit instead of wrapping).
+- Home: the morning/evening azkar tile follows the same Asr/Fajr switch as the azkar card; compact iqama chips on one row; the what's-new title keeps the version in order.
+- Fixes: «أكمل القراءة» repeated «سورة» (names in quran.json already carry it); tracker stat labels and the family leader banner on one line, with «صلاة واحدة/صلاتان/صلوات» (prayersN).
+
 ## New in v1.29.0 (Flutter and web)
 
 The web app (`../sadaqa`, sadaqa-zeta.vercel.app) caught up with every Flutter-only feature of v1.20.0–v1.27.0 on 2026-12-07 (not yet the v1.28.0 items above). Its big content files now live in `public/data/*.json` and load on demand. This batch was built on both platforms.

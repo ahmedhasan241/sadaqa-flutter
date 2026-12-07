@@ -141,6 +141,7 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFF1B6B5A), Color(0xFF0E3F35)], icon: Icons.chrome_reader_mode_rounded, label: 'التفسير', onTap: () => go(context, const TafsirIndexScreen())),
           Tile(colors: const [Color(0xFF2F8F74), Color(0xFF17594A)], icon: Icons.search_rounded, label: 'البحث في القرآن', onTap: () => go(context, const QuranSearchScreen())),
           Tile(colors: const [Color(0xFF1B6B5A), Color(0xFF0E3F35)], icon: Icons.task_alt_rounded, label: 'ختمة القرآن', onTap: () => go(context, const KhatmaScreen())),
+          Tile(colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], icon: Icons.insights_rounded, label: 'إحصائيات القراءة', onTap: () => go(context, routeFor('/reading-stats')!)),
           Tile(colors: const [Color(0xFF2F8F74), Color(0xFF17594A)], icon: Icons.school_rounded, label: 'الحفظ والمراجعة', onTap: () => go(context, const HifzScreen())),
           Tile(colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], icon: Icons.edit_note_rounded, label: 'التسميع بالكتابة', onTap: () => go(context, routeFor('/recite-write')!)),
           Tile(colors: const [Color(0xFFD9A955), Color(0xFF9C6A22)], icon: Icons.auto_stories_rounded, label: 'ورد البقرة اليومي', onTap: () => go(context, routeFor('/baqara')!)),

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../data/repo.dart';
+import '../util/ar.dart' show dateKey;
 import 'store.dart';
 import 'tracker.dart';
 
@@ -128,6 +129,31 @@ class QuranTools {
     final readTo = (k['readTo'] as num).toInt();
     return (day: day, from: from, to: to, behind: (to - readTo).clamp(0, pageCount), done: readTo >= to);
   }
+
+  /// «إحصائيات القراءة»: a page counts as read once it stayed on screen ten seconds (the mushaf
+  /// calls this); Store pagesRead {date: [pages]} keeps 120 days.
+  /// Returns today's count when [page] is new today, else null.
+  static Future<int?> notePage(int page) async {
+    final m = Map<String, dynamic>.from(await Store.get<Map>('pagesRead', {}));
+    final k = dateKey();
+    final l = {for (final x in (m[k] as List?) ?? const []) (x as num).toInt()};
+    if (!l.add(page)) return null;
+    m[k] = l.toList()..sort();
+    final keys = m.keys.toList()..sort();
+    for (final x in keys.take((keys.length - 120).clamp(0, keys.length))) {
+      m.remove(x);
+    }
+    await Store.set('pagesRead', m);
+    return l.length;
+  }
+
+  /// Pages read on each day kept (date → count).
+  static Future<Map<String, int>> pagesReadByDay() async => {
+        for (final e in (await Store.get<Map>('pagesRead', {})).entries) '${e.key}': (e.value as List).length,
+      };
+
+  /// The daily reading goal in pages (Store readGoal, 5 by default).
+  static Future<int> readGoal() async => (await Store.get<num>('readGoal', 5)).toInt();
 
   static Future<void> onPageRead(int page) async {
     await Tracker.markActive(); // reading the Mushaf counts toward the streak

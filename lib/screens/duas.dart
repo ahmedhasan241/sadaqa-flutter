@@ -322,6 +322,7 @@ const searchPlaces = <(String, String, IconData, String)>[
   ('صلاة الأسرة', 'صلاه الاسره العائله الاهل الابناء الاولاد الزوجه متابعه صلوات اسرتي اذكار جماعيه', Icons.family_restroom_rounded, '/family-prayers'),
   ('ورد البقرة اليومي', 'سوره البقره ورد يومي كل يوم بعد كل صلاه خمسه اجزاء', Icons.auto_stories_rounded, '/baqara'),
   ('التسميع بالكتابة', 'تسميع كتابه اكتب الايه حفظ مراجعه اختبار تثبيت الحفظ', Icons.edit_note_rounded, '/recite-write'),
+  ('إحصائيات القراءة', 'احصائيات احصاءات القراءه ورد يومي صفحات هدف عدد الصفحات سلسله ايام', Icons.insights_rounded, '/reading-stats'),
   ('اتجاه القبلة', 'قبله بوصله اتجاه', Icons.explore_rounded, '/qibla'),
   ('مواقيت الصلاة وجدول الشهر', 'مواقيت صلاه جدول شهر امساكيه ضحي منتصف الليل ثلث الليل الاخير اوقات النهي الكراهه', Icons.schedule_rounded, '/prayer-times'),
   ('إمساكية رمضان', 'امساكيه رمضان سحور افطار امساك', Icons.nightlight_round, '/imsakiya'),

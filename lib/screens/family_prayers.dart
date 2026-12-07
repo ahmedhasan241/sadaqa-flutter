@@ -313,7 +313,12 @@ class _FamilyPrayersScreenState extends State<FamilyPrayersScreen> {
               child: Row(children: [
                 Swing(child: Icon(Icons.emoji_events_rounded, color: C.gold, size: 28)),
                 const SizedBox(width: S.sm),
-                Expanded(child: Text('الأكثر محافظة هذا الأسبوع: ${best['name']} — ${toAr(_week(best['id']))} صلاة. بارك الله فيكم جميعًا', style: const TextStyle(fontWeight: FontWeight.w800, height: 1.6))),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('الأكثر محافظة هذا الأسبوع', maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle.copyWith(fontSize: 12.5)),
+                    Text('${best['name']} · ${arCount(_week(best['id']), prayersN)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                  ]),
+                ),
               ]),
             ),
           SectionTitle('اليوم · ${weekdays[now.weekday % 7]} ${toAr(now.day)} ${gregMonths[now.month - 1]}'),
