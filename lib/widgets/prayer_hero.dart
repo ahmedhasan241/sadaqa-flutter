@@ -17,10 +17,10 @@ SkyPhase skyPhase(PrayerDay d, DateTime now) {
 }
 
 const _skies = {
-  SkyPhase.dawn: [Color(0xFF1C3350), Color(0xFF4E5478), Color(0xFFC98E6B)],
-  SkyPhase.day: [Color(0xFF14536A), Color(0xFF2F7F8F), Color(0xFF7FB7B2)],
-  SkyPhase.dusk: [Color(0xFF123A48), Color(0xFF2F5F66), Color(0xFFC3895A)],
-  SkyPhase.night: [Color(0xFF071C24), Color(0xFF0F3540), Color(0xFF1F5458)],
+  SkyPhase.dawn: [Color(0xFF1D2C52), Color(0xFF3F4B7A), Color(0xFF8A6A82)],
+  SkyPhase.day: [Color(0xFF0C4A5C), Color(0xFF16677A), Color(0xFF2A8292)],
+  SkyPhase.dusk: [Color(0xFF14303F), Color(0xFF3B4A5C), Color(0xFF8C5E4E)],
+  SkyPhase.night: [Color(0xFF061520), Color(0xFF0A2A35), Color(0xFF0F3E48)],
 };
 
 /// Deep teal around the arch (the frame of the page).
@@ -41,26 +41,42 @@ String countdown(Duration d) {
   return toAr('${two(s ~/ 3600)}:${two(s % 3600 ~/ 60)}:${two(s % 60)}');
 }
 
-/// The home header: an arch over a sky that follows the time of day, a mosque on the horizon,
-/// the sun (or moon) travelling from the last prayer to the next, and a large countdown.
+/// The home header: a sky that follows the time of day, the next prayer beside a ring that fills
+/// from the last prayer to the next (the countdown inside, the sun or moon riding its edge), and
+/// the day's prayers as a timeline to tick — with a nudge for the prayer whose time has come.
 class PrayerHero extends StatelessWidget {
-  final String nextName, city, hijri, greeting;
+  final PrayerDay day;
+  final String nextKey, nextName, city, hijri, greeting;
+  final DateTime nextAt;
   final Duration left;
   final double progress; // 0..1 from the previous prayer to the next
   final SkyPhase phase;
-  final VoidCallback onSettings, onBell, onCity;
+  final List<String> prayed;
+  /// The prayer whose time has come and isn't ticked yet (null when none).
+  final String? dueKey;
+  final int celebrate;
+  final ValueChanged<String> onToggle;
+  final VoidCallback onTimes, onBell, onCity, onSearch;
   const PrayerHero({
     super.key,
+    required this.day,
+    required this.nextKey,
     required this.nextName,
+    required this.nextAt,
     required this.city,
     required this.hijri,
     required this.greeting,
     required this.left,
     required this.progress,
     required this.phase,
-    required this.onSettings,
+    required this.prayed,
+    required this.dueKey,
+    required this.celebrate,
+    required this.onToggle,
+    required this.onTimes,
     required this.onBell,
     required this.onCity,
+    required this.onSearch,
   });
 
   @override
@@ -68,163 +84,261 @@ class PrayerHero extends StatelessWidget {
     final top = MediaQuery.paddingOf(context).top;
     final night = phase == SkyPhase.night;
     final soon = left.inSeconds > 0 && left.inMinutes < 15;
-    return Container(
-      color: heroFrame,
-      child: Stack(children: [
-        Positioned.fill(child: CustomPaint(painter: StarPattern(C.goldSoft.withValues(alpha: 0.05), step: 40, radius: 11))),
-        Padding(
-      padding: EdgeInsets.fromLTRB(S.lg, top + S.sm, S.lg, 46),
-      child: Column(children: [
-        // Brand, greeting and the bell (as before), on the dark frame.
-        Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('صدقة جارية', style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 24, color: Colors.white, height: 1.3)),
-              Text('أجرٌ لا ينقطع · $greeting', style: const TextStyle(color: C.onPrimaryMuted, fontSize: 12)),
-            ]),
-          ),
-          _RoundIcon(Icons.notifications_none_rounded, onBell, ring: true),
-        ]),
-        const SizedBox(height: S.sm),
-        Row(children: [
-          Icon(Icons.nightlight_round, size: 15, color: C.gold),
-          const SizedBox(width: 5),
-          Expanded(child: Text(hijri, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12.5))),
-          GestureDetector(
-            onTap: onCity,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(city, style: const TextStyle(color: Colors.white, fontSize: 12.5)),
-              const SizedBox(width: 4),
-              Icon(Icons.near_me_rounded, size: 15, color: C.gold),
-            ]),
-          ),
-        ]),
-        const SizedBox(height: S.md),
-        // The arch opens up when the page appears.
-        TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: 1),
-          duration: const Duration(milliseconds: 900),
-          curve: Curves.easeOutBack,
-          builder: (_, v, child) => Opacity(opacity: v.clamp(0.0, 1.0), child: Transform.scale(scale: 0.9 + 0.1 * v, child: child)),
-          child: AspectRatio(
-          aspectRatio: 1.02,
-          child: ClipPath(
-            clipper: ArchClipper(),
-            child: Stack(fit: StackFit.expand, children: [
-              DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: _skies[phase]!))),
-              if (phase != SkyPhase.day)
-                for (var g = 0; g < 3; g++)
-                  Loop(
-                    period: Duration(milliseconds: 2600 + g * 800),
-                    delay: Duration(milliseconds: g * 500),
-                    builder: (_, v, _) => Opacity(opacity: 1 - 0.75 * v, child: CustomPaint(painter: _Stars(group: g))),
-                  ),
-              if (phase != SkyPhase.day) const _ShootingStar(),
-              CustomPaint(painter: _SunArc(progress: progress.clamp(0.0, 1.0), moon: night)),
-              _Sun(progress: progress.clamp(0.0, 1.0), moon: night),
-              const Align(alignment: Alignment.bottomCenter, child: FractionallySizedBox(heightFactor: 0.42, widthFactor: 1, child: CustomPaint(painter: MosquePainter()))),
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: FractionallySizedBox(
-                  heightFactor: 0.42,
-                  widthFactor: 1,
-                  child: Loop(period: const Duration(milliseconds: 3000), delay: const Duration(milliseconds: 300), builder: (_, v, _) => CustomPaint(painter: _Windows(0.45 + 0.5 * v))),
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
+      child: DecoratedBox(
+        decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: _skies[phase]!)),
+        child: Stack(children: [
+          Positioned.fill(child: CustomPaint(painter: StarPattern(Colors.white.withValues(alpha: 0.035), step: 40, radius: 11))),
+          if (phase != SkyPhase.day)
+            for (var g = 0; g < 3; g++)
+              Positioned.fill(
+                child: Loop(
+                  period: Duration(milliseconds: 2600 + g * 800),
+                  delay: Duration(milliseconds: g * 500),
+                  builder: (_, v, _) => Opacity(opacity: 1 - 0.75 * v, child: CustomPaint(painter: _Stars(group: g))),
                 ),
               ),
-              CustomPaint(painter: _ArchStroke()),
-              const Align(alignment: Alignment(-0.82, -0.62), child: Swing(degrees: 7, ms: 3800, child: Lantern(size: 20))),
-              const Align(alignment: Alignment(0.82, -0.62), child: Swing(degrees: 7, ms: 4300, delayMs: 600, child: Lantern(size: 20))),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(S.lg, 54, S.lg, 0),
-                child: Column(children: [
-                  const Text('الصلاة القادمة', style: TextStyle(color: C.onPrimaryMuted, fontSize: 12.5)),
-                  Text(nextName, style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 38, color: Colors.white, height: 1.35)),
-                  Text(soon ? 'اقترب الأذان — تهيّأ للصلاة' : 'متبقٍّ على الأذان', style: TextStyle(color: soon ? C.goldSoft : C.onPrimaryMuted, fontSize: 12.5)),
-                  const SizedBox(height: 2),
+          if (phase != SkyPhase.day) const Positioned.fill(child: _ShootingStar()),
+          Padding(
+            padding: EdgeInsets.fromLTRB(S.lg, top + S.sm, S.lg, S.md),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('صدقة جارية', style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 21, color: Colors.white, height: 1.3)),
+                    Text(greeting, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.onPrimaryMuted, fontSize: 12)),
+                  ]),
+                ),
+                _RoundIcon(Icons.search_rounded, onSearch),
+                const SizedBox(width: S.sm),
+                _RoundIcon(Icons.notifications_none_rounded, onBell, ring: true),
+              ]),
+              const SizedBox(height: S.sm),
+              Row(children: [
+                Flexible(child: _Chip(icon: Icons.nightlight_round, text: hijri)),
+                const SizedBox(width: S.sm),
+                _Chip(icon: Icons.near_me_rounded, text: city, onTap: onCity),
+              ]),
+              const SizedBox(height: S.md),
+              // The next prayer, beside its ring.
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 700),
+                curve: Curves.easeOutCubic,
+                builder: (_, v, child) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 14 * (1 - v)), child: child)),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(soon ? 'اقترب الأذان، تهيّأ للصلاة' : 'الصلاة القادمة', maxLines: 1, style: TextStyle(color: soon ? const Color(0xFFF6D58E) : C.onPrimaryMuted, fontSize: 13, fontWeight: FontWeight.w600)),
+                      Row(children: [
+                        Float(distance: 2.5, ms: 2600, child: Icon(prayerIcon(nextKey), color: C.gold, size: 28)),
+                        const SizedBox(width: S.sm),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(nextName, style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 38, color: Colors.white, height: 1.35)),
+                          ),
+                        ),
+                      ]),
+                      Text('الأذان ${clock(nextAt)}', style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: S.sm + 2),
+                      _Chip(icon: Icons.calendar_view_month_rounded, text: 'مواقيت اليوم والشهر', onTap: onTimes, strong: true),
+                    ]),
+                  ),
+                  const SizedBox(width: S.sm),
                   Pulse(
                     active: soon,
-                    scale: 1.06,
+                    scale: 1.04,
                     ms: 1400,
-                    child: FittedBox(
-                      child: Text(
-                        countdown(left),
-                        textDirection: TextDirection.ltr,
-                        style: TextStyle(
-                          color: soon ? const Color(0xFFF6D58E) : Colors.white,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 46,
-                          height: 1.25,
-                          letterSpacing: 1.5,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                          shadows: [Shadow(color: soon ? const Color(0xA6F2B860) : const Color(0x59000000), blurRadius: soon ? 18 : 14, offset: const Offset(0, 2))],
+                    child: SizedBox(
+                      width: 158,
+                      height: 158,
+                      child: Stack(alignment: Alignment.center, children: [
+                        const Positioned.fill(child: CustomPaint(painter: _Rosette())),
+                        Positioned.fill(child: CustomPaint(painter: _Ring(progress: progress.clamp(0.0, 1.0), soon: soon))),
+                        Positioned.fill(child: _RingDot(progress: progress.clamp(0.0, 1.0), moon: night)),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 26),
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            const Text('متبقٍّ', style: TextStyle(color: C.onPrimaryMuted, fontSize: 12)),
+                            FittedBox(
+                              child: Text(
+                                countdown(left),
+                                textDirection: TextDirection.ltr,
+                                style: TextStyle(
+                                  color: soon ? const Color(0xFFF6D58E) : Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 27,
+                                  height: 1.3,
+                                  fontFeatures: const [FontFeature.tabularFigures()],
+                                  shadows: const [Shadow(color: Color(0x59000000), blurRadius: 10, offset: Offset(0, 2))],
+                                ),
+                              ),
+                            ),
+                            Text('${toAr((progress.clamp(0.0, 1.0) * 100).round())}٪ من الوقت', style: const TextStyle(color: C.onPrimaryMuted, fontSize: 10.5)),
+                          ]),
                         ),
-                      ),
+                      ]),
                     ),
                   ),
                 ]),
               ),
-              Align(
-                alignment: const Alignment(0, 0.93),
-                child: Material(
-                  color: Colors.black.withValues(alpha: 0.28),
-                  clipBehavior: Clip.antiAlias,
-                  shape: StadiumBorder(side: BorderSide(color: Colors.white.withValues(alpha: 0.18))),
-                  child: Stack(children: [
-                    const Shine(everyMs: 5000, delayMs: 2000, opacity: 0.35),
-                    InkWell(
-                    customBorder: const StadiumBorder(),
-                    onTap: onSettings,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.calendar_view_month_rounded, size: 16, color: Colors.white),
-                        SizedBox(width: 6),
-                        Text('مواقيت الشهر وأوقات الليل والضحى', style: TextStyle(color: Colors.white, fontSize: 12)),
-                      ]),
-                    ),
-                  ),
-                  ]),
-                ),
+              const SizedBox(height: S.md),
+              Stack(clipBehavior: Clip.none, children: [
+                PrayerStrip(day: day, nextKey: nextKey, prayed: prayed, onToggle: onToggle),
+                Celebration(trigger: celebrate, spread: 150),
+              ]),
+              const SizedBox(height: S.sm + 2),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                child: dueKey == null
+                    ? const Padding(
+                        key: ValueKey('hint'),
+                        padding: EdgeInsets.symmetric(vertical: 6),
+                        child: Text('اضغط على الصلاة بعد أدائها لتسجيلها', textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 12)),
+                      )
+                    : Center(
+                        key: ValueKey(dueKey),
+                        child: PressScale(
+                          onTap: () => onToggle(dueKey!),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                            decoration: BoxDecoration(
+                              color: C.gold.withValues(alpha: 0.22),
+                              borderRadius: BorderRadius.circular(99),
+                              border: Border.all(color: C.gold.withValues(alpha: 0.7)),
+                            ),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Pulse(child: Icon(Icons.check_circle_outline_rounded, color: C.gold, size: 18)),
+                              const SizedBox(width: 6),
+                              Text('حان وقت ${prayerNames[dueKey]}، اضغط هنا إذا صلّيت', maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                            ]),
+                          ),
+                        ),
+                      ),
               ),
             ]),
           ),
-        ),
-        ),
-      ]),
-        ),
-      ]),
+        ]),
+      ),
     );
   }
 }
 
-/// The sun (or moon) with a breathing glow, riding its arc.
-class _Sun extends StatelessWidget {
+/// A small glassy pill in the header (date, place, a link).
+class _Chip extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  final VoidCallback? onTap;
+  final bool strong;
+  const _Chip({required this.icon, required this.text, this.onTap, this.strong = false});
+  @override
+  Widget build(BuildContext context) {
+    final chip = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: strong ? 0.16 : 0.09),
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: Colors.white.withValues(alpha: strong ? 0.28 : 0.12)),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 14, color: C.gold),
+        const SizedBox(width: 5),
+        Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600))),
+      ]),
+    );
+    return onTap == null ? chip : PressScale(onTap: onTap, child: chip);
+  }
+}
+
+/// The ring around the countdown: a faint track with clock ticks, filled in gold.
+class _Ring extends CustomPainter {
+  final double progress;
+  final bool soon;
+  _Ring({required this.progress, required this.soon});
+  @override
+  void paint(Canvas c, Size s) {
+    final center = s.center(Offset.zero), r = s.shortestSide / 2 - 10;
+    final ticks = Paint()
+      ..color = Colors.white.withValues(alpha: 0.22)
+      ..strokeWidth = 1.2;
+    for (var i = 0; i < 60; i++) {
+      final a = -math.pi / 2 + 2 * math.pi * i / 60;
+      final inner = r - (i % 5 == 0 ? 15 : 12);
+      c.drawLine(center + Offset(math.cos(a), math.sin(a)) * inner, center + Offset(math.cos(a), math.sin(a)) * (r - 9), ticks);
+    }
+    final track = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 7
+      ..color = Colors.white.withValues(alpha: 0.13);
+    c.drawCircle(center, r, track);
+    final arc = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 7
+      ..strokeCap = StrokeCap.round
+      ..color = soon ? const Color(0xFFF6D58E) : C.gold;
+    c.drawArc(Rect.fromCircle(center: center, radius: r), -math.pi / 2, 2 * math.pi * progress, false, arc);
+  }
+
+  @override
+  bool shouldRepaint(covariant _Ring old) => old.progress != progress || old.soon != soon;
+}
+
+/// The sun (or the moon at night) with a breathing glow at the end of the ring's arc.
+class _RingDot extends StatelessWidget {
   final double progress;
   final bool moon;
-  const _Sun({required this.progress, required this.moon});
+  const _RingDot({required this.progress, required this.moon});
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-        final w = box.maxWidth, h = box.maxHeight;
-        final a = math.pi * 2 - math.pi * progress;
-        final o = Offset(w / 2 + w * 0.47 * math.cos(a), h * 0.86 + h * 0.25 * math.sin(a));
+        final r = box.biggest.shortestSide / 2 - 10;
+        final a = -math.pi / 2 + 2 * math.pi * progress;
+        final o = Offset(box.maxWidth / 2 + r * math.cos(a), box.maxHeight / 2 + r * math.sin(a));
         final glow = moon ? const Color(0xFFE8EEF2) : const Color(0xFFF2B860);
         return Stack(children: [
           Positioned(
-            left: o.dx - 20,
-            top: o.dy - 20,
-            width: 40,
-            height: 40,
+            left: o.dx - 18,
+            top: o.dy - 18,
+            width: 36,
+            height: 36,
             child: Loop(
               period: const Duration(milliseconds: 2600),
               builder: (_, v, _) => Stack(alignment: Alignment.center, children: [
-                Container(width: 32 * (1 + 0.35 * v), height: 32 * (1 + 0.35 * v), decoration: BoxDecoration(shape: BoxShape.circle, color: glow.withValues(alpha: 0.18))),
-                Container(width: 20 * (1 + 0.15 * v), height: 20 * (1 + 0.15 * v), decoration: BoxDecoration(shape: BoxShape.circle, color: glow.withValues(alpha: 0.35))),
-                Container(width: 12, height: 12, decoration: BoxDecoration(shape: BoxShape.circle, color: glow, boxShadow: [BoxShadow(color: glow, blurRadius: 12)])),
+                Container(width: 28 * (1 + 0.3 * v), height: 28 * (1 + 0.3 * v), decoration: BoxDecoration(shape: BoxShape.circle, color: glow.withValues(alpha: 0.2))),
+                Container(width: 13, height: 13, decoration: BoxDecoration(shape: BoxShape.circle, color: glow, boxShadow: [BoxShadow(color: glow, blurRadius: 10)])),
               ]),
             ),
           ),
         ]);
       });
+}
+
+/// An eight-pointed star (two squares) and a circle, faint behind the ring.
+class _Rosette extends CustomPainter {
+  const _Rosette();
+  @override
+  void paint(Canvas c, Size s) {
+    final center = s.center(Offset.zero), r = s.shortestSide / 2 - 26;
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = Colors.white.withValues(alpha: 0.08);
+    for (final turn in [0.0, math.pi / 4]) {
+      final path = Path();
+      for (var i = 0; i < 4; i++) {
+        final a = turn + math.pi / 4 + i * math.pi / 2;
+        final pt = center + Offset(math.cos(a), math.sin(a)) * r;
+        i == 0 ? path.moveTo(pt.dx, pt.dy) : path.lineTo(pt.dx, pt.dy);
+      }
+      c.drawPath(path..close(), p);
+    }
+    c.drawCircle(center, r * 0.72, p);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
 /// Now and then a streak of light crosses the night sky.
@@ -244,7 +358,7 @@ class _ShootingStar extends StatelessWidget {
             return Stack(children: [
               Positioned(
                 left: w * (0.62 - 0.34 * e),
-                top: h * (0.16 + 0.14 * e),
+                top: h * (0.10 + 0.10 * e),
                 child: Opacity(
                   opacity: fade,
                   child: Transform.rotate(
@@ -262,24 +376,6 @@ class _ShootingStar extends StatelessWidget {
           },
         );
       });
-}
-
-/// The mosque's glowing windows (drawn on the same 42% band as [MosquePainter]).
-class _Windows extends CustomPainter {
-  final double alpha;
-  _Windows(this.alpha);
-  @override
-  void paint(Canvas c, Size s) {
-    final w = s.width, h = s.height;
-    final light = Paint()..color = const Color(0xFFF2C46D).withValues(alpha: alpha);
-    for (var i = 0; i < 5; i++) {
-      final x = w * (0.32 + i * 0.09);
-      c.drawRRect(RRect.fromRectAndCorners(Rect.fromLTWH(x - 4, h * 0.70, 8, h * 0.12), topLeft: const Radius.circular(4), topRight: const Radius.circular(4)), light);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _Windows old) => old.alpha != alpha;
 }
 
 class _RoundIcon extends StatelessWidget {
@@ -304,14 +400,15 @@ class _RoundIcon extends StatelessWidget {
       );
     }
     return Material(
-      color: Colors.white.withValues(alpha: 0.08),
-      shape: const CircleBorder(),
+      color: Colors.white.withValues(alpha: 0.10),
+      shape: CircleBorder(side: BorderSide(color: Colors.white.withValues(alpha: 0.12))),
       child: IconButton(onPressed: onTap, icon: i),
     );
   }
 }
 
-/// The six times under the arch; tap a prayer once you've prayed it.
+/// The day's six times as a timeline on glass: ticked prayers in gold, the next one lit, a missed
+/// one (its time passed, not ticked) outlined; tap a prayer once you've prayed it.
 class PrayerStrip extends StatelessWidget {
   final PrayerDay day;
   final String? nextKey;
@@ -319,55 +416,68 @@ class PrayerStrip extends StatelessWidget {
   final ValueChanged<String> onToggle;
   const PrayerStrip({super.key, required this.day, required this.nextKey, required this.prayed, required this.onToggle});
 
+  static const _keys = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+
   @override
   Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final now = DateTime.now();
+    final reached = _keys.lastIndexWhere((k) => !day.t[k]!.isAfter(now));
     return Container(
-      padding: const EdgeInsets.all(6),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
       decoration: BoxDecoration(
-        color: heroFrameLight,
-        borderRadius: BorderRadius.circular(R.lg),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
-        boxShadow: const [BoxShadow(color: Color(0x33071C24), blurRadius: 18, offset: Offset(0, 8))],
+        color: Colors.white.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
       ),
-      child: Row(children: [
-        for (final k in ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'])
-          Expanded(child: _slot(k)),
-      ]),
+      child: LayoutBuilder(builder: (context, box) {
+        final w = box.maxWidth, slot = w / _keys.length;
+        double cx(int i) => rtl ? w - (i + 0.5) * slot : (i + 0.5) * slot;
+        return Stack(children: [
+          // The line through the day, gold up to now.
+          Positioned(top: 17, left: slot / 2, right: slot / 2, child: Container(height: 2, color: Colors.white.withValues(alpha: 0.14))),
+          if (reached > 0)
+            Positioned(
+              top: 17,
+              left: rtl ? cx(reached) : slot / 2,
+              right: rtl ? slot / 2 : w - cx(reached),
+              child: Container(height: 2, color: C.gold.withValues(alpha: 0.7)),
+            ),
+          Row(children: [for (final (i, k) in _keys.indexed) Expanded(child: _slot(k, i <= reached))]),
+        ]);
+      }),
     );
   }
 
-  Widget _slot(String k) {
+  Widget _slot(String k, bool passed) {
     final next = k == nextKey, done = prayed.contains(k), sunrise = k == 'Sunrise';
-    return GestureDetector(
-      onTap: sunrise ? null : () => onToggle(k),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        margin: const EdgeInsets.symmetric(horizontal: 2),
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        decoration: BoxDecoration(
-          color: next ? Colors.white.withValues(alpha: 0.14) : Colors.transparent,
-          borderRadius: BorderRadius.circular(R.md),
-          border: next ? Border.all(color: C.gold.withValues(alpha: 0.6)) : null,
-          boxShadow: next ? [BoxShadow(color: C.gold.withValues(alpha: 0.35), blurRadius: 14)] : null,
+    final missed = passed && !done && !sunrise && !next;
+    final Widget dot = AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: done ? C.gold : (next ? const Color(0xFF0E3B45) : const Color(0xFF0B2F38)),
+        border: Border.all(
+          color: done ? C.gold : (next ? C.gold : (missed ? Colors.white54 : Colors.white.withValues(alpha: 0.18))),
+          width: next || missed ? 1.6 : 1,
         ),
-        child: Column(children: [
-          Stack(clipBehavior: Clip.none, children: [
-            if (next)
-              Float(distance: 2.5, ms: 2000, child: Icon(prayerIcon(k), size: 22, color: C.gold))
-            else
-              Icon(prayerIcon(k), size: 21, color: sunrise ? Colors.white54 : const Color(0xFFE9C987)),
-            if (done)
-              PositionedDirectional(
-                end: -7,
-                top: -5,
-                child: Pop(child: CircleAvatar(radius: 7, backgroundColor: C.gold, child: Icon(Icons.check_rounded, size: 11, color: heroFrame))),
-              ),
-          ]),
-          const SizedBox(height: 4),
-          Text(prayerNames[k]!, style: TextStyle(fontSize: 11.5, fontWeight: next ? FontWeight.w700 : FontWeight.w400, color: Colors.white)),
-          Text(clock(day.t[k]!), style: TextStyle(fontSize: 10.5, color: next ? C.goldSoft : C.onPrimaryMuted)),
-        ]),
+        boxShadow: next ? [BoxShadow(color: C.gold.withValues(alpha: 0.45), blurRadius: 14)] : null,
       ),
+      child: done
+          ? Pop(child: Icon(Icons.check_rounded, size: 20, color: heroFrame))
+          : Icon(prayerIcon(k), size: 18, color: next ? C.gold : (sunrise ? Colors.white38 : Colors.white70)),
+    );
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: sunrise ? null : () => onToggle(k),
+      child: Column(children: [
+        next ? Float(distance: 2, ms: 2000, child: dot) : dot,
+        const SizedBox(height: 6),
+        Text(prayerNames[k]!, maxLines: 1, style: TextStyle(fontSize: 11.5, fontWeight: next || done ? FontWeight.w800 : FontWeight.w500, color: sunrise ? Colors.white60 : Colors.white)),
+        Text(clock(day.t[k]!), maxLines: 1, style: TextStyle(fontSize: 10.5, color: next ? const Color(0xFFF6D58E) : C.onPrimaryMuted)),
+      ]),
     );
   }
 }
@@ -396,21 +506,6 @@ Path archPath(Size s) {
     ..close();
 }
 
-class _ArchStroke extends CustomPainter {
-  @override
-  void paint(Canvas c, Size s) {
-    c.drawPath(archPath(s), Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..color = C.gold.withValues(alpha: 0.35));
-    // A small finial on the tip.
-    c.drawCircle(Offset(s.width / 2, 9), 3, Paint()..color = C.gold.withValues(alpha: 0.7));
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
-}
-
 class _Stars extends CustomPainter {
   final int group;
   const _Stars({this.group = 0});
@@ -428,26 +523,6 @@ class _Stars extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter old) => false;
-}
-
-/// The sun (or the moon at night) on a dotted arc, moving from the last prayer to the next.
-class _SunArc extends CustomPainter {
-  final double progress;
-  final bool moon;
-  _SunArc({required this.progress, required this.moon});
-
-  @override
-  void paint(Canvas c, Size s) {
-    final rect = Rect.fromCenter(center: Offset(s.width / 2, s.height * 0.86), width: s.width * 0.94, height: s.height * 0.50);
-    final dots = Paint()..color = Colors.white.withValues(alpha: 0.28);
-    for (var i = 0; i <= 40; i++) {
-      final a = math.pi + math.pi * i / 40;
-      c.drawCircle(Offset(rect.center.dx + rect.width / 2 * math.cos(a), rect.center.dy + rect.height / 2 * math.sin(a)), 1.1, dots);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _SunArc old) => old.progress != progress || old.moon != moon;
 }
 
 /// A mosque on the horizon: a big dome between two minarets, smaller domes and a low wall.

@@ -46,6 +46,10 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
 
+## New in v1.31.0 (Flutter only)
+
+- Home header redesigned (lib/widgets/prayer_hero.dart): a sky gradient that follows the time of day with stars at night, the brand with search and bell buttons, the Hijri date and city as glass chips, the next prayer (icon, name, adhan time, «مواقيت اليوم والشهر») beside a ring that fills from the last prayer to the next with clock ticks, the countdown and «٪ من الوقت» inside and the sun or moon riding its edge (pulses in the last 15 minutes). The prayer strip is now a glass timeline inside the header: a line through the day gold up to now, ticked prayers as gold checks, the next one lit, a missed one outlined; under it «حان وقت الظهر، اضغط هنا إذا صلّيت» for the prayer whose time has come and isn't ticked (else the hint). No more overlapping offsets below the header.
+
 ## New in v1.30.0 (Flutter only)
 
 - «إحصائيات القراءة» (/reading-stats, lib/screens/reading_stats.dart): mushaf pages read per day (a page counts after ten seconds on screen; Store pagesRead {date: [pages]}, 120 days, QuranTools.notePage / pagesReadByDay), a daily goal of 2–40 pages (Store readGoal, default 5), the days-in-a-row streak, the last seven days as bars, this month's pages and juz' read. Reaching the goal while reading shows «أتممت وردك اليوم». Linked from «المزيد», the search, and the ring on home's «أكمل القراءة» card (today's pages / goal).

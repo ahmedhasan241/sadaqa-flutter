@@ -100,13 +100,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await Store.set('whatsNewSeen', appVersion);
     if (recentTiles.value.isEmpty || !mounted) return;
     const items = [
+      (Icons.wb_twilight_rounded, 'واجهة رئيسية جديدة', 'حلقة العدّ التنازلي وجدول صلوات اليوم', '/prayer-times'),
       (Icons.insights_rounded, 'إحصائيات القراءة', 'هدف يومي من الصفحات وسلسلة أيامك', '/reading-stats'),
       (Icons.schedule_rounded, 'وقت الإقامة', 'تحت كل صلاة في المواقيت حسب مسجدك', '/prayer-times'),
       (Icons.family_restroom_rounded, 'صلاة الأسرة', 'تابع صلوات أهلك وأذكاركم معًا', '/family-prayers'),
       (Icons.auto_stories_rounded, 'ورد البقرة اليومي', 'السورة كاملة، جزء بعد كل صلاة', '/baqara'),
       (Icons.edit_note_rounded, 'التسميع بالكتابة', 'اكتب الآية من حفظك', '/recite-write'),
       (Icons.lightbulb_rounded, 'مفكرة الفوائد', 'دوّن ما تتعلمه وراجعه', '/fawaid'),
-      (Icons.child_care_rounded, 'احفظ مع المعلّم', 'للأطفال: اسمع الآية وردّدها', '/kids-teacher'),
     ];
     await showModalBottomSheet(
       context: context,
@@ -116,7 +116,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(S.lg, 0, S.lg, S.lg),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('الجديد في الإصدار \u2066${toAr(appVersion)}\u2069', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19)),
+            Row(children: [
+              const Text('الجديد في الإصدار ', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 19)),
+              // Its own left-to-right run, so «١.٣١.٠» keeps its order.
+              Text(toAr(appVersion), textDirection: TextDirection.ltr, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19)),
+            ]),
             const SizedBox(height: S.sm),
             for (final (i, (icon, title, sub, route)) in items.indexed)
               FadeIn(
@@ -356,6 +360,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final eveningNow = d != null && (!now.isBefore(d.t['Asr']!) || now.isBefore(d.t['Fajr']!));
     final left = nextAt?.difference(now);
     final morning = !eveningNow;
+    // The prayer whose time has come and isn't ticked yet: the header asks about it.
+    String? dueKey;
+    if (d != null) {
+      for (final k in prayerKeys) {
+        if (!d.t[k]!.isAfter(now)) dueKey = k;
+      }
+      if (prayed.contains(dueKey)) dueKey = null;
+    }
     final span = (prevAt != null && nextAt != null) ? nextAt.difference(prevAt).inSeconds : 0;
     final progress = span > 0 ? now.difference(prevAt!).inSeconds / span : 0.0;
 
@@ -374,37 +386,40 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   return Transform.translate(offset: Offset(0, y * 0.36), child: Opacity(opacity: 1 - y / 420 * 0.45, child: child));
                 },
                 child: PrayerHero(
-                nextName: prayerNames[nextKey]!,
-                city: city?.name ?? '',
-                hijri: '${weekdays[d.weekday]} ${toAr(d.hijriDay)} ${hijriMonths[d.hijriMonth - 1]} ${toAr(d.hijriYear)}هـ، ${toAr(now.day)} ${gregMonths[now.month - 1]}',
-                greeting: 'السلام عليكم ورحمة الله',
-                left: left,
-                progress: progress,
-                phase: skyPhase(d, now),
-                onSettings: () => go(context, routeFor('/prayer-times')!),
-                onBell: () => go(context, const SettingsScreen()),
-                onCity: () => go(context, const SettingsScreen()),
-              ),
-              ),
-              Transform.translate(
-                offset: const Offset(0, -34),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: S.lg),
-                  child: Stack(clipBehavior: Clip.none, children: [
-                    PrayerStrip(day: d, nextKey: nextKey, prayed: prayed, onToggle: _togglePrayer),
-                    Celebration(trigger: celebrate, spread: 150),
-                  ]),
+                  day: d,
+                  nextKey: nextKey,
+                  nextName: prayerNames[nextKey]!,
+                  nextAt: nextAt!,
+                  city: city?.name ?? '',
+                  hijri: '${weekdays[d.weekday]} ${toAr(d.hijriDay)} ${hijriMonths[d.hijriMonth - 1]} ${toAr(d.hijriYear)}هـ، ${toAr(now.day)} ${gregMonths[now.month - 1]}',
+                  greeting: 'السلام عليكم ورحمة الله',
+                  left: left,
+                  progress: progress,
+                  phase: skyPhase(d, now),
+                  prayed: prayed,
+                  dueKey: dueKey,
+                  celebrate: celebrate,
+                  onToggle: _togglePrayer,
+                  onTimes: () => go(context, routeFor('/prayer-times')!),
+                  onBell: () => go(context, const SettingsScreen()),
+                  onCity: () => go(context, const SettingsScreen()),
+                  onSearch: () => go(context, routeFor('/search')!),
                 ),
               ),
             ] else
-              Container(height: 380 + MediaQuery.paddingOf(context).top, color: heroFrame, alignment: Alignment.center, child: CircularProgressIndicator(color: C.gold)),
+              Container(
+                height: 470 + MediaQuery.paddingOf(context).top,
+                decoration: const BoxDecoration(color: heroFrame, borderRadius: BorderRadius.vertical(bottom: Radius.circular(32))),
+                alignment: Alignment.center,
+                child: CircularProgressIndicator(color: C.gold),
+              ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: S.lg),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (d != null) Transform.translate(offset: const Offset(0, -26), child: Text('اضغط على الصلاة بعد أدائها لتسجيلها', textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 12))),
-            // Quick doors, as in the header of popular prayer apps.
+            const SizedBox(height: S.md),
+            // Quick doors under the header.
             Transform.translate(
-              offset: const Offset(0, -14),
+              offset: Offset.zero,
               child: AppCard(
                 padding: const EdgeInsets.symmetric(vertical: S.md, horizontal: S.sm),
                 child: Row(children: [
@@ -434,7 +449,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ]),
               ),
             ),
-            if (iqKey != null) ...[
+            if (iqKey != null && !prayed.contains(iqKey)) ...[
               _IqamaCard(prayer: prayerNames[iqKey]!, left: iqAt!.difference(now), progress: now.difference(iqFrom!).inSeconds / (iqama * 60), onTap: _iqamaSheet),
               const SizedBox(height: S.md),
             ] else
