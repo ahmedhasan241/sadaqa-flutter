@@ -109,7 +109,7 @@ class _KidsAsmaScreenState extends State<KidsAsmaScreen> {
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: AlignmentDirectional.centerStart,
-          child: Text('تعرّفتَ على ${arCount(k.length, _namesN)} من ${toAr(names.length)}', maxLines: 1, style: TextStyle(fontWeight: FontWeight.w800, color: C.muted, fontSize: 14)),
+          child: Text(k.isEmpty ? 'اضغط النجمة على كل اسم تعرفه لتأخذ نجمة' : 'تعرّفتَ على ${arCount(k.length, _namesN)} من ${toAr(names.length)}', maxLines: 1, style: TextStyle(fontWeight: FontWeight.w800, color: C.muted, fontSize: 14)),
         ),
         const SizedBox(height: 6),
         _Bar(value: k.length / names.length, color: const Color(0xFFF2B01E)),
