@@ -184,12 +184,27 @@ class IconCircle extends StatelessWidget {
 /// Labels of the tiles opened last (Store recentTiles), newest first: «آخر ما فتحته» in «المزيد».
 final recentTiles = ValueNotifier<List<String>>(const []);
 
-Future<void> loadRecentTiles() async => recentTiles.value = (await Store.get<List>('recentTiles', const [])).whereType<String>().toList();
+/// How often each tile was opened (Store tileUses), so a grid with `byUse` puts the most used first.
+final tileUses = <String, int>{};
+
+/// A tile's usage key: its label without counters such as «صلواتي ٣/٥».
+String tileKey(String label) => label.replaceAll(RegExp('[0-9٠-٩/]'), '').trim();
+
+Future<void> loadRecentTiles() async {
+  recentTiles.value = (await Store.get<List>('recentTiles', const [])).whereType<String>().toList();
+  final m = await Store.get<Map>('tileUses', const {});
+  tileUses
+    ..clear()
+    ..addAll({for (final e in m.entries) if (e.value is num) '${e.key}': (e.value as num).toInt()});
+}
 
 void _noteRecent(String label) {
   final l = [label, ...recentTiles.value.where((x) => x != label)].take(20).toList();
   recentTiles.value = l;
   Store.set('recentTiles', l);
+  final k = tileKey(label);
+  tileUses[k] = (tileUses[k] ?? 0) + 1;
+  Store.set('tileUses', tileUses);
 }
 
 class Tile extends StatefulWidget {
@@ -268,7 +283,10 @@ class TileGrid extends StatefulWidget {
   final int? limit;
   /// Remembers an unfolded grid while the app runs (e.g. 'more-quran').
   final String? id;
-  const TileGrid(this.tiles, {super.key, this.columns = 3, this.limit, this.id});
+  /// Puts the tiles opened most often first (ties keep their order); the order is taken once when
+  /// the grid appears, so tiles never jump around under the finger.
+  final bool byUse;
+  const TileGrid(this.tiles, {super.key, this.columns = 3, this.limit, this.id, this.byUse = false});
   @override
   State<TileGrid> createState() => _TileGridState();
 }
@@ -277,6 +295,9 @@ class _TileGridState extends State<TileGrid> {
   static final _open = <String>{};
   late bool open = widget.id != null && _open.contains(widget.id);
   bool animate = false;
+  late final Map<String, int> _uses = Map.of(tileUses);
+
+  int _use(Widget t) => t is Tile ? (_uses[tileKey(t.label)] ?? 0) : 0;
   static const gap = S.sm + 2;
 
   void _toggle() {
@@ -316,7 +337,15 @@ class _TileGridState extends State<TileGrid> {
 
   @override
   Widget build(BuildContext context) {
-    final tiles = widget.tiles, columns = widget.columns;
+    final columns = widget.columns;
+    var tiles = widget.tiles;
+    if (widget.byUse && _uses.isNotEmpty) {
+      final order = [for (var i = 0; i < tiles.length; i++) i]..sort((a, b) {
+          final d = _use(tiles[b]).compareTo(_use(tiles[a]));
+          return d != 0 ? d : a.compareTo(b);
+        });
+      tiles = [for (final i in order) tiles[i]];
+    }
     final limit = widget.limit;
     // Fold only when it hides at least a whole row; hiding one tile would just be a chore.
     final fold = limit != null && tiles.length - limit >= columns;

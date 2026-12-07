@@ -46,6 +46,24 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
 
+## New in v1.28.0 (Flutter only)
+
+Ideas taken from a review of the «بيت المسلم» App Store listing and preview video, built in our own design.
+
+- «متابعة الصلاة» rebuilt (lib/screens/tracker.dart): today's five prayers as a tappable timeline (not prayed / prayed / in congregation), the current streak, this week's chips «n/٥», a month calendar (Saturday first, days tinted by prayers prayed, arrows to past months), the longest streak, and 12 badges (first prayer, a full day, 3/7/30/40-day streaks, 10/100 in congregation, 30 Fajr, 100/500/1000 prayers); a newly earned badge opens a sheet.
+- «صلاة الأسرة» (/family-prayers, lib/screens/family_prayers.dart; Store familyMembers, familyLog, familyAzkar, 60 days): up to 12 people with a colour, each with five prayer pills; today's «أتمّ صلوات اليوم x من n», the week's leader, a shared weekly summary (Taha 132), and «ذكر أسرتك» — morning, evening and salawat with who joined.
+- «ورد البقرة اليومي» (/baqara, lib/screens/baqara_wird.dart; Store baqaraWird, baqaraDays): Surat al-Baqarah every day in five portions of the Madinah mushaf (pages 2–11, 12–21, 22–31, 32–40, 41–49), one after each prayer, with a ring, streak and «اقرأ» into the mushaf; optional reminder 30 minutes after each adhan (NotifySettings.baqara). Hadiths Muslim 804 and 780.
+- «التسميع بالكتابة» (/recite-write, lib/screens/recite_write.dart, lib/util/recite_match.dart + test): pick a surah and ayah, type from memory, and the hidden words appear one by one as they match (tashkeel, hamza seats, ة/ه and pause marks ignored); «كلمة» hint, «أظهر الآية», resume where you stopped (Store reciteWrite). Linked from «الحفظ والمراجعة».
+- Home: an iqama countdown between each adhan and its iqama (minutes set per mosque, 5–30; tap to change), half-width cards for this time's azkar («حان وقتها» / «قرأتها ✓») and «صلاة الأسرة», and «ابدأ يومك» ordered by what you open most (Store tileUses; the order is fixed while the screen is open).
+- Alerts (NotifySettings iqama, iqamaAlert, duha, baqara): two minutes before the iqama, Duha 20 minutes after sunrise (Muslim: «ركعتان يركعهما من الضحى»), and the Baqarah portions.
+- «فضل الذكر» on 11 morning and 11 evening adhkar (azkar.json `fadl`, shown in a sheet): Ayat al-Kursi (an-Nasa'i al-Kubra, al-Hakim), the three Quls (Abu Dawud 5082, at-Tirmidhi 3575), Sayyid al-Istighfar (Bukhari 6306), «بسم الله الذي لا يضر» (at-Tirmidhi 3388, Abu Dawud 5088), «سبحان الله وبحمده عدد خلقه» and «أعوذ بكلمات الله التامات» (Muslim), Subhan Allah wa bihamdihi ×100 (Muslim), the tahlil ×10 (Bukhari 6404), salawat and istighfar (Muslim) — wording checked against the hadith API.
+- Azkar reader: today's progress is kept if you leave (Store azkarLeft), each dhikr has a ring counter, the list moves on to the next dhikr by itself, A−/A+ font size (Store azkarFont), «من البداية», and a completion dialog. Fix: finishing the morning/evening azkar a second time in a day used to untick it (Tracker.setHabit).
+- «مؤقت النوم» on the player bar: 5–90 minutes, the last 20 seconds fade out, the bar shows the minutes left (Player.sleep / sleepAt).
+- Home: «أكمل القراءة» (last mushaf page, its surah and a ring of the 604 pages), and after ticking a prayer a «أذكار بعد الصلاة» shortcut.
+- «ما الجديد» sheet once after an update (Store whatsNewSeen; skipped on a fresh install).
+
+Not taken: voice-counted tasbih, a video maker, a home-widget designer, Warsh/Shamarly mushafs, coloured tajweed, asbab al-nuzul, iOS Live Activities, and a downloads manager — they need new licensed content, native platform work, or don't fit an offline free app.
+
 ## New in v1.27.0 (Flutter only)
 
 - «صح ولا غلط؟» (kids game `truefalse`, lib/screens/kids_play.dart TrueFalseGame): 10 cards from 35 clear facts (prayers, pillars, surahs, manners, prophets' stories); drag a card right for «صح» or left for «غلط» (it leans, tilts and shows a stamp) or tap the buttons; then the answer with a short reason (ayat 2:185, 97:3, 21:87, 2:127, 4:86 quoted exactly). 9+ right = 3 stars.

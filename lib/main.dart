@@ -14,6 +14,7 @@ import 'services/crash.dart';
 import 'services/home_widget.dart';
 import 'services/notify.dart';
 import 'widgets/intro.dart';
+import 'widgets/ui.dart' show loadRecentTiles;
 import 'services/player.dart';
 import 'services/prayer.dart';
 import 'theme.dart';
@@ -27,6 +28,7 @@ Future<void> main() async {
   await Player.init();
   Player.wire();
   await Appearance.load();
+  await loadRecentTiles();
   runApp(const SadaqaApp());
   // Once the first screen is up: find where the phone is (prayer times follow it), then plan the reminders.
   Future.delayed(const Duration(seconds: 2), () async {

@@ -5,7 +5,7 @@ import '../widgets/ui.dart';
 import 'library.dart' show libraryCredit;
 
 /// Shown in «المزيد» and here; keep in step with `version:` in pubspec.yaml.
-const appVersion = '1.27.0';
+const appVersion = '1.28.0';
 
 /// Where the app's content comes from, with each source's licence where it is known.
 const _sources = <({String name, String use, String? licence, String url})>[

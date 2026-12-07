@@ -146,25 +146,88 @@ class AzkarReader extends StatefulWidget {
 
 class _AzkarReaderState extends State<AzkarReader> {
   dynamic cat;
-  List<int> left = [];
+  List<int> left = [], total = [];
+  double font = 21;
+  final keys = <GlobalKey>[];
+
+  /// Today's progress in this category survives leaving the screen (Store azkarLeft, today only).
+  String get _key => '${dateKey()}|${widget.id}';
 
   @override
   void initState() {
     super.initState();
-    Repo.azkar().then((all) {
+    Future.wait([Repo.azkar(), Store.get<Map>('azkarLeft', {}), Store.get<num>('azkarFont', 21)]).then((v) {
+      final all = v[0] as List;
       final c = all.firstWhere((x) => x['id'] == widget.id, orElse: () => all.first);
-      if (mounted) setState(() => (cat = c, left = [for (final i in c['items']) (i['count'] ?? 1) as int]));
+      final counts = [for (final i in c['items']) ((i['count'] ?? 1) as num).toInt()];
+      final saved = (v[1] as Map)[_key];
+      final restored = saved is List && saved.length == counts.length ? [for (final x in saved) (x as num).toInt()] : counts;
+      if (!mounted) return;
+      setState(() {
+        cat = c;
+        total = counts;
+        left = [...restored];
+        font = (v[2] as num).toDouble();
+        keys.addAll([for (final _ in counts) GlobalKey()]);
+      });
     });
+  }
+
+  Future<void> _save() async {
+    final m = Map<String, dynamic>.from(await Store.get<Map>('azkarLeft', {}));
+    m.removeWhere((k, _) => !k.startsWith(dateKey()));
+    m[_key] = left;
+    await Store.set('azkarLeft', m);
   }
 
   void _tap(int i) {
     if (left[i] == 0) return;
     HapticFeedback.selectionClick();
     setState(() => left[i]--);
+    _save();
+    if (left[i] > 0) return;
+    HapticFeedback.lightImpact();
     if (left.every((x) => x == 0)) {
-      if (widget.id == 'morning' || widget.id == 'evening') Tracker.toggleHabit(dateKey(), '${widget.id}Azkar');
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أتممت الأذكار — تقبّل الله منك 🤍')));
+      _finished();
+      return;
     }
+    // On to the next dhikr still to say.
+    final next = [for (var k = i + 1; k < left.length; k++) k, for (var k = 0; k < i; k++) k].firstWhere((k) => left[k] > 0);
+    Future.delayed(const Duration(milliseconds: 350), () {
+      final ctx = keys[next].currentContext;
+      if (mounted && ctx != null && ctx.mounted) Scrollable.ensureVisible(ctx, alignment: 0.06, duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic);
+    });
+  }
+
+  Future<void> _finished() async {
+    if (widget.id == 'morning' || widget.id == 'evening') Tracker.setHabit(dateKey(), '${widget.id}Azkar', true);
+    HapticFeedback.mediumImpact();
+    final again = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: Pop(child: Icon(Icons.verified_rounded, color: C.gold, size: 54)),
+        title: Text('أتممت ${cat['title']}', textAlign: TextAlign.center),
+        content: const Text('تقبّل الله منك، وجعلها لك حصنًا وأجرًا.', textAlign: TextAlign.center),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('أعِدها من البداية')),
+          FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('الحمد لله')),
+        ],
+      ),
+    );
+    if (again == true) _reset();
+  }
+
+  void _reset() {
+    setState(() => left = [...total]);
+    _save();
+    final ctx = keys.firstOrNull?.currentContext;
+    if (ctx != null) Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 400));
+  }
+
+  void _font(double d) {
+    setState(() => font = (font + d).clamp(16.0, 34.0));
+    Store.set('azkarFont', font);
   }
 
   @override
@@ -175,34 +238,108 @@ class _AzkarReaderState extends State<AzkarReader> {
     final done = left.where((x) => x == 0).length;
     return AppPage(
       title: c['title'],
+      actions: [
+        IconButton(tooltip: 'تصغير الخط', onPressed: () => _font(-2), icon: const Icon(Icons.text_decrease_rounded)),
+        IconButton(tooltip: 'تكبير الخط', onPressed: () => _font(2), icon: const Icon(Icons.text_increase_rounded)),
+        IconButton(tooltip: 'من البداية', onPressed: done == 0 ? null : _reset, icon: const Icon(Icons.restart_alt_rounded)),
+      ],
       children: [
-        LinearProgressIndicator(value: items.isEmpty ? 0 : done / items.length, color: C.gold, backgroundColor: C.goldSoft, minHeight: 6, borderRadius: BorderRadius.circular(99)),
+        Row(children: [
+          Expanded(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: items.isEmpty ? 0 : done / items.length),
+              duration: const Duration(milliseconds: 500),
+              curve: Curves.easeOutCubic,
+              builder: (_, v, _) => LinearProgressIndicator(value: v, color: C.gold, backgroundColor: C.goldSoft, minHeight: 6, borderRadius: BorderRadius.circular(99)),
+            ),
+          ),
+          const SizedBox(width: S.sm),
+          Text('${toAr(done)} من ${toAr(items.length)}', style: mutedStyle.copyWith(fontWeight: FontWeight.w700)),
+        ]),
+        Text('اضغط على الذكر بعد قوله، وينتقل وحده إلى ما بعده', textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 12)),
         for (var i = 0; i < items.length; i++)
-          AppCard(
-            onTap: () => _tap(i),
-            color: left[i] == 0 ? C.primarySoft : C.card,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(items[i]['text'], style: serifStyle),
-              if (items[i]['note'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(items[i]['note'], style: mutedStyle)),
-              Align(alignment: AlignmentDirectional.centerEnd, child: ShareCardButton(ShareContent(label: c['title'], text: items[i]['text'], source: items[i]['note'] ?? ''))),
-              const SizedBox(height: S.sm),
-              Row(children: [
-                if (items[i]['fadl'] != null) Expanded(child: Text(items[i]['fadl'], style: mutedStyle.copyWith(color: C.gold))) else const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  decoration: BoxDecoration(color: left[i] == 0 ? C.primary : C.goldSoft, borderRadius: BorderRadius.circular(99)),
-                  child: Text(
-                    left[i] == 0 ? '✓ تم' : 'متبقٍ ${toAr(left[i])}',
-                    style: TextStyle(fontWeight: FontWeight.w700, color: left[i] == 0 ? Colors.white : C.primary),
-                  ),
-                ),
+          AnimatedOpacity(
+            key: keys[i],
+            duration: const Duration(milliseconds: 400),
+            opacity: left[i] == 0 ? 0.72 : 1,
+            child: AppCard(
+              onTap: () => _tap(i),
+              color: left[i] == 0 ? C.primarySoft : C.card,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(items[i]['text'], style: serifStyle.copyWith(fontSize: font)),
+                if (items[i]['note'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(items[i]['note'], style: mutedStyle)),
+                Align(alignment: AlignmentDirectional.centerEnd, child: ShareCardButton(ShareContent(label: c['title'], text: items[i]['text'], source: items[i]['note'] ?? ''))),
+                const SizedBox(height: S.sm),
+                Row(children: [
+                  if (items[i]['fadl'] != null)
+                    ActionChip(
+                      avatar: Icon(Icons.auto_awesome_rounded, size: 16, color: C.gold),
+                      label: const Text('فضل الذكر', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+                      visualDensity: VisualDensity.compact,
+                      backgroundColor: C.goldSoft,
+                      side: BorderSide.none,
+                      shape: const StadiumBorder(),
+                      onPressed: () => showFadl(context, items[i]['fadl']),
+                    ),
+                  const Spacer(),
+                  _Counter(left: left[i], total: total[i]),
+                ]),
               ]),
-            ]),
+            ),
           ),
       ],
     );
   }
 }
+
+/// The dhikr's count: a ring that fills with each repetition, «✓» once done.
+class _Counter extends StatelessWidget {
+  final int left, total;
+  const _Counter({required this.left, required this.total});
+
+  @override
+  Widget build(BuildContext context) {
+    final done = left == 0;
+    return SizedBox(
+      width: 50,
+      height: 50,
+      child: Stack(alignment: Alignment.center, children: [
+        SizedBox.expand(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: total == 0 ? 1 : (total - left) / total),
+            duration: const Duration(milliseconds: 300),
+            builder: (_, v, _) => CircularProgressIndicator(value: v, strokeWidth: 4, strokeCap: StrokeCap.round, color: done ? C.primary : C.gold, backgroundColor: C.goldSoft),
+          ),
+        ),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 250),
+          transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+          child: done
+              ? Icon(Icons.check_rounded, key: const ValueKey('done'), color: C.primary, size: 26)
+              : Text(toAr(left), key: ValueKey(left), style: TextStyle(fontWeight: FontWeight.w900, fontSize: left >= 100 ? 13 : 16, color: C.primary)),
+        ),
+      ]),
+    );
+  }
+}
+
+/// «فضل الذكر»: the authentic hadith on a dhikr's reward, in a sheet.
+void showFadl(BuildContext context, String text) => showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => Padding(
+        padding: const EdgeInsets.fromLTRB(S.lg, 0, S.lg, S.xl),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Icon(Icons.auto_awesome_rounded, color: C.gold),
+            const SizedBox(width: S.sm),
+            const Text('فضل الذكر', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+          ]),
+          const SizedBox(height: S.md),
+          Text(text, style: TextStyle(fontSize: 15.5, height: 1.9, color: C.text)),
+        ]),
+      ),
+    );
 
 /// «المفضلة»: the Hisn adhkar starred by the person.
 class AzkarFavoritesScreen extends StatefulWidget {

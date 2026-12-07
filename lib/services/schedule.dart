@@ -35,6 +35,16 @@ class Ctx {
   const Ctx({this.prayedToday = const [], this.streak = 0, this.activeToday = false, this.challengesActive = 0, this.challengesPendingToday = const []});
 }
 
+/// Surat al-Baqarah in five portions of the Madinah mushaf, one after each prayer:
+/// (after which prayer, first page, last page, first ayah, last ayah).
+const baqaraPortions = [
+  ('Fajr', 2, 11, 1, 76),
+  ('Dhuhr', 12, 21, 77, 141),
+  ('Asr', 22, 31, 142, 202),
+  ('Maghrib', 32, 40, 203, 248),
+  ('Isha', 41, 49, 249, 286),
+];
+
 DateTime _at(DateTime day, String hhmm, [int plus = 0]) {
   final p = hhmm.split(':');
   return DateTime(day.year, day.month, day.day, int.parse(p[0]), int.parse(p[1]) + plus);
@@ -121,6 +131,21 @@ List<Planned> buildSchedule(NotifySettings s, List<PrayerDay> days, DateTime now
       }
     }
 
+    // The iqama: a short alert two minutes before it (the adhan alert itself is unchanged).
+    if (s.iqamaAlert && s.iqama > 2) {
+      for (final key in prayerKeys) {
+        final name = isFriday && key == 'Dhuhr' ? 'الجمعة' : prayerNames[key]!;
+        add(Planned(t[key]!.add(Duration(minutes: s.iqama - 2)), '🕌 اقتربت إقامة صلاة $name', 'بعد دقيقتين تقريبًا — «صلاة الجماعة تفضل صلاة الفذّ بسبع وعشرين درجة» متفق عليه', Ch.reminders, route: '/'));
+      }
+    }
+    // Duha: twenty minutes after sunrise.
+    if (s.duha) add(Planned(t['Sunrise']!.add(const Duration(minutes: 20)), '☀️ دخل وقت صلاة الضحى', '«ويُجزئ من ذلك ركعتان يركعهما من الضحى» رواه مسلم', Ch.reminders, route: '/prayer-times'));
+    // «ورد البقرة»: its portion half an hour after each adhan.
+    if (s.baqara) {
+      for (final (n, (key, from, to, a1, a2)) in baqaraPortions.indexed) {
+        add(Planned(t[key]!.add(const Duration(minutes: 30)), '📖 ورد البقرة: الجزء ${toAr(n + 1)} من ٥', 'الآيات ${toAr(a1)}–${toAr(a2)} (الصفحات ${toAr(from)}–${toAr(to)}) بعد صلاة ${prayerNames[key]}', Ch.reminders, route: '/baqara'));
+      }
+    }
     if (s.morningAzkar) add(Planned(t['Fajr']!.add(const Duration(minutes: 20)), '☀️ أذكار الصباح', 'حصّن يومك بأذكار الصباح', Ch.azkar, route: '/azkar/morning'));
     if (s.eveningAzkar) add(Planned(t['Asr']!.add(const Duration(minutes: 20)), '🌙 أذكار المساء', 'لا تنسَ أذكار المساء', Ch.azkar, route: '/azkar/evening'));
     if (s.sleepAzkar) add(Planned(_at(day.date, s.sleepTime), '😴 أذكار النوم', 'نم على ذكر الله: آية الكرسي والمعوذات', Ch.azkar, route: '/azkar/sleep'));

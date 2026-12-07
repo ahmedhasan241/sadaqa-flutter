@@ -39,6 +39,13 @@ class Tracker {
     await _save(day, d);
   }
 
+  /// Marks a habit done (or not) without flipping it — finishing the azkar twice must not untick it.
+  static Future<void> setHabit(String day, String habit, bool v) async {
+    final d = await Tracker.day(day);
+    (d['habits'] as Map)[habit] = v;
+    await _save(day, d);
+  }
+
   static Future<void> toggleHabit(String day, String habit) async {
     final d = await Tracker.day(day);
     final h = d['habits'] as Map;

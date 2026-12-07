@@ -271,6 +271,43 @@ class _RadioScreenState extends State<RadioScreen> {
   }
 }
 
+/// «مؤقت النوم»: stop the recitation after a while (it fades out over the last 20 seconds).
+Future<void> showSleepTimer(BuildContext context) => showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(S.lg, 0, S.lg, S.lg),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Icon(Icons.bedtime_rounded, color: C.gold),
+              const SizedBox(width: S.sm),
+              const Text('مؤقت النوم', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+            ]),
+            Text('تنام على التلاوة ويتوقف الصوت وحده بهدوء', style: mutedStyle),
+            const SizedBox(height: S.md),
+            Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
+              for (final m in const [5, 10, 15, 20, 30, 45, 60, 90])
+                ActionChip(
+                  label: Text(arCount(m, minutesN)),
+                  onPressed: () {
+                    Player.sleep(Duration(minutes: m));
+                    Navigator.pop(ctx);
+                  },
+                ),
+            ]),
+            if (Player.sleepAt.value != null) ...[
+              const SizedBox(height: S.md),
+              AppButton('إلغاء المؤقت', outline: true, icon: Icons.close_rounded, onPressed: () {
+                Player.sleep(null);
+                Navigator.pop(ctx);
+              }),
+            ],
+          ]),
+        ),
+      ),
+    );
+
 /// Bar at the bottom of every screen while something plays.
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({super.key});
@@ -287,12 +324,26 @@ class MiniPlayer extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: 6),
               child: Row(children: [
-                Icon(Icons.graphic_eq_rounded, color: C.gold),
-                const SizedBox(width: S.sm),
+                ValueListenableBuilder<DateTime?>(
+                  valueListenable: Player.sleepAt,
+                  builder: (_, at, _) => IconButton(
+                    tooltip: 'مؤقت النوم',
+                    onPressed: () => showSleepTimer(context),
+                    icon: Icon(at == null ? Icons.bedtime_outlined : Icons.bedtime_rounded, color: at == null ? Colors.white70 : C.gold),
+                  ),
+                ),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                    Text(t.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.onPrimaryMuted, fontSize: 12)),
+                    ValueListenableBuilder<DateTime?>(
+                      valueListenable: Player.sleepAt,
+                      builder: (_, at, _) => at == null
+                          ? Text(t.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.onPrimaryMuted, fontSize: 12))
+                          : StreamBuilder(
+                              stream: Stream.periodic(const Duration(seconds: 10)),
+                              builder: (_, _) => Text('يتوقف بعد ${_minsLeft(at)}', maxLines: 1, style: TextStyle(color: C.gold, fontSize: 12, fontWeight: FontWeight.w700)),
+                            ),
+                    ),
                   ]),
                 ),
                 IconButton(tooltip: 'السابق', onPressed: Player.previous, icon: const Icon(Icons.skip_next_rounded, color: Colors.white)),
@@ -315,4 +366,9 @@ class MiniPlayer extends StatelessWidget {
       },
     );
   }
+}
+
+String _minsLeft(DateTime at) {
+  final m = (at.difference(DateTime.now()).inSeconds / 60).ceil().clamp(1, 999);
+  return m == 2 ? 'دقيقتين' : arCount(m, minutesN);
 }

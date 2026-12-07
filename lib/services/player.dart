@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
@@ -49,8 +50,37 @@ class Player {
   static Future<void> toggle() async => audio.playing ? audio.pause() : audio.play();
 
   static Future<void> stop() async {
+    sleep(null);
     await audio.stop();
     current.value = null;
+  }
+
+  /// «مؤقت النوم»: when playback stops by itself (null when off). The last 20 seconds fade out.
+  static final sleepAt = ValueNotifier<DateTime?>(null);
+  static Timer? _sleepTimer, _fadeTimer;
+
+  static void sleep(Duration? after) {
+    _sleepTimer?.cancel();
+    _fadeTimer?.cancel();
+    if (audio.volume < 1) audio.setVolume(1);
+    sleepAt.value = after == null ? null : DateTime.now().add(after);
+    if (after == null) return;
+    const fade = Duration(seconds: 20);
+    _sleepTimer = Timer(after > fade ? after - fade : Duration.zero, () {
+      var step = 0;
+      _fadeTimer = Timer.periodic(const Duration(seconds: 1), (t) async {
+        step++;
+        if (step >= fade.inSeconds) {
+          t.cancel();
+          sleepAt.value = null;
+          await audio.stop();
+          current.value = null;
+          await audio.setVolume(1);
+        } else {
+          audio.setVolume(1 - step / fade.inSeconds);
+        }
+      });
+    });
   }
 
   static Future<void> next() async {

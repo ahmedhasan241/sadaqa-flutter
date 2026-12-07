@@ -35,6 +35,12 @@ class NotifySettings {
   int alarmBefore = 15; // minutes before the other adhans
   bool qiyamAlarm = false; // an alarm at the start of the last third of the night
   String alarmSound = 'phone'; // phone (the phone's alarm tone) | chime
+  // v1.28: «ورد البقرة» after each prayer, the iqama (minutes after the adhan; the home card counts
+  // down to it, iqamaAlert also notifies a little before), and the start of Duha.
+  bool baqara = false;
+  int iqama = 15;
+  bool iqamaAlert = false;
+  bool duha = false;
 
   Map<String, dynamic> toJson() => {
     'prayers': prayers,
@@ -69,6 +75,10 @@ class NotifySettings {
     'alarmBefore': alarmBefore,
     'alarmSound': alarmSound,
     'qiyamAlarm': qiyamAlarm,
+    'baqara': baqara,
+    'iqama': iqama,
+    'iqamaAlert': iqamaAlert,
+    'duha': duha,
   };
 
   static NotifySettings fromJson(Map<String, dynamic> j) {
@@ -106,7 +116,11 @@ class NotifySettings {
       ..alarmFajrBefore = v('alarmFajrBefore', s.alarmFajrBefore)
       ..alarmBefore = v('alarmBefore', s.alarmBefore)
       ..alarmSound = v('alarmSound', s.alarmSound)
-      ..qiyamAlarm = v('qiyamAlarm', s.qiyamAlarm);
+      ..qiyamAlarm = v('qiyamAlarm', s.qiyamAlarm)
+      ..baqara = v('baqara', s.baqara)
+      ..iqama = v('iqama', s.iqama)
+      ..iqamaAlert = v('iqamaAlert', s.iqamaAlert)
+      ..duha = v('duha', s.duha);
     return s;
   }
 
