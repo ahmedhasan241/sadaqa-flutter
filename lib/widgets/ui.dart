@@ -165,7 +165,7 @@ class HeroBanner extends StatelessWidget {
                 for (final s in stats)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 1),
-                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(99)),
+                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(99)),
                     child: Text.rich(TextSpan(children: [
                       TextSpan(text: '${toAr(s.$1)} ', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
                       TextSpan(text: s.$2, style: const TextStyle(color: C.onPrimaryMuted, fontSize: 11.5)),
@@ -534,7 +534,7 @@ class ChipBar<T> extends StatelessWidget {
                             constraints: const BoxConstraints(minWidth: 22),
                             padding: const EdgeInsets.symmetric(horizontal: 6),
                             alignment: Alignment.center,
-                            decoration: BoxDecoration(color: on ? Colors.white.withValues(alpha: 0.22) : C.primarySoft, borderRadius: BorderRadius.circular(99)),
+                            decoration: BoxDecoration(color: on ? Colors.black.withValues(alpha: 0.2) : C.primarySoft, borderRadius: BorderRadius.circular(99)),
                             child: Text(m[2]!, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: on ? Colors.white : C.primary, height: 1.7)),
                           ),
                         ])

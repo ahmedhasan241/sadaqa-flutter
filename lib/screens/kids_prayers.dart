@@ -116,7 +116,7 @@ class _KidsPrayersScreenState extends State<KidsPrayersScreen> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(name, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20, color: today.contains(id) ? Colors.white : C.text)),
-                    if (times[id] != null) Text(clock(times[id]!), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: today.contains(id) ? Colors.white70 : C.muted)),
+                    if (times[id] != null) Text(clock(times[id]!), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: today.contains(id) ? Colors.white : C.muted)),
                   ]),
                 ),
                 AnimatedSwitcher(

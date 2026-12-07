@@ -65,7 +65,7 @@ class _PrayerGuideScreenState extends State<PrayerGuideScreen> {
         child: Table(
           columnWidths: const {0: FlexColumnWidth(1.1), 1: FlexColumnWidth(0.7), 2: FlexColumnWidth(1.4), 3: FlexColumnWidth(1.2)},
           children: [
-            TableRow(decoration: BoxDecoration(color: C.primary, borderRadius: BorderRadius.vertical(top: Radius.circular(R.lg))), children: [
+            TableRow(decoration: BoxDecoration(color: C.primaryFill, borderRadius: BorderRadius.vertical(top: Radius.circular(R.lg))), children: [
               for (final h in ['الصلاة', 'الفرض', 'قبلها', 'بعدها']) _cell(h, header: true),
             ]),
             for (var i = 0; i < prayers.length; i++)

@@ -58,7 +58,7 @@ class KidsBedtimeNudge extends StatelessWidget {
             const Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('حان وقت النوم؟', maxLines: 1, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
-                Text('هيا نستعد للنوم مع نور 🌙', maxLines: 1, style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 13.5)),
+                Text('هيا نستعد للنوم مع نور 🌙', maxLines: 1, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5)),
               ]),
             ),
             const Pulse(child: Icon(Icons.nightlight_round, color: _moon, size: 30)),

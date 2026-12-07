@@ -376,7 +376,40 @@ Future<void> celebrate(BuildContext context, {required String title, String? mes
 }
 
 /// A face colour deep enough for white text: light kids colours (orange, yellow, lime) are deepened a little.
-Color kidFace(Color c) => c.computeLuminance() > 0.3 ? Color.lerp(c, Colors.black, 0.18)! : c;
+/// A face colour deep enough for white text (4.5:1): the same hue and saturation, with less lightness
+/// only as far as needed (v1.33.2; it used to stop at about 3:1).
+Color kidFace(Color c) {
+  double white(Color x) => 1.05 / (x.computeLuminance() + 0.05);
+  if (white(c) >= 4.5) return c;
+  var h = HSLColor.fromColor(c);
+  while (h.lightness > 0 && white(h.toColor()) < 4.5) {
+    h = h.withLightness((h.lightness - 0.005).clamp(0.0, 1.0));
+  }
+  return h.toColor();
+}
+
+/// A kids gradient with white text on it: each stop deepened like [kidFace].
+List<Color> kidGrad(List<Color> c) => [for (final x in c) kidFace(x)];
+
+/// A bright kids colour used as text: the same hue, deepened on the light theme and lifted on the
+/// dark one only as far as 4.5:1 needs. It is measured against the colour's own 22% tint over the
+/// page or card (whichever is closer to the text), the softest surface kids text sits on.
+Color kidInk(Color c) {
+  final darkLook = C.card.computeLuminance() < 0.2;
+  final under = Color.alphaBlend(c.withValues(alpha: 0.22), darkLook ? C.card : C.bg).computeLuminance();
+  double ratio(Color x) {
+    final a = x.computeLuminance();
+    return a > under ? (a + 0.05) / (under + 0.05) : (under + 0.05) / (a + 0.05);
+  }
+
+  if (ratio(c) >= 4.5) return c;
+  final step = darkLook ? 0.005 : -0.005;
+  var h = HSLColor.fromColor(c);
+  while (h.lightness > 0 && h.lightness < 1 && ratio(h.toColor()) < 4.5) {
+    h = h.withLightness((h.lightness + step).clamp(0.0, 1.0));
+  }
+  return h.toColor();
+}
 
 /// A chunky, candy-coloured button with a darker «floor» under it that presses down.
 class KidButton extends StatefulWidget {
@@ -459,7 +492,7 @@ class KidsTile extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(S.md),
           decoration: BoxDecoration(
-            gradient: LinearGradient(colors: colors, begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
+            gradient: LinearGradient(colors: kidGrad(colors), begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
             borderRadius: BorderRadius.circular(22),
             boxShadow: [BoxShadow(color: colors.last.withValues(alpha: 0.35), blurRadius: 14, offset: const Offset(0, 6))],
           ),
@@ -480,7 +513,7 @@ class KidsTile extends StatelessWidget {
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(title, maxLines: 1, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18.5, height: 1.4)),
                   ),
-                  if (sub != null) FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(sub!, maxLines: 1, style: TextStyle(color: Colors.white.withValues(alpha: 0.92), fontSize: 13.5, height: 1.5))),
+                  if (sub != null) FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(sub!, maxLines: 1, style: TextStyle(color: Colors.white, fontSize: 13.5, height: 1.5))),
                   if (stars != null || badge != null) const SizedBox(height: 6),
                   if (stars != null)
                     Row(mainAxisSize: MainAxisSize.min, children: [
@@ -489,7 +522,7 @@ class KidsTile extends StatelessWidget {
                   if (badge != null)
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(99)),
+                      decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(99)),
                       child: Text(badge!, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5)),
                     ),
                 ]),

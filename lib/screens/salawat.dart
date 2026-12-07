@@ -129,7 +129,7 @@ class _SalawatScreenState extends State<SalawatScreen> {
                       Text(toAr(today), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 46, height: 1.2)),
                       Text('من ${toAr(goal)} اليوم', style: TextStyle(color: C.goldLight, fontSize: 13)),
                       const SizedBox(height: 4),
-                      const Text('اضغط للعدّ', style: TextStyle(color: Colors.white54, fontSize: 11.5)),
+                      const Text('اضغط للعدّ', style: TextStyle(color: C.onFillSoft, fontSize: 11.5)),
                     ]),
                   ),
                 ]),

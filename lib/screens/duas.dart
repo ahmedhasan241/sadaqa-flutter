@@ -118,9 +118,9 @@ class _DuaLibraryScreenState extends State<DuaLibraryScreen> {
   @override
   Widget build(BuildContext context) {
     final shelves = <(String, String, String, IconData, List<Color>, Widget)>[
-      ('sunnah', 'جوامع الدعاء من السنة', 'المغفرة والهداية والكرب والشفاء والأهل والثناء — بأسانيد صحيحة', Icons.auto_awesome_rounded, const [Color(0xFF5A6F2C), Color(0xFF34431A)], const DuaShelfScreen(id: 'sunnah')),
+      ('sunnah', 'جوامع الدعاء من السنة', 'المغفرة والهداية والكرب والشفاء والأهل والثناء — بأسانيد صحيحة', Icons.auto_awesome_rounded, const [Color(0xFF536628), Color(0xFF34431A)], const DuaShelfScreen(id: 'sunnah')),
       ('quran', 'أدعية من القرآن', 'دعوات الأنبياء و«ربّنا» في كتاب الله', Icons.menu_book_rounded, const [Color(0xFF24486B), Color(0xFF12273D)], const QuranDuasScreen()),
-      ('hisn', 'حصن المسلم كاملًا', 'أذكار اليوم والليلة وكل المناسبات', Icons.shield_rounded, const [Color(0xFFCF7A4E), Color(0xFF9E4826)], const HisnScreen()),
+      ('hisn', 'حصن المسلم كاملًا', 'أذكار اليوم والليلة وكل المناسبات', Icons.shield_rounded, G.gold, const HisnScreen()),
       ('deceased', 'أدعية للميت', 'من السنة والقرآن، للوالدين والطفل، وعند الدفن والتعزية', Icons.nightlight_round, const [Color(0xFF2B2F5E), Color(0xFF141633)], const DuaShelfScreen(id: 'deceased')),
       ('seasons', 'أدعية المواسم', 'رمضان وليلة القدر وعرفة والأشهر الحرم', Icons.event_rounded, const [Color(0xFF6B4E8A), Color(0xFF3B2A52)], const DuaShelfScreen(id: 'seasons')),
     ];

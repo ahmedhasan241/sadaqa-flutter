@@ -140,7 +140,7 @@ class _KidsAsmaScreenState extends State<KidsAsmaScreen> {
         child: Container(
           padding: const EdgeInsets.all(S.lg),
           decoration: BoxDecoration(
-            gradient: LinearGradient(colors: [c, Color.lerp(c, Colors.black, 0.25)!], begin: Alignment.topRight, end: Alignment.bottomLeft),
+            gradient: LinearGradient(colors: [kidFace(c), Color.lerp(kidFace(c), Colors.black, 0.25)!], begin: Alignment.topRight, end: Alignment.bottomLeft),
             borderRadius: BorderRadius.circular(28),
             boxShadow: raisedShadow,
           ),
@@ -151,7 +151,7 @@ class _KidsAsmaScreenState extends State<KidsAsmaScreen> {
                 height: 38,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(19)),
+                decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(19)),
                 child: Text(toAr(at + 1), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15, height: 1.5)),
               ),
               const Spacer(),

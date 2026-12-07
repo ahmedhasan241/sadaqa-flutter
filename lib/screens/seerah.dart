@@ -89,7 +89,7 @@ class _SeerahScreenState extends State<SeerahScreen> {
               if ((p['range'] ?? '').toString().isNotEmpty)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(99)),
+                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(99)),
                   child: Text(p['range'], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5)),
                 ),
             ]),
@@ -163,7 +163,7 @@ class _Event extends StatelessWidget {
               decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)),
               child: Column(children: [
                 Text(age == null ? '•' : toAr(age), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15, height: 1.2)),
-                if (age != null) const Text('سنة', style: TextStyle(color: Colors.white70, fontSize: 9.5, height: 1.2)),
+                if (age != null) const Text('سنة', style: TextStyle(color: C.onFillSoft, fontSize: 9.5, height: 1.2)),
               ]),
             ),
             if (!last) Expanded(child: Container(width: 2, margin: const EdgeInsets.only(top: 4), color: C.border)),

@@ -186,7 +186,7 @@ class _Sticker extends StatelessWidget {
                   ]),
                 ),
                 const SizedBox(height: S.lg),
-                Text(name, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 24, color: color)),
+                Text(name, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 24, color: kidInk(color))),
                 const SizedBox(height: S.sm),
                 Text(fact, textAlign: TextAlign.center, style: TextStyle(fontSize: 16, height: 1.8, color: C.text, fontWeight: FontWeight.w600)),
                 const SizedBox(height: S.lg),

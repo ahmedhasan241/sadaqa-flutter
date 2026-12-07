@@ -104,7 +104,7 @@ class _KidsTasbihScreenState extends State<KidsTasbihScreen> with SingleTickerPr
           padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.md),
           decoration: BoxDecoration(color: Color.alphaBlend(color.withValues(alpha: C.dark ? 0.22 : 0.1), C.card), borderRadius: BorderRadius.circular(R.xl), border: Border.all(color: color.withValues(alpha: 0.6), width: 2)),
           child: Column(children: [
-            Text(text, textAlign: TextAlign.center, style: serifStyle.copyWith(fontSize: n == 1 ? 21 : 32, height: 1.7, color: color, fontWeight: FontWeight.w700)),
+            Text(text, textAlign: TextAlign.center, style: serifStyle.copyWith(fontSize: n == 1 ? 21 : 32, height: 1.7, color: kidInk(color), fontWeight: FontWeight.w700)),
             Text(n == 1 ? 'مرة واحدة لتكتمل المئة' : arCount(n, const Noun('مرة', 'مرتين', 'مرات', 'مرة')), style: TextStyle(color: C.muted, fontWeight: FontWeight.w700, fontSize: 13.5)),
           ]),
         ),
@@ -133,7 +133,7 @@ class _KidsTasbihScreenState extends State<KidsTasbihScreen> with SingleTickerPr
                       width: size * 0.56,
                       height: size * 0.56,
                       decoration: BoxDecoration(
-                        color: color,
+                        color: kidFace(color),
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white, width: 6),
                         boxShadow: [BoxShadow(color: Color.lerp(color, Colors.black, 0.3)!, offset: const Offset(0, 6)), BoxShadow(color: color.withValues(alpha: 0.35), blurRadius: 24)],

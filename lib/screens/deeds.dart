@@ -61,7 +61,7 @@ class _DeedsScreenState extends State<DeedsScreen> {
                 padding: const EdgeInsets.all(S.md),
                 decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(R.md)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('عمل اليوم', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 12)),
+                  const Text('عمل اليوم', style: TextStyle(color: C.onFillSoft, fontWeight: FontWeight.w700, fontSize: 12)),
                   Text(pick['title'], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
                   Text(pick['reward'], style: const TextStyle(color: Colors.white, fontSize: 13)),
                 ]),

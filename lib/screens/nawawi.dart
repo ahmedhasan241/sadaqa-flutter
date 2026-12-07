@@ -188,7 +188,7 @@ class _NawawiHadithScreenState extends State<NawawiHadithScreen> {
                 const Text('أكمل الحديث من حفظك، ثم اكشفه لتتأكد', textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
                 FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: C.gold, visualDensity: VisualDensity.compact),
+                  style: FilledButton.styleFrom(backgroundColor: C.goldFill, visualDensity: VisualDensity.compact),
                   onPressed: () => setState(() => recite = false),
                   icon: const Icon(Icons.visibility_rounded, size: 18),
                   label: const Text('اكشف النص'),

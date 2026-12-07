@@ -199,7 +199,7 @@ class PrayerHero extends StatelessWidget {
                     ? const Padding(
                         key: ValueKey('hint'),
                         padding: EdgeInsets.symmetric(vertical: 6),
-                        child: Text('اضغط على الصلاة بعد أدائها لتسجيلها', textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 12)),
+                        child: Text('اضغط على الصلاة بعد أدائها لتسجيلها', textAlign: TextAlign.center, style: TextStyle(color: C.onFillSoft, fontSize: 12)),
                       )
                     : Center(
                         key: ValueKey(dueKey),

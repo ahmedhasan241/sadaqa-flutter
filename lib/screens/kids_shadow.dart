@@ -172,7 +172,7 @@ class _ShadowGameState extends State<ShadowGame> {
               child: solved
                   ? Padding(
                       padding: const EdgeInsets.only(top: S.sm),
-                      child: Pop(key: ValueKey('w$round'), child: Text(word, maxLines: 1, style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 24, height: 1.6))),
+                      child: Pop(key: ValueKey('w$round'), child: Text(word, maxLines: 1, style: TextStyle(color: kidInk(color), fontWeight: FontWeight.w900, fontSize: 24, height: 1.6))),
                     )
                   : const SizedBox(width: double.infinity),
             ),

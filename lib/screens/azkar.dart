@@ -127,7 +127,7 @@ class _BigCard extends StatelessWidget {
               ]),
               const Spacer(),
               Text(cat['title'], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18)),
-              Text(arCount((cat['items'] as List).length, dhikrsN), style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+              Text(arCount((cat['items'] as List).length, dhikrsN), style: const TextStyle(color: C.onFillSoft, fontSize: 12.5)),
             ]),
           ),
         ]),

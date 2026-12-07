@@ -817,7 +817,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       if (grade != null)
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(99)),
+                          decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(99)),
                           child: Text(grade, style: TextStyle(color: C.goldLight, fontWeight: FontWeight.w700, fontSize: 12)),
                         ),
                       const Spacer(),
@@ -899,7 +899,7 @@ class _IqamaCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(S.lg, S.md, S.lg, S.md),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFFCF7A4E), Color(0xFF9E4826)]),
+          gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: G.gold),
           borderRadius: BorderRadius.circular(R.lg),
           boxShadow: raisedShadow,
         ),
@@ -910,7 +910,7 @@ class _IqamaCard extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('إقامة صلاة $prayer بعد', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
-                const Text('اضغط لضبط وقت الإقامة', maxLines: 1, style: TextStyle(color: Colors.white70, fontSize: 12)),
+                const Text('اضغط لضبط وقت الإقامة', maxLines: 1, style: TextStyle(color: C.onFillSoft, fontSize: 12)),
               ]),
             ),
             Text('${toAr(two(s ~/ 60))}:${toAr(two(s % 60))}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 30, fontFeatures: [FontFeature.tabularFigures()])),

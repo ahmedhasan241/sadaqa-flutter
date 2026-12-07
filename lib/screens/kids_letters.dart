@@ -104,7 +104,7 @@ class _KidsLettersScreenState extends State<KidsLettersScreen> {
                       onTap: () => _open(i),
                       child: Container(
                         decoration: BoxDecoration(
-                          color: l.$5,
+                          color: kidFace(l.$5),
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: [BoxShadow(color: Color.lerp(l.$5, Colors.black, 0.3)!, offset: const Offset(0, 4))],
                         ),
@@ -226,7 +226,7 @@ class _LetterPageState extends State<_LetterPage> {
                 width: 170,
                 height: 170,
                 decoration: BoxDecoration(
-                  color: color,
+                  color: kidFace(color),
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 6),
                   boxShadow: [BoxShadow(color: color.withValues(alpha: 0.45), blurRadius: 22, offset: const Offset(0, 10))],
@@ -253,7 +253,7 @@ class _LetterPageState extends State<_LetterPage> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('$name… كما في', style: TextStyle(fontSize: 14, color: C.muted, fontWeight: FontWeight.w700)),
-              FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(word, maxLines: 1, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 40, color: color, height: 1.4))),
+              FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(word, maxLines: 1, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 40, color: kidInk(color), height: 1.4))),
             ]),
           ),
         ]),
@@ -271,7 +271,7 @@ class _LetterPageState extends State<_LetterPage> {
                 padding: const EdgeInsets.symmetric(vertical: S.sm),
                 decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(18), boxShadow: cardShadow, border: C.dark ? Border.all(color: C.border) : null),
                 child: Column(children: [
-                  Text(shape, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 40, color: color, height: 1.4)),
+                  Text(shape, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 40, color: kidInk(color), height: 1.4)),
                   FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: TextStyle(fontSize: 12.5, color: C.muted, fontWeight: FontWeight.w700))),
                 ]),
               ),
@@ -581,7 +581,7 @@ class _WordGameState extends State<WordGame> {
         duration: const Duration(milliseconds: 350),
         transitionBuilder: (c, a) => ScaleTransition(scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack), child: c),
         child: complete
-            ? Center(key: const ValueKey('word'), child: Text(word, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 46, color: color, height: 1.5)))
+            ? Center(key: const ValueKey('word'), child: Text(word, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 46, color: kidInk(color), height: 1.5)))
             : Row(
                 key: const ValueKey('boxes'),
                 mainAxisAlignment: MainAxisAlignment.center,

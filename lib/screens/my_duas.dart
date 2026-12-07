@@ -509,7 +509,7 @@ class _PraySessionState extends State<_PraySession> {
           ),
           Padding(
             padding: const EdgeInsets.only(top: S.sm),
-            child: Text('الدعاء ${toAr(i + 1)} من ${toAr(n)}', style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700)),
+            child: Text('الدعاء ${toAr(i + 1)} من ${toAr(n)}', style: const TextStyle(color: C.onFillSoft, fontWeight: FontWeight.w700)),
           ),
           Expanded(
             child: PageView.builder(
@@ -527,7 +527,7 @@ class _PraySessionState extends State<_PraySession> {
                       const SizedBox(height: 6),
                       Text(
                         (d['who'] ?? '').toString().isNotEmpty ? '${kk.$2} · ${d['who']}' : kk.$2,
-                        style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700),
+                        style: const TextStyle(color: C.onFillSoft, fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: S.lg),
                       Text(d['text'] ?? '', textAlign: TextAlign.center, style: TextStyle(fontFamily: isAyahText('${d['text']}') ? F.quran : F.serif, color: Colors.white, fontSize: 25, height: 2.1)),

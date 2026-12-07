@@ -374,7 +374,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 3),
             padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)),
             child: Column(children: [Text(toAr(v), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 22)), Text(l, style: const TextStyle(color: C.onPrimaryMuted, fontSize: 11))]),
           ),
         );

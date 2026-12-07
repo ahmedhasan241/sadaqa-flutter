@@ -551,7 +551,7 @@ class _DuaScreenState extends State<DuaScreen> {
 
   Widget _pill(String v, String l) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(99)),
+        decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(99)),
         child: Text.rich(TextSpan(children: [
           TextSpan(text: '$v ', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
           TextSpan(text: l, style: const TextStyle(color: C.onPrimaryMuted, fontSize: 12)),
@@ -731,7 +731,7 @@ class _GuidedDuasState extends State<_GuidedDuas> {
                         style: TextStyle(fontFamily: quran ? F.quran : F.serif, color: Colors.white, fontSize: 25, height: 2.1)),
                   ),
                 ),
-                if (d['source'] != null) Padding(padding: const EdgeInsets.only(top: S.md), child: Text(d['source'], textAlign: TextAlign.center, style: const TextStyle(color: Colors.white54, fontSize: 12.5))),
+                if (d['source'] != null) Padding(padding: const EdgeInsets.only(top: S.md), child: Text(d['source'], textAlign: TextAlign.center, style: const TextStyle(color: C.onFillSoft, fontSize: 12.5))),
               ]),
             );
           },
@@ -743,7 +743,7 @@ class _GuidedDuasState extends State<_GuidedDuas> {
           child: SizedBox(
             height: 56,
             child: FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: C.gold, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md))),
+              style: FilledButton.styleFrom(backgroundColor: C.goldFill, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md))),
               onPressed: _next,
               icon: const Icon(Icons.front_hand_rounded),
               label: Text(i + 1 >= n ? 'آمين — انتهيت' : 'آمين — التالي', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),

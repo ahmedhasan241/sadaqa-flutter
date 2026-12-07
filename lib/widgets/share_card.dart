@@ -189,7 +189,7 @@ class _ShareSheetState extends State<_ShareSheet> {
                 Expanded(
                   flex: 2,
                   child: FilledButton.icon(
-                    style: FilledButton.styleFrom(backgroundColor: C.gold, minimumSize: const Size.fromHeight(46)),
+                    style: FilledButton.styleFrom(backgroundColor: C.goldFill, minimumSize: const Size.fromHeight(46)),
                     onPressed: busy ? null : _share,
                     icon: const Icon(Icons.image_rounded),
                     label: Text(busy ? 'جارٍ التجهيز…' : 'مشاركة كصورة'),

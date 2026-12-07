@@ -144,7 +144,7 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
                 decoration: BoxDecoration(shape: BoxShape.circle, color: tint, boxShadow: raisedShadow),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Text(toAr(Challenges.counterToday(s)), style: const TextStyle(color: Colors.white, fontSize: 48, fontWeight: FontWeight.w700)),
-                  Text('من ${toAr(c['count'])} — اضغط للعدّ', style: const TextStyle(color: Colors.white70)),
+                  Text('من ${toAr(c['count'])} — اضغط للعدّ', style: const TextStyle(color: C.onFillSoft)),
                 ]),
               ),
             ),

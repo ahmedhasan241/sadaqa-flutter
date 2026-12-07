@@ -250,7 +250,7 @@ class _FastingScreenState extends State<FastingScreen> {
           fit: BoxFit.scaleDown,
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(toAr(d.day), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: done ? Colors.white : (future ? C.muted : C.text))),
-          Text(toAr(f.h.d), style: TextStyle(fontSize: 10, color: done ? Colors.white70 : C.muted)),
+          Text(toAr(f.h.d), style: TextStyle(fontSize: 10, color: done ? C.onFillSoft : C.muted)),
           Container(
             width: 5,
             height: 5,

@@ -275,7 +275,7 @@ class _LibraryListScreenState extends State<LibraryListScreen> {
               padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.md),
               onTap: () => go(context, BookScreen(book: b)),
               child: Row(children: [
-                Container(width: 40, height: 52, decoration: BoxDecoration(color: C.primary, borderRadius: BorderRadius.circular(6)), child: Icon(Icons.menu_book_rounded, color: C.gold, size: 20)),
+                Container(width: 40, height: 52, decoration: BoxDecoration(color: C.primaryFill, borderRadius: BorderRadius.circular(6)), child: Icon(Icons.menu_book_rounded, color: C.goldOnDark, size: 20)),
                 const SizedBox(width: S.md),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

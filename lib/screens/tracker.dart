@@ -177,7 +177,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
                 margin: const EdgeInsetsDirectional.only(end: 6),
                 decoration: BoxDecoration(color: dateKey(d) == dateKey(day) ? C.primary : C.card, borderRadius: BorderRadius.circular(14), boxShadow: cardShadow),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text(weekdays[d.weekday % 7], maxLines: 1, style: TextStyle(fontSize: 10.5, color: dateKey(d) == dateKey(day) ? Colors.white70 : C.muted)),
+                  Text(weekdays[d.weekday % 7], maxLines: 1, style: TextStyle(fontSize: 10.5, color: dateKey(d) == dateKey(day) ? C.onFillSoft : C.muted)),
                   Text(toAr(d.day), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17, color: dateKey(d) == dateKey(day) ? Colors.white : C.text)),
                   Text('${toAr(_count(dateKey(d)))}/٥', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: dateKey(d) == dateKey(day) ? C.gold : C.muted)),
                 ]),
@@ -267,7 +267,7 @@ class _TodayCard extends StatelessWidget {
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(99)),
+            decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(99)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Pulse(active: streak > 0, child: Icon(Icons.local_fire_department_rounded, color: streak > 0 ? const Color(0xFFFFA24A) : Colors.white38, size: 20)),
               const SizedBox(width: 4),

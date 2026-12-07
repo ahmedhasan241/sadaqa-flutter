@@ -141,7 +141,7 @@ class _AlarmScreenState extends State<AlarmScreen> {
                               height: 60,
                               child: FilledButton.icon(
                                 onPressed: _stop,
-                                style: FilledButton.styleFrom(backgroundColor: C.gold, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.xl)), textStyle: const TextStyle(fontFamily: F.ui, fontSize: 19, fontWeight: FontWeight.w700)),
+                                style: FilledButton.styleFrom(backgroundColor: C.goldFill, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.xl)), textStyle: const TextStyle(fontFamily: F.ui, fontSize: 19, fontWeight: FontWeight.w700)),
                                 icon: const Icon(Icons.stop_circle_rounded, size: 26),
                                 label: const Text('إيقاف المنبه'),
                               ),

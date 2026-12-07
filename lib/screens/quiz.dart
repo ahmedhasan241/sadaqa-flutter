@@ -137,7 +137,7 @@ class _QuizScreenState extends State<QuizScreen> {
         child: const Row(children: [
           Icon(Icons.groups_rounded, color: Colors.white),
           SizedBox(width: S.md),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('تحدي العائلة', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17)), Text('من ٢ إلى ٤ لاعبين بالدور على هاتف واحد', style: TextStyle(color: Colors.white70))])),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('تحدي العائلة', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17)), Text('من ٢ إلى ٤ لاعبين بالدور على هاتف واحد', style: TextStyle(color: C.onFillSoft))])),
           Icon(Icons.chevron_right_rounded, color: Colors.white),
         ]),
       ),

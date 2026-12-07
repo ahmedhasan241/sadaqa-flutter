@@ -325,7 +325,7 @@ class _CatchGameState extends State<CatchGame> with SingleTickerProviderStateMix
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 18, color: color),
           const SizedBox(width: 4),
-          Text(text, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: color)),
+          Text(text, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: kidInk(color))),
         ]),
       );
 
@@ -574,14 +574,14 @@ class _MemoryCard extends StatelessWidget {
                         Flexible(child: FittedBox(child: Padding(padding: const EdgeInsets.all(4), child: Icon(icon, color: color, size: 40)))),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 2),
-                          child: FittedBox(fit: BoxFit.scaleDown, child: Text(word, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: color))),
+                          child: FittedBox(fit: BoxFit.scaleDown, child: Text(word, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: kidInk(color)))),
                         ),
                       ]),
                     ),
                   )
                 : Container(
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: [Color(0xFFF7B35E), Color(0xFFE0773A)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                      gradient: LinearGradient(colors: kidGrad(const [Color(0xFFF7B35E), Color(0xFFE0773A)]), begin: Alignment.topLeft, end: Alignment.bottomRight),
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: const [BoxShadow(color: Color(0xFFB85A22), offset: Offset(0, 3))],
                     ),
@@ -609,7 +609,7 @@ class _Pill extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 18, color: color),
           const SizedBox(width: 6),
-          Text(text, style: TextStyle(fontWeight: FontWeight.w800, color: color, fontSize: 13.5)),
+          Text(text, style: TextStyle(fontWeight: FontWeight.w800, color: kidInk(color), fontSize: 13.5)),
         ]),
       );
 }
@@ -805,7 +805,7 @@ class _OrderGameState extends State<OrderGame> {
                 Container(
                   width: 44,
                   height: 44,
-                  decoration: BoxDecoration(gradient: LinearGradient(colors: [kidTints[i % kidTints.length], Color.lerp(kidTints[i % kidTints.length], Colors.black, 0.2)!]), borderRadius: BorderRadius.circular(14)),
+                  decoration: BoxDecoration(gradient: LinearGradient(colors: [kidFace(kidTints[i % kidTints.length]), Color.lerp(kidFace(kidTints[i % kidTints.length]), Colors.black, 0.2)!]), borderRadius: BorderRadius.circular(14)),
                   child: Icon(steps[i].$1, color: Colors.white, size: 24),
                 ),
                 const SizedBox(width: S.md),
@@ -949,12 +949,12 @@ class _NextAyahGameState extends State<NextAyahGame> {
       Container(
         padding: const EdgeInsets.fromLTRB(S.lg, S.md, S.lg, S.lg),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [Color(0xFF3FA37A), Color(0xFF237A57)], begin: Alignment.topRight, end: Alignment.bottomLeft),
+          gradient: LinearGradient(colors: kidGrad(const [Color(0xFF3FA37A), Color(0xFF237A57)]), begin: Alignment.topRight, end: Alignment.bottomLeft),
           borderRadius: BorderRadius.circular(R.lg),
           boxShadow: raisedShadow,
         ),
         child: Column(children: [
-          Text('سورة ${surahName(s)}، الآية ${toAr(k + 1)}', style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700)),
+          Text('سورة ${surahName(s)}، الآية ${toAr(k + 1)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
           const SizedBox(height: S.sm),
           Text(ayat[s]![k], textAlign: TextAlign.center, style: quranText.copyWith(color: Colors.white)),
         ]),
@@ -1089,7 +1089,7 @@ class _DuaMatchGameState extends State<DuaMatchGame> {
       Container(
         padding: const EdgeInsets.all(S.lg),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [Color(0xFFF2A14A), Color(0xFFD9692E)], begin: Alignment.topRight, end: Alignment.bottomLeft),
+          gradient: LinearGradient(colors: kidGrad(const [Color(0xFFF2A14A), Color(0xFFD9692E)]), begin: Alignment.topRight, end: Alignment.bottomLeft),
           borderRadius: BorderRadius.circular(R.lg),
           boxShadow: raisedShadow,
         ),
@@ -1097,7 +1097,7 @@ class _DuaMatchGameState extends State<DuaMatchGame> {
           Pop(key: ValueKey(i), child: Text('${d['emoji'] ?? '🤲'}', style: const TextStyle(fontSize: 52))),
           const SizedBox(height: S.xs),
           Text('${d['title'] ?? ''}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22)),
-          const Text('ماذا نقول؟', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 15)),
+          const Text('ماذا نقول؟', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
         ]),
       ),
       for (final (k, o) in options.indexed)

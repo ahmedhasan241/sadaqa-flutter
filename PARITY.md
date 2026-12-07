@@ -46,6 +46,14 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
 
+## New in v1.33.2 (app and web): readable colours in both looks
+
+- The playing podcast episode (web) sat on a fixed cream fill, so its light dark-look text vanished; it now uses a clay edge on `goldSoft`. The same fixed light fills went from radio/listen rows, the Quran index, hifz ayahs, quiz wrong answers, season rows, lessons, learn quotes and kids stickers.
+- Banner gradients (`G` primary/gold/sky/rose, season looks, plan colours in `plans.json`, Hisn/Sunnah duas, the iqama card) start darker so cream and white text keep 4.5:1. Stat chips, pills (garden, sadaqat log, tracker streak, deceased, seerah range, daily hadith grade) and selected-chip count bubbles on them use a dark veil instead of a white one. The banner blob is 5%.
+- White buttons on the dark look use the fixed deep fills (`FILL` / `C.*Fill`), not the accents that turn light.
+- Kids: tiles, buttons and games deepen their bright colours for white text (`kidFace` / `kidGrad`); kid colours used as text on a card go through `kidInk` (deeper on light, lighter on dark).
+- Secondary white text on fills is 90% (`C.onFillSoft` in Flutter) instead of 55–75%; the mushaf night bar is dark; the date converter label uses `goldLight`.
+
 ## New in v1.33.1 (app and web): spacing between cards
 
 - Web: a component that returned a fragment of cards inside `Screen` got no gap between them (Screen spaces only its own children). Volunteer fasting (the coming days, «سجلّي», kinds, rulings), «أحبابنا» (both «أحبابي» and «ادعُ للجميع») and the kids' Names of Allah «تعلّم» now return a `View` with `gap: S.md`. The library list leaves room between a century label and the first book under it.

@@ -94,7 +94,7 @@ class _GreetingsScreenState extends State<GreetingsScreen> {
                 Icon(g.icon, color: Colors.white, size: 20),
                 const SizedBox(width: S.sm),
                 Expanded(child: Text(g.kind, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15))),
-                if (name.text.trim().isNotEmpty) Text('إلى ${name.text.trim()}', style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+                if (name.text.trim().isNotEmpty) Text('إلى ${name.text.trim()}', style: const TextStyle(color: C.onFillSoft, fontSize: 12.5)),
               ]),
             ),
             Padding(

@@ -276,13 +276,13 @@ class _KidsTeacherScreenState extends State<KidsTeacherScreen> {
           _chip(
             onTap: () => setState(() => showAll = !showAll),
             border: _blue.withValues(alpha: 0.55),
-            child: Text(showAll ? 'عرض أقل' : 'كل السور (${toAr(list.length)})', maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: _blue)),
+            child: Text(showAll ? 'عرض أقل' : 'كل السور (${toAr(list.length)})', maxLines: 1, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: kidInk(_blue))),
           ),
       ]),
       Container(
         padding: const EdgeInsets.all(S.lg),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [_blue, _blueDark], begin: Alignment.topRight, end: Alignment.bottomLeft),
+          gradient: LinearGradient(colors: kidGrad(const [_blue, _blueDark]), begin: Alignment.topRight, end: Alignment.bottomLeft),
           borderRadius: BorderRadius.circular(R.lg),
           boxShadow: raisedShadow,
         ),
@@ -297,7 +297,7 @@ class _KidsTeacherScreenState extends State<KidsTeacherScreen> {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
-                child: Text('${arCount(_count(s), ayahsN)}، ${t.short}', maxLines: 1, style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13)),
+                child: Text('${arCount(_count(s), ayahsN)}، ${t.short}', maxLines: 1, style: TextStyle(color: Colors.white, fontSize: 13)),
               ),
             ]),
           ),
@@ -364,12 +364,12 @@ class _KidsTeacherScreenState extends State<KidsTeacherScreen> {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
-                  child: Text(x.name, maxLines: 1, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, height: 1.6, color: on ? _blue : C.text)),
+                  child: Text(x.name, maxLines: 1, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, height: 1.6, color: on ? kidInk(_blue) : C.text)),
                 ),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
-                  child: Text(x.note, maxLines: 1, style: TextStyle(color: C.muted, fontSize: 11.5, height: 1.5)),
+                  child: Text(x.note, maxLines: 1, style: TextStyle(color: on ? C.text : C.muted, fontSize: 11.5, height: 1.5)),
                 ),
               ]),
             ),
@@ -425,7 +425,7 @@ class _KidsTeacherScreenState extends State<KidsTeacherScreen> {
       selected: on,
       child: _chip(
         onTap: () => _choose(n),
-        color: on ? _blue : null,
+        color: on ? kidFace(_blue) : null,
         border: on ? _blue : null,
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (star) ...[Icon(Icons.star_rounded, size: 15, color: on ? Colors.white : _gold), const SizedBox(width: 3)],
@@ -436,7 +436,7 @@ class _KidsTeacherScreenState extends State<KidsTeacherScreen> {
   }
 
   Widget _ayahRow(int a, String text, bool active, bool isPlaying) {
-    final ink = Color.lerp(_blue, Colors.black, 0.1)!;
+    final ink = kidInk(_blue);
     return KeyedSubtree(
       key: _rows.putIfAbsent(a, GlobalKey.new),
       child: Semantics(
@@ -459,7 +459,7 @@ class _KidsTeacherScreenState extends State<KidsTeacherScreen> {
                 width: 36,
                 height: 36,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: active ? _blue : _blue.withValues(alpha: 0.14), shape: BoxShape.circle),
+                decoration: BoxDecoration(color: active ? kidFace(_blue) : _blue.withValues(alpha: 0.14), shape: BoxShape.circle),
                 child: active
                     ? Pulse(active: isPlaying, scale: 1.15, ms: 900, child: Icon(isPlaying ? Icons.volume_up_rounded : Icons.pause_rounded, size: 17, color: Colors.white))
                     : a == 0

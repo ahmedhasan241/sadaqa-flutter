@@ -210,7 +210,7 @@ class _FamilyQuizScreenState extends State<FamilyQuizScreen> {
           ),
           child: Column(children: [
             Text('دور: ${_name(p)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 20)),
-            Text('الجولة ${toAr(round)} من ${toAr(rounds)}', style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
+            Text('الجولة ${toAr(round)} من ${toAr(rounds)}', style: const TextStyle(color: C.onFillSoft, fontWeight: FontWeight.w600)),
             const SizedBox(height: S.md),
             Text('${q['q'] ?? ''}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18.5, height: 1.7)),
           ]),

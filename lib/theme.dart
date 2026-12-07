@@ -22,9 +22,11 @@ class C {
   static Color get danger => dark ? const Color(0xFFE2726A) : const Color(0xFFB4413A);
   static Color get sky => dark ? const Color(0xFF63A9C9) : const Color(0xFF2D6E8E);
   static Color get skySoft => dark ? const Color(0xFF16303B) : const Color(0xFFE2EEF4);
-  static Color get rose => dark ? const Color(0xFFD9877D) : const Color(0xFFB0574E);
+  static Color get rose => dark ? const Color(0xFFD9877D) : const Color(0xFF9E4A41);
   static Color get roseSoft => dark ? const Color(0xFF3A2523) : const Color(0xFFF7E7E3);
   static const onPrimaryMuted = Color(0xFFE6ECD6);
+  /// Secondary white text on a deep fill or banner: 90% so it keeps 4.5:1 (white70 dropped to ~3.5:1).
+  static const onFillSoft = Color(0xE6FFFFFF);
   /// Cream for text on olive or dark banners (stays light on both themes).
   static const goldLight = Color(0xFFF7EBDD);
   /// Light clay for icons and marks on olive or dark banners (stays bright in both modes).
@@ -42,12 +44,13 @@ class C {
 }
 
 /// Hero gradients (top → bottom).
+/// Banner gradients. The light end stays dark enough for cream and white text (v1.33.2).
 class G {
-  static const primary = [Color(0xFF5A6F2C), Color(0xFF2F3C17)];
-  static const gold = [Color(0xFFCF7A4E), Color(0xFF9E4826)];
+  static const primary = [Color(0xFF536729), Color(0xFF2F3C17)];
+  static const gold = [Color(0xFF984B29), Color(0xFF7A361B)];
   static const night = [Color(0xFF24486B), Color(0xFF12273D)];
-  static const rose = [Color(0xFFC4685E), Color(0xFF8C3B33)];
-  static const sky = [Color(0xFF3A86A8), Color(0xFF1F4F68)];
+  static const rose = [Color(0xFF954A41), Color(0xFF73302A)];
+  static const sky = [Color(0xFF2D6680), Color(0xFF1A4357)];
   static const dusk = [Color(0xFF3F5527), Color(0xFF26331A)];
 }
 

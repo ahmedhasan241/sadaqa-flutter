@@ -315,7 +315,7 @@ class _HeroState extends State<_Hero> {
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: 8),
-          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(99), border: Border.all(color: Colors.white54)),
+          decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(99), border: Border.all(color: Colors.white54)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, color: Colors.white, size: 18),
             const SizedBox(width: 6),
@@ -336,7 +336,7 @@ class _HeroState extends State<_Hero> {
     final progress = next == null ? 1.0 : (total - from) / (next.$1 - from);
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFF6CC3E8), Color(0xFF3A86A8)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+        gradient: LinearGradient(colors: kidGrad(const [Color(0xFF6CC3E8), Color(0xFF3A86A8)]), begin: Alignment.topCenter, end: Alignment.bottomCenter),
         borderRadius: BorderRadius.circular(R.xl),
         boxShadow: raisedShadow,
       ),
@@ -586,7 +586,7 @@ class _DuaOfDay extends StatelessWidget {
             const SizedBox(width: S.sm),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('دعاء اليوم', style: TextStyle(color: Color(0xFFD9692E), fontWeight: FontWeight.w900, fontSize: 13)),
+                Text('دعاء اليوم', style: TextStyle(color: kidInk(const Color(0xFFD9692E)), fontWeight: FontWeight.w900, fontSize: 13)),
                 Text('${dua['title'] ?? ''}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: C.text)),
               ]),
             ),
@@ -648,7 +648,7 @@ class _HubTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(S.md, S.md, S.md, S.md),
         decoration: BoxDecoration(
-          gradient: LinearGradient(colors: c, begin: Alignment.topRight, end: Alignment.bottomLeft),
+          gradient: LinearGradient(colors: kidGrad(c), begin: Alignment.topRight, end: Alignment.bottomLeft),
           borderRadius: BorderRadius.circular(24),
           boxShadow: [BoxShadow(color: c.last.withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 6))],
         ),
@@ -676,13 +676,13 @@ class _HubTile extends StatelessWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerStart,
-              child: Text(section.sub, maxLines: 1, style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 12.5, height: 1.5)),
+              child: Text(section.sub, maxLines: 1, style: TextStyle(color: Colors.white, fontSize: 12.5, height: 1.5)),
             ),
             if (badge != null) ...[
               const SizedBox(height: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(99)),
+                decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(99)),
                 child: Text(badge!, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
               ),
             ],
@@ -871,7 +871,7 @@ class _KidsSectionScreenState extends State<KidsSectionScreen> {
                 width: 50,
                 height: 50,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(gradient: LinearGradient(colors: [_tint(i), Color.lerp(_tint(i), Colors.black, 0.2)!]), borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(gradient: LinearGradient(colors: [kidFace(_tint(i)), Color.lerp(kidFace(_tint(i)), Colors.black, 0.2)!]), borderRadius: BorderRadius.circular(16)),
                 child: Text(toAr(i + 1), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 19)),
               ),
               const SizedBox(width: S.md),
@@ -909,7 +909,7 @@ class _KidsSectionScreenState extends State<KidsSectionScreen> {
             const SizedBox(width: S.md),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${x['title'] ?? ''}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: c)),
+                Text('${x['title'] ?? ''}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: kidInk(c))),
                 const SizedBox(height: 2),
                 Text('${x['body'] ?? ''}', style: TextStyle(fontSize: 15, height: 1.8, color: C.text)),
               ]),
@@ -980,7 +980,7 @@ class _KidsSectionScreenState extends State<KidsSectionScreen> {
       ),
       Container(
         padding: const EdgeInsets.all(S.lg),
-        decoration: BoxDecoration(gradient: LinearGradient(colors: widget.colors, begin: Alignment.topRight, end: Alignment.bottomLeft), borderRadius: BorderRadius.circular(R.lg), boxShadow: raisedShadow),
+        decoration: BoxDecoration(gradient: LinearGradient(colors: kidGrad(widget.colors), begin: Alignment.topRight, end: Alignment.bottomLeft), borderRadius: BorderRadius.circular(R.lg), boxShadow: raisedShadow),
         child: Text('${q['q'] ?? ''}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19, height: 1.7, color: Colors.white)),
       ),
       for (final (k, o) in options.indexed)

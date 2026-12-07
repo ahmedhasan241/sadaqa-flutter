@@ -168,7 +168,7 @@ class _TrueFalseGameState extends State<TrueFalseGame> with SingleTickerProvider
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: c, width: 3)),
-          child: Text(t, style: TextStyle(color: c, fontWeight: FontWeight.w900, fontSize: 20, height: 1.5)),
+          child: Text(t, style: TextStyle(color: kidInk(c), fontWeight: FontWeight.w900, fontSize: 20, height: 1.5)),
         ),
       );
 

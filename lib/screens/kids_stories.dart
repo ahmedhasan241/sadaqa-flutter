@@ -222,13 +222,13 @@ class _StoryReaderState extends State<StoryReader> {
       if (ayah != null && '${ayah['text'] ?? ''}'.isNotEmpty) ...[
         Container(
           padding: const EdgeInsets.fromLTRB(S.lg, S.md, S.lg, S.md),
-          decoration: BoxDecoration(gradient: LinearGradient(colors: colors, begin: Alignment.topRight, end: Alignment.bottomLeft), borderRadius: BorderRadius.circular(R.lg), boxShadow: raisedShadow),
+          decoration: BoxDecoration(gradient: LinearGradient(colors: kidGrad(colors), begin: Alignment.topRight, end: Alignment.bottomLeft), borderRadius: BorderRadius.circular(R.lg), boxShadow: raisedShadow),
           child: Column(children: [
-            const Text('قال الله تعالى', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700)),
+            const Text('قال الله تعالى', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
             const SizedBox(height: S.xs),
             Text('﴿${'${ayah['text']}'.replaceFirst(RegExp(r'^۞\s*'), '')}﴾', textAlign: TextAlign.center, style: quranStyle.copyWith(color: Colors.white, fontSize: 21, height: 1.9)),
             const SizedBox(height: S.xs),
-            Text('سورة ${surahName(ayah['s'])}، الآية ${toAr((ayah['a'] as num?)?.toInt() ?? 0)}', style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+            Text('سورة ${surahName(ayah['s'])}، الآية ${toAr((ayah['a'] as num?)?.toInt() ?? 0)}', style: const TextStyle(color: Colors.white, fontSize: 12.5)),
           ]),
         ),
         const SizedBox(height: S.md),
@@ -308,7 +308,7 @@ class _Art extends StatelessWidget {
           width: 150,
           height: 150,
           decoration: BoxDecoration(
-            gradient: LinearGradient(colors: colors, begin: Alignment.topRight, end: Alignment.bottomLeft),
+            gradient: LinearGradient(colors: kidGrad(colors), begin: Alignment.topRight, end: Alignment.bottomLeft),
             shape: BoxShape.circle,
             boxShadow: [BoxShadow(color: colors.last.withValues(alpha: 0.4), blurRadius: 24, offset: const Offset(0, 10))],
           ),
