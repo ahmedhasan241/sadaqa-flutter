@@ -28,6 +28,8 @@ object AdhanAlarm {
     private const val SNOOZED = "snoozed"
     private const val REQ_NEXT = 7100
     private const val REQ_TEST = 7101
+    private const val REQ_SOFT = 7102
+    private const val LAST = "last"
     const val ACTION_FIRE = "com.sadaqa.sadaqa_flutter.ADHAN_FIRE"
 
     /** An alarm that arrives this late (the clock was moved on, the phone was off) is skipped. */
@@ -49,7 +51,10 @@ object AdhanAlarm {
             arr.put(JSONObject(m))
         }
         prefs(context).edit().putString(KEY, arr.toString()).apply()
-        armNext(context, System.currentTimeMillis())
+        // From the last one handled (at most a few seconds back), not from now: an event due while the
+        // app was handing the plan over is armed in the past, so it rings at once instead of being lost.
+        val now = System.currentTimeMillis()
+        armNext(context, maxOf(handledUpTo(context), now - 10_000L))
     }
 
     /** Planned and snoozed events together, the snoozes that are long gone dropped. */
@@ -71,28 +76,83 @@ object AdhanAlarm {
         return out
     }
 
-    /** The next event after [after], if any. */
-    fun next(context: Context, after: Long): JSONObject? = all(context).filter { it.optLong("at") > after }.minByOrNull { it.optLong("at") }
-
-    /** Arms the first event after [after]; with none left, takes the alarm down. */
-    fun armNext(context: Context, after: Long) {
-        val next = next(context, after)
-        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        if (next == null) {
-            pending(context, REQ_NEXT, 0, null, PendingIntent.FLAG_NO_CREATE)?.let { am.cancel(it); it.cancel() }
-            return
-        }
-        val at = next.getLong("at")
-        arm(context, am, at, pending(context, REQ_NEXT, at, null, PendingIntent.FLAG_UPDATE_CURRENT)!!)
+    /**
+     * Real alarms — the adhan, the prayer alarms and the person's alerts that ring until stopped — are
+     * alarm clocks (Android shows the next one by the clock and in the shade). The quiet ones (before
+     * the adhan, the iqama, a short alert of one's own) are plain exact alarms: as alarm clocks they
+     * showed in the status bar as «the next alarm» at times that looked wrong.
+     */
+    private fun loud(e: JSONObject) = when (e.optString("kind", "adhan")) {
+        "adhan", "alarm" -> true
+        "custom" -> e.optBoolean("loop")
+        else -> false
     }
 
-    /** The events due at [at] (several can share a minute), louder kinds first. */
-    fun dueAt(context: Context, at: Long): List<JSONObject> = all(context).filter { Math.abs(it.optLong("at") - at) < 1000 }.sortedByDescending {
-        when (it.optString("kind", "adhan")) {
-            "adhan", "alarm" -> 3
-            "custom" -> 2
-            else -> 1
+    fun rank(e: JSONObject) = when (e.optString("kind", "adhan")) {
+        "adhan", "alarm" -> 3
+        "custom" -> 2
+        else -> 1
+    }
+
+    /** The next event after [after] (of one kind of chain, or any), if any. */
+    fun next(context: Context, after: Long, loudOnly: Boolean? = null): JSONObject? =
+        all(context).filter { it.optLong("at") > after && (loudOnly == null || loud(it) == loudOnly) }.minByOrNull { it.optLong("at") }
+
+    /** Arms the first loud and the first quiet event after [after]; with none left, takes the alarm down. */
+    fun armNext(context: Context, after: Long) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        for ((req, isLoud) in listOf(REQ_NEXT to true, REQ_SOFT to false)) {
+            val next = next(context, after, isLoud)
+            if (next == null) {
+                pending(context, req, 0, null, PendingIntent.FLAG_NO_CREATE)?.let { am.cancel(it); it.cancel() }
+                continue
+            }
+            val at = next.getLong("at")
+            val pi = pending(context, req, at, null, PendingIntent.FLAG_UPDATE_CURRENT)!!
+            if (isLoud) arm(context, am, at, pi) else armQuiet(am, at, pi)
         }
+    }
+
+    /**
+     * What to play when an alarm goes off at [now]: every event not handled yet, from the last
+     * [STALE_MS] — not only the one at the alarm's own moment. Before v1.35 an alarm Android held back
+     * (battery saving on some phones) played the old event and skipped the one really due: the alarm
+     * rang after the adhan and the adhan was lost. An alarm whose time to ring is over is left out.
+     * Louder kinds first, then by time, so the latest of equal rank is the one heard.
+     */
+    fun due(context: Context, now: Long): List<JSONObject> {
+        val p = prefs(context)
+        val last = p.getLong(LAST, 0L)
+        val from = maxOf(last, now - STALE_MS)
+        val list = ArrayList<JSONObject>()
+        var upTo = maxOf(last, now)
+        for (e in all(context)) {
+            val at = e.optLong("at")
+            if (at <= last || at > now + 1500) continue
+            upTo = maxOf(upTo, at)
+            if (at <= from) {
+                AlertLog.add(context, e, at, now, "late") // came too late to be worth a sound
+                continue
+            }
+            val until = e.optLong("until", 0L)
+            if (until > 0 && now > until - 30_000L) {
+                AlertLog.add(context, e, at, now, "expired")
+                continue
+            }
+            list.add(e)
+        }
+        p.edit().putLong(LAST, upTo).apply()
+        return list.sortedWith(compareByDescending<JSONObject> { rank(it) }.thenBy { it.optLong("at") })
+    }
+
+    /** Where the planned events stand: the latest moment already handled (see [due]). */
+    fun handledUpTo(context: Context): Long = prefs(context).getLong(LAST, 0L)
+
+    /** The clock was moved back: events after the new time may still be due. */
+    fun clockChanged(context: Context) {
+        val now = System.currentTimeMillis()
+        val p = prefs(context)
+        if (p.getLong(LAST, 0L) > now) p.edit().putLong(LAST, now).apply()
     }
 
     /** «جرّب»: one event at [at], outside the plan. */
@@ -143,6 +203,15 @@ object AdhanAlarm {
         }
     }
 
+    /** Exact and through Doze, without the alarm-clock icon; it may start the service too. */
+    private fun armQuiet(am: AlarmManager, at: Long, pi: PendingIntent) {
+        try {
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        } catch (_: SecurityException) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        }
+    }
+
     private fun pending(context: Context, req: Int, at: Long, event: String?, flag: Int): PendingIntent? {
         val i = Intent(context, AdhanReceiver::class.java).setAction(ACTION_FIRE).putExtra("at", at)
         if (event != null) i.putExtra("event", event)
@@ -175,7 +244,8 @@ object AdhanAlarm {
 class AdhanReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != AdhanAlarm.ACTION_FIRE) {
-            AdhanAlarm.armNext(context, System.currentTimeMillis())
+            if (intent.action == Intent.ACTION_TIME_CHANGED || intent.action == Intent.ACTION_TIMEZONE_CHANGED) AdhanAlarm.clockChanged(context)
+            AdhanAlarm.armNext(context, maxOf(System.currentTimeMillis(), AdhanAlarm.handledUpTo(context)))
             return
         }
         val at = intent.getLongExtra("at", 0L)
@@ -184,18 +254,17 @@ class AdhanReceiver : BroadcastReceiver() {
         // v1.33.3 alarms carried the adhan's title and body instead of an event.
         val legacy = intent.getStringExtra("title")?.let { JSONObject().put("at", at).put("kind", "adhan").put("title", it).put("body", intent.getStringExtra("body") ?: "") }
         val events = when {
-            test != null -> listOf(JSONObject(test))
-            else -> AdhanAlarm.dueAt(context, at).ifEmpty { listOfNotNull(legacy) }
+            test != null -> if (now - at <= AdhanAlarm.STALE_MS) listOf(JSONObject(test)) else emptyList()
+            else -> AdhanAlarm.due(context, now).ifEmpty { if (legacy != null && now - at <= AdhanAlarm.STALE_MS) listOf(legacy) else emptyList() }
         }
-        if (now - at <= AdhanAlarm.STALE_MS) {
-            for (e in events) {
-                try {
-                    AdhanService.start(context, e.toString())
-                } catch (_: Exception) {
-                    AdhanAlarm.fallback(context, e)
-                }
+        for (e in events) {
+            try {
+                AdhanService.start(context, e.toString())
+            } catch (_: Exception) {
+                AlertLog.add(context, e, e.optLong("at", at), now, "refused")
+                AdhanAlarm.fallback(context, e)
             }
         }
-        if (test == null) AdhanAlarm.armNext(context, maxOf(at, now))
+        if (test == null) AdhanAlarm.armNext(context, maxOf(now, AdhanAlarm.handledUpTo(context)))
     }
 }

@@ -41,6 +41,13 @@ class NotifySettings {
   int iqama = 15;
   bool iqamaAlert = false;
   bool duha = false;
+  // v1.35: the iqama per prayer (minutes after the adhan; a missing prayer uses [iqama]), since
+  // mosques wait longer at Fajr and less at Maghrib; and quiet hours, when the reminders, salawat and
+  // adhkar hold back (never the adhan, the alarms or the person's own alerts).
+  Map<String, int> iqamaBy = const {};
+  bool quietHours = false;
+  String quietFrom = '23:00';
+  String quietTo = '06:00';
 
   Map<String, dynamic> toJson() => {
     'prayers': prayers,
@@ -79,6 +86,10 @@ class NotifySettings {
     'iqama': iqama,
     'iqamaAlert': iqamaAlert,
     'duha': duha,
+    'iqamaBy': iqamaBy,
+    'quietHours': quietHours,
+    'quietFrom': quietFrom,
+    'quietTo': quietTo,
   };
 
   static NotifySettings fromJson(Map<String, dynamic> j) {
@@ -120,7 +131,11 @@ class NotifySettings {
       ..baqara = v('baqara', s.baqara)
       ..iqama = v('iqama', s.iqama)
       ..iqamaAlert = v('iqamaAlert', s.iqamaAlert)
-      ..duha = v('duha', s.duha);
+      ..duha = v('duha', s.duha)
+      ..iqamaBy = j['iqamaBy'] is Map ? {for (final e in (j['iqamaBy'] as Map).entries) '${e.key}': (e.value as num).toInt()} : s.iqamaBy
+      ..quietHours = v('quietHours', s.quietHours)
+      ..quietFrom = v('quietFrom', s.quietFrom)
+      ..quietTo = v('quietTo', s.quietTo);
     return s;
   }
 
@@ -149,6 +164,15 @@ class NotifySettings {
   }
   /// Minutes the alarm for [prayer] rings ahead of its adhan (0 = no alarm).
   int alarmMinutes(String prayer) => !alarms || !alarmFor.contains(prayer) ? 0 : (prayer == 'Fajr' ? alarmFajrBefore : alarmBefore);
+
+  /// Minutes from [prayer]'s adhan to its iqama.
+  int iqamaMinutes(String prayer) => iqamaBy[prayer] ?? iqama;
+
+  /// The minute of the day [hhmm] stands for.
+  static int minuteOfDay(String hhmm) {
+    final p = hhmm.split(':');
+    return (int.tryParse(p[0]) ?? 0) * 60 + (int.tryParse(p.length > 1 ? p[1] : '0') ?? 0);
+  }
 
   Future<void> save() => Store.set('notify', toJson());
 }

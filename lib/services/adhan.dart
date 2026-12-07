@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -66,7 +67,32 @@ class Adhan {
   /// One event at [at], outside the plan («جرّب»).
   static Future<bool> test(DateTime at, Map<String, dynamic> event) async => await _call<bool>('test', {'at': at.millisecondsSinceEpoch, 'event': event}) ?? false;
 
-  static Future<void> stop() => _call('stop');
+  /// Stops what is ringing; [how] is written in «سجل التنبيهات» ('stop', or 'mission' after a wake-up task).
+  static Future<void> stop({String how = 'stop'}) => _call('stop', {'how': how});
+
+  /// «سجل التنبيهات»: when each alert rang against its planned minute, and how it ended (oldest first).
+  static Future<List<Map<String, dynamic>>> log() async {
+    final s = await _call<String>('log');
+    if (s == null) return const [];
+    try {
+      return [for (final x in jsonDecode(s) as List) Map<String, dynamic>.from(x as Map)];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<void> clearLog() => _call('clearLog');
+
+  /// What is ringing now (its event), or null.
+  static Future<Map<String, dynamic>?> current() async {
+    final s = await _call<String>('current');
+    if (s == null) return null;
+    try {
+      return Map<String, dynamic>.from(jsonDecode(s) as Map);
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// «غفوة» for what is ringing; false when nothing was.
   static Future<bool> snooze() async => await _call<bool>('snooze') ?? false;

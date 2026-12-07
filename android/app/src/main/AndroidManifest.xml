@@ -62,7 +62,9 @@
         </receiver>
         <!-- flutter_local_notifications: scheduled alerts, reschedule after reboot, action buttons -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
-        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+        <!-- Instead of the plugin's ScheduledNotificationBootReceiver: drops what passed while the phone was off,
+             then calls it (NotifRestore.kt); it used to show all of those at once after a restart. -->
+        <receiver android:exported="false" android:name=".NotifRestore">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>

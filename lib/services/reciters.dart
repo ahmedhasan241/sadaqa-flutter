@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'store.dart';
 
@@ -6,10 +7,20 @@ class Moshaf {
   final int id;
   final String name, server, surahList;
   final int? qa; // QuranicAudio qari id
-  Moshaf(this.id, this.name, this.server, this.surahList, {this.qa});
+  /// A file per surah when the names don't follow `NNN.mp3` (extra reciters gathered from several places).
+  final Map<int, String>? files;
+  /// Selections (mostly recorded at gatherings): a file may hold only part of its surah.
+  final bool partial;
+  Moshaf(this.id, this.name, this.server, this.surahList, {this.qa, this.files, this.partial = false});
   Map<String, dynamic> toJson() => {'id': id, 'name': name, 'server': server, 'surah_list': surahList, if (qa != null) 'qa': qa};
   static Moshaf fromJson(Map j) => Moshaf(j['id'], j['name'], j['server'], j['surah_list'] ?? '', qa: j['qa']);
   List<int> get surahs => surahList.split(',').map((x) => int.tryParse(x) ?? 0).where((x) => x > 0).toList();
+
+  /// The audio of surah [n].
+  String url(int n) => files?[n] ?? surahUrl(server, n);
+
+  /// The whole Quran, file after file in `NNN.mp3`: it can be the mushaf's default reciter, which plays on to the end.
+  bool get complete => files == null && !partial && surahs.length == 114;
 }
 
 class Reciter {
@@ -77,17 +88,49 @@ Future<dynamic> _cached(String key, String url) async {
   }
 }
 
+/// Where a bundled reciter's files come from (shown with them), or null for mp3quran and QuranicAudio.
+String? sourceName(String src) => switch (src) {
+      'archive' => 'أرشيف الإنترنت (archive.org)',
+      'tvquran' => 'تي في قرآن (tvquran.com)',
+      'mah-site' => 'الموقع الرسمي للقارئ',
+      _ => null,
+    };
+
+/// Reciters neither mp3quran nor QuranicAudio has (Mohamed Ahmed Hassan, al-Shahat Anwar, the Egyptian
+/// radio sheikhs…), bundled with the app: `assets/data/extra_reciters.json` (Internet Archive, TvQuran and
+/// the reciter's own site; only the surahs whose files were checked).
+Future<List<Reciter>> extraReciters() async {
+  final j = jsonDecode(await rootBundle.loadString('assets/data/extra_reciters.json')) as Map;
+  var id = 800000;
+  return [
+    for (final r in j['reciters'] as List)
+      Reciter('${r['id']}', '${r['name']}', '${(r['moshaf'] as List).first['src']}', [
+        for (final m in r['moshaf'] as List)
+          Moshaf(id++, '${m['name']}', '${m['server'] ?? ''}', (m['surahs'] as List).join(','),
+              files: m['files'] == null ? null : {for (final e in (m['files'] as Map).entries) int.parse('${e.key}'): '${e.value}'},
+              partial: m['partial'] == true),
+      ]),
+  ];
+}
+
 class Reciters {
   static List<Reciter>? _all;
 
-  /// Every reciter from mp3quran and QuranicAudio (Haramain taraweeh, other riwayat, translations).
+  /// Every reciter from mp3quran and QuranicAudio (Haramain taraweeh, other riwayat, translations),
+  /// and the ones the app carries itself ([extraReciters]).
   static Future<List<Reciter>> all() async {
     if (_all != null) return _all!;
-    final mp3j = await _cached('reciters-mp3', '$_api/reciters?language=ar');
-    final mp3 = [
-      for (final r in mp3j['reciters'])
-        Reciter('${r['id']}', (r['name'] as String).trim(), 'mp3quran', [for (final m in r['moshaf']) Moshaf(m['id'], m['name'], m['server'], m['surah_list'] ?? '')]),
-    ];
+    List<Reciter> mp3 = [];
+    Object? failed;
+    try {
+      final mp3j = await _cached('reciters-mp3', '$_api/reciters?language=ar');
+      mp3 = [
+        for (final r in mp3j['reciters'])
+          Reciter('${r['id']}', (r['name'] as String).trim(), 'mp3quran', [for (final m in r['moshaf']) Moshaf(m['id'], m['name'], m['server'], m['surah_list'] ?? '')]),
+      ];
+    } catch (e) {
+      failed = e; // offline and never loaded: the bundled ones still show
+    }
     List qa = [];
     try {
       qa = await _cached('reciters-qa', '$_qa/qaris') as List;
@@ -114,10 +157,17 @@ class Reciters {
         [Moshaf(900000 + (q['id'] as int), label, _qaFiles + q['relative_path'], all114, qa: q['id'])],
       ));
     }
+    final known2 = {...known, for (final r in extra) _plainName(r.name)};
+    final own = [for (final r in await extraReciters()) if (!known2.contains(_plainName(r.name))) r];
     // Arabic names first (plain compareTo puts Latin letters before Arabic, so the few QuranicAudio
     // reciters without an Arabic name used to head the list).
     int latin(Reciter r) => RegExp(r'^[؀-ۿ]').hasMatch(r.name) ? 0 : 1;
-    return _all = [...mp3, ...extra]..sort((a, b) => latin(a) != latin(b) ? latin(a) - latin(b) : a.name.compareTo(b.name));
+    final list = [...mp3, ...extra, ...own]..sort((a, b) => latin(a) != latin(b) ? latin(a) - latin(b) : a.name.compareTo(b.name));
+    if (failed != null && mp3.isEmpty && extra.isEmpty) {
+      if (own.isEmpty) throw failed;
+      return list; // not kept: the next visit tries the internet again
+    }
+    return _all = list;
   }
 
   /// Surahs actually available for a QuranicAudio qari.

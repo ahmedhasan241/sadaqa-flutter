@@ -69,7 +69,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int celebrate = 0; // stars burst when a prayer is marked as prayed
   /// Minutes from adhan to iqama, and whether an alert comes two minutes before it.
   int iqama = 15;
+  Map<String, int> iqamaBy = const {};
   bool iqamaAlert = false;
+  int _iq(String k) => iqamaBy[k] ?? iqama;
   bool morningDone = false, eveningDone = false;
   /// «صلاة الأسرة»: how many people, and how many prayed all five today; null before any is added.
   ({int members, int full})? family;
@@ -180,6 +182,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       fast = sunnahFast;
       alarmsOn = ns.alarms;
       iqama = ns.iqama;
+      iqamaBy = ns.iqamaBy;
       iqamaAlert = ns.iqamaAlert;
       morningDone = hb['morningAzkar'] == true;
       eveningDone = hb['eveningAzkar'] == true;
@@ -221,10 +224,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// Minutes to the iqama and its alert, from the countdown card.
-  Future<void> _iqamaSheet() async {
+  /// Minutes to the iqama of [key] (each prayer has its own) and its alert, from the countdown card.
+  Future<void> _iqamaSheet(String key) async {
     final ns = await NotifySettings.load();
     if (!mounted) return;
+    var m0 = ns.iqamaMinutes(key);
     await showModalBottomSheet(
       context: context,
       showDragHandle: true,
@@ -232,17 +236,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         builder: (ctx, set) => Padding(
           padding: const EdgeInsets.fromLTRB(S.lg, 0, S.lg, S.xl),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('الإقامة بعد الأذان', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
-            Text('اضبطها على مسجدك القريب', style: mutedStyle),
+            Text('إقامة ${prayerNames[key]} بعد الأذان', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+            Text('اضبطها على مسجدك القريب — لكل صلاة مدتها', style: mutedStyle),
             const SizedBox(height: S.md),
             Wrap(spacing: 6, runSpacing: 8, alignment: WrapAlignment.center, children: [
-              for (final m in const [5, 10, 15, 20, 25, 30])
+              for (final m in const [5, 7, 10, 12, 15, 20, 25, 30])
                 ChoiceChip(
                   label: Text('${toAr(m)} د'),
                   showCheckmark: false,
                   visualDensity: VisualDensity.compact,
-                  selected: ns.iqama == m,
-                  onSelected: (_) => set(() => ns.iqama = m),
+                  selected: m0 == m,
+                  onSelected: (_) => set(() {
+                    m0 = m;
+                    ns.iqamaBy = {...ns.iqamaBy, key: m};
+                  }),
                 ),
             ]),
             const SizedBox(height: S.sm),
@@ -263,6 +270,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (mounted) {
       setState(() {
         iqama = ns.iqama;
+        iqamaBy = ns.iqamaBy;
         iqamaAlert = ns.iqamaAlert;
       });
     }
@@ -299,7 +307,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     DateTime? iqAt, iqFrom;
     if (d != null) {
       for (final k in prayerKeys) {
-        final a = d.t[k]!, at = a.add(Duration(minutes: iqama));
+        final a = d.t[k]!, at = a.add(Duration(minutes: _iq(k)));
         if (!a.isAfter(now) && now.isBefore(at)) (iqKey, iqAt, iqFrom) = (k, at, a);
       }
     }
@@ -397,7 +405,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             ),
             if (iqKey != null && !prayed.contains(iqKey)) ...[
-              _IqamaCard(prayer: prayerNames[iqKey]!, left: iqAt!.difference(now), progress: now.difference(iqFrom!).inSeconds / (iqama * 60), onTap: _iqamaSheet),
+              _IqamaCard(prayer: prayerNames[iqKey]!, left: iqAt!.difference(now), progress: now.difference(iqFrom!).inSeconds / (_iq(iqKey) * 60), onTap: () => _iqamaSheet(iqKey!)),
               const SizedBox(height: S.md),
             ] else
               const SizedBox(height: S.sm),

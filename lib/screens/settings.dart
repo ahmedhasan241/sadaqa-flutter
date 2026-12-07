@@ -193,6 +193,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             (Icons.tune_rounded, 'أصوات التنبيهات', 'صوت وعلوّ المنبه وما قبل الصلاة والإقامة', '/alert-sounds'),
             (Icons.add_alert_rounded, 'تنبيهاتي الخاصة', 'بوقتك وأيامك وصوتك', '/custom-alerts'),
             (Icons.health_and_safety_rounded, 'فحص التنبيهات', 'ما قد يُسكت الأذان وكيف تصلحه', '/alert-check'),
+            (Icons.receipt_long_rounded, 'سجل التنبيهات', 'متى رنّ كل أذان ومنبه وكيف توقف', '/alert-log'),
           ])
             InkWell(
               onTap: () async {

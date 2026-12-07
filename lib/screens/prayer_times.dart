@@ -31,8 +31,9 @@ class PrayerTimesScreen extends StatefulWidget {
 class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   City? city;
   int off = 0;
-  /// Minutes from adhan to iqama (NotifySettings.iqama), shown under each prayer.
+  /// Minutes from adhan to iqama (NotifySettings.iqamaMinutes, per prayer), shown under each prayer.
   int iqama = 15;
+  Map<String, int> iqamaBy = const {};
   late String mode = widget.ramadan ? 'ramadan' : 'month';
   late DateTime month = DateTime(DateTime.now().year, DateTime.now().month);
 
@@ -53,7 +54,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
     final c = await Prayer.city();
     final o = await Prayer.hijriOffset();
     final ns = await NotifySettings.load();
-    if (mounted) setState(() => (city = c, off = o, iqama = ns.iqama));
+    if (mounted) setState(() => (city = c, off = o, iqama = ns.iqama, iqamaBy = ns.iqamaBy));
   }
 
   PrayerDay _day(DateTime d) => Prayer.dayFor(city!, d, hijriOffset: off);
@@ -161,7 +162,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
           for (final k in _six)
             _TimeRow(
               label: prayerNames[k]!,
-              sub: k == 'Sunrise' ? null : 'الإقامة ${clock(today.t[k]!.add(Duration(minutes: iqama)))}',
+              sub: k == 'Sunrise' ? null : 'الإقامة ${clock(today.t[k]!.add(Duration(minutes: iqamaBy[k] ?? iqama)))}',
               time: today.t[k]!,
               on: k == next,
               icon: _icon(k),

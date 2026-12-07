@@ -35,6 +35,7 @@ class AlertSounds {
   int alarmFade = 0;
   bool alarmVibrate = true;
   int snooze = 5; // minutes; 0 = no «غفوة»
+  String fajrMission = 'none'; // none | tasbih | dua: the Fajr alarm stops only after this, in the app
 
   // A little before the iqama.
   String iqamaSound = 'raw:chime';
@@ -73,6 +74,7 @@ class AlertSounds {
         'alarmFade': alarmFade,
         'alarmVibrate': alarmVibrate,
         'snooze': snooze,
+        'fajrMission': fajrMission,
         'iqamaSound': iqamaSound,
         'iqamaVolume': iqamaVolume,
         'iqamaVibrate': iqamaVibrate,
@@ -102,6 +104,7 @@ class AlertSounds {
     a.alarmFade = v('alarmFade', a.alarmFade);
     a.alarmVibrate = v('alarmVibrate', a.alarmVibrate);
     a.snooze = v('snooze', a.snooze);
+    a.fajrMission = v('fajrMission', a.fajrMission);
     a.iqamaSound = v('iqamaSound', a.iqamaSound);
     a.iqamaVolume = v('iqamaVolume', a.iqamaVolume);
     a.iqamaVibrate = v('iqamaVibrate', a.iqamaVibrate);
@@ -153,7 +156,10 @@ class AlertSounds {
     };
   }
 
-  Map<String, dynamic> alarmEvent(DateTime at, String title, String body, {required String route, DateTime? until}) => {
+  /// The wake-up task of an alarm for [prayer] ('' = none): only the Fajr alarm has one.
+  String missionFor(String? prayer) => prayer == 'Fajr' && fajrMission != 'none' ? fajrMission : '';
+
+  Map<String, dynamic> alarmEvent(DateTime at, String title, String body, {required String route, DateTime? until, String? prayer}) => {
         'at': at.millisecondsSinceEpoch,
         'kind': 'alarm',
         'title': title,
@@ -164,7 +170,9 @@ class AlertSounds {
         'loop': true,
         'maxMs': until == null ? 0 : until.difference(at).inMilliseconds.clamp(60000, 3 * 3600000),
         'vibrate': alarmVibrate,
-        'flip': flipToStop,
+        // With a wake-up task it stops only in the app, once the task is done: not by turning the phone over.
+        'flip': flipToStop && missionFor(prayer).isEmpty,
+        if (missionFor(prayer).isNotEmpty) 'mission': missionFor(prayer),
         'snooze': snooze,
         if (until != null) 'until': until.millisecondsSinceEpoch,
         'route': route,
@@ -202,7 +210,7 @@ class AlertSounds {
   /// The event for a planned alert the app plays itself, or null (it stays a plain notification).
   Map<String, dynamic>? eventFor(Planned p) => switch (p.kind) {
         'adhan' => adhanEvent(p.prayerKey!, p.at, p.title),
-        'alarm' => alarmEvent(p.at, p.title, p.body, route: p.route ?? '/alarm', until: p.until),
+        'alarm' => alarmEvent(p.at, p.title, p.body, route: p.route ?? '/alarm', until: p.until, prayer: p.prayerKey),
         'pre' => preEvent(p.at, p.title, p.body),
         'iqama' => iqamaEvent(p.at, p.title, p.body),
         _ => null,
@@ -214,7 +222,7 @@ class AlertSounds {
     return switch (kind) {
       'adhan' => adhanEvent('Dhuhr', at, '🕌 تجربة: الأذان'),
       'fajr' => adhanEvent('Fajr', at, '🕌 تجربة: أذان الفجر'),
-      'alarm' => alarmEvent(at, '⏰ تجربة: منبه الفجر', 'هكذا يرن المنبه قبل الصلاة — يظل يرن حتى تضغط «إيقاف»', route: '/alarm?p=Fajr&d=$dk', until: at.add(const Duration(minutes: 12))),
+      'alarm' => alarmEvent(at, '⏰ تجربة: منبه الفجر', 'هكذا يرن المنبه قبل الصلاة — يظل يرن حتى تضغط «إيقاف»', route: '/alarm?p=Fajr&d=$dk', until: at.add(const Duration(minutes: 12)), prayer: 'Fajr'),
       'pre' => preEvent(at, '⏳ تجربة: اقترب موعد الصلاة', 'هكذا يصلك التنبيه قبل الأذان'),
       'iqama' => iqamaEvent(at, '🕌 تجربة: اقتربت الإقامة', 'هكذا يصلك التنبيه قبل الإقامة'),
       _ => null,

@@ -104,6 +104,7 @@ Widget? routeFor(String path) {
     '/alert-sounds' => const AlertSoundsScreen(),
     '/custom-alerts' => const CustomAlertsScreen(),
     '/alert-check' => const AlertCheckScreen(),
+    '/alert-log' => const AlertLogScreen(),
     '/learn' => const LearnScreen(),
     '/library' => const LibraryScreen(),
     '/prayer-guide' => const PrayerGuideScreen(),

@@ -325,12 +325,43 @@ class Notify {
     );
   }
 
-  static bool _syncing = false;
+  static Future<int>? _running, _again;
 
   /// Replaces every scheduled reminder with a fresh plan. Returns how many were scheduled.
-  static Future<int> sync({bool ask = false}) async {
-    if (_syncing || defaultTargetPlatform != TargetPlatform.android) return 0;
-    _syncing = true;
+  /// A call that comes while a plan is being written (a setting changed again, the app came back)
+  /// is not dropped any more: one more plan follows with the newest settings. Before v1.35 such a
+  /// change was lost until the next plan, often half an hour later, so alarms rang at their old times.
+  static Future<int> sync({bool ask = false}) {
+    if (defaultTargetPlatform != TargetPlatform.android) return Future.value(0);
+    final running = _running;
+    if (running == null) {
+      final f = _syncOnce(ask: ask);
+      _running = f;
+      f.whenComplete(() {
+        if (identical(_running, f)) _running = null;
+      });
+      return f;
+    }
+    return _again ??= running.then((_) {
+      _again = null;
+      return sync(ask: ask);
+    });
+  }
+
+  /// One notification. A moment that passed while the plan was being written is skipped: Android
+  /// refuses it, and that used to abort the whole plan (the salawat and adhkar were never set).
+  static Future<bool> _put(int id, DateTime at, AndroidNotificationDetails d, AndroidScheduleMode mode, String? title, String? body, String payload) async {
+    if (!at.isAfter(DateTime.now().add(const Duration(seconds: 1)))) return false;
+    try {
+      await _plugin.zonedSchedule(id: id, scheduledDate: tz.TZDateTime.from(at, tz.local), notificationDetails: NotificationDetails(android: d), androidScheduleMode: mode, title: title, body: body, payload: payload);
+      return true;
+    } catch (e) {
+      debugPrint('notify: skipped $id at $at: $e');
+      return false;
+    }
+  }
+
+  static Future<int> _syncOnce({bool ask = false}) async {
     try {
       await init();
       final s = await NotifySettings.load();
@@ -363,8 +394,15 @@ class Notify {
       var plan = buildSchedule(s, days, DateTime.now(), Ctx(prayedToday: await Tracker.prayedOn(dateKey()), streak: s.streak ? act.$1 : 0, activeToday: act.$2, challengesActive: active.length, challengesPendingToday: pending),
           reminders: await Repo.reminders(), nasiha: await Repo.nasiha());
       if (plan.length > _datedMax) plan = plan.sublist(0, _datedMax);
+      final exact = await canExact();
+      final mode = exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
+      // The app sounds the adhan, the alarms, the alerts before the prayer and the iqama, and the person's
+      // own alerts itself ([Adhan]), each with its own sound and volume, to the end. Without exact alarms
+      // (Android 12 with the permission taken back) they stay notification sounds, as before.
+      final native = exact && await Adhan.available();
       // One timeline: the adhan gets a quiet window, every alert its own minute, and salawat/adhkar
       // fill the free minutes for as many hours as the alarm budget allows (re-planned on every open).
+      // What the app plays itself keeps its exact minute: it never cuts another sound off.
       final t = spaceOut(plan,
           salawatEvery: s.salawatEvery,
           dhikrEvery: s.dhikrEvery,
@@ -372,23 +410,19 @@ class Notify {
           now: DateTime.now(),
           dhikrCount: varied.length,
           dayOffset: DateTime.now().difference(DateTime(DateTime.now().year)).inDays,
-          budget: _budget - plan.length);
+          budget: _budget - plan.length,
+          keepKinds: native,
+          quiet: s.quietHours ? (s.quietFrom, s.quietTo) : null);
       plan = t.plan;
       final filler = t.filler;
 
-      // Only what is planned: a ringing alarm or a prayer alert waiting for «صلّيت» stays in the tray.
-      await _plugin.cancelAllPendingNotifications();
-      final exact = await canExact();
-      final mode = exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
-      // The app sounds the adhan, the alarms, the alerts before the prayer and the iqama, and the person's
-      // own alerts itself ([Adhan]), each with its own sound and volume, to the end. Without exact alarms
-      // (Android 12 with the permission taken back) they stay notification sounds, as before.
-      final native = exact && await Adhan.available();
       final snd = await AlertSounds.load();
       await Muezzins.init();
       final byApp = native && s.prayerSound == 'adhan';
+      // First the sounds the app plays itself: they matter most and must not wait for the hundreds of
+      // notifications below (writing those takes Android a while).
       final events = <Map<String, dynamic>>[];
-      var other = 2000000;
+      final notes = <Planned>[];
       for (final p in plan) {
         if (native && p.kind != null && p.kind != 'adhan') {
           final e = snd.eventFor(p);
@@ -397,94 +431,70 @@ class Notify {
             continue;
           }
         }
+        if (byApp && p.prayerKey != null && p.channel == Ch.prayer) {
+          final e = snd.adhanEvent(p.prayerKey!, p.at, p.title); // null: silent for this prayer
+          if (e != null) events.add(e);
+        }
+        notes.add(p);
+      }
+      // «تنبيهاتي»: the person's own alerts.
+      final custom = CustomAlerts.occurrences(await CustomAlerts.load(), days, DateTime.now());
+      if (native) {
+        for (final c in custom) {
+          events.add(CustomAlerts.event(c.a, c.at, snd));
+        }
+      }
+      await Adhan.plan(native ? events : const []);
+
+      // Only what is planned: a ringing alarm or a prayer alert waiting for «صلّيت» stays in the tray.
+      await _plugin.cancelAllPendingNotifications();
+      var other = 2000000, count = 0;
+      for (final p in notes) {
         if (p.channel == Ch.alarm) {
-          await _plugin.zonedSchedule(
-            id: p.id ?? other++,
-            scheduledDate: tz.TZDateTime.from(p.at, tz.local),
-            notificationDetails: NotificationDetails(android: _alarmDetails(_channel(Ch.alarm, s), (p.until ?? p.at).difference(p.at))),
-            androidScheduleMode: exact ? AndroidScheduleMode.alarmClock : mode,
-            title: p.title,
-            body: p.body,
-            payload: 'alarm|${p.prayerDay}|${p.prayerKey}|${(p.until ?? p.at).millisecondsSinceEpoch}',
-          );
+          if (await _put(p.id ?? other++, p.at, _alarmDetails(_channel(Ch.alarm, s), (p.until ?? p.at).difference(p.at)), exact ? AndroidScheduleMode.alarmClock : mode, p.title, p.body,
+              'alarm|${p.prayerDay}|${p.prayerKey}|${(p.until ?? p.at).millisecondsSinceEpoch}')) {
+            count++;
+          }
           continue;
         }
         final isPrayer = p.prayerKey != null;
         // The adhan itself is an alarm clock: exact to the minute and never held back by battery saving.
         final adhan = isPrayer && p.channel == Ch.prayer;
-        if (adhan && byApp) {
-          final e = snd.adhanEvent(p.prayerKey!, p.at, p.title); // null: silent for this prayer
-          if (e != null) events.add(e);
-        }
         final ch = adhan && byApp ? _byApp : (p.channel == Ch.prayer && !adhan ? _preChannel(s) : _channel(p.channel, s));
-        await _plugin.zonedSchedule(
-          id: p.id ?? other++,
-          scheduledDate: tz.TZDateTime.from(p.at, tz.local),
-          notificationDetails: NotificationDetails(android: _details(ch, sticky: p.sticky, prayerButtons: isPrayer, big: p.body, title: p.title, route: p.route)),
-          androidScheduleMode: adhan && exact ? AndroidScheduleMode.alarmClock : mode,
-          title: p.title,
-          body: p.body,
-          payload: isPrayer ? 'prayer|${p.prayerDay}|${p.prayerKey}' : 'route|${p.route ?? '/'}',
-        );
-      }
-      // «تنبيهاتي»: the person's own alerts.
-      final custom = CustomAlerts.occurrences(await CustomAlerts.load(), days, DateTime.now());
-      for (final (i, c) in custom.indexed) {
-        if (native) {
-          events.add(CustomAlerts.event(c.a, c.at, snd));
-          continue;
+        if (await _put(p.id ?? other++, p.at, _details(ch, sticky: p.sticky, prayerButtons: isPrayer, big: p.body, title: p.title, route: p.route), adhan && exact ? AndroidScheduleMode.alarmClock : mode, p.title, p.body,
+            isPrayer ? 'prayer|${p.prayerDay}|${p.prayerKey}' : 'route|${p.route ?? '/'}')) {
+          count++;
         }
-        if (i >= 40) break; // as notifications they share Android's ~500 alarms with the rest
-        await _plugin.zonedSchedule(
-          id: 4500000 + i,
-          scheduledDate: tz.TZDateTime.from(c.at, tz.local),
-          notificationDetails: NotificationDetails(android: _details(_channel(Ch.reminders, s), big: c.a.note, title: c.a.title, route: c.a.route)),
-          androidScheduleMode: mode,
-          title: c.a.title,
-          body: c.a.note.isEmpty ? c.a.whenText : c.a.note,
-          payload: 'route|${c.a.route.isEmpty ? '/' : c.a.route}',
-        );
       }
-      await Adhan.plan(native ? events : const []);
+      if (!native) {
+        for (final (i, c) in custom.take(40).indexed) {
+          // As notifications they share Android's ~500 alarms with the rest.
+          if (await _put(4500000 + i, c.at, _details(_channel(Ch.reminders, s), big: c.a.note, title: c.a.title, route: c.a.route), mode, c.a.title, c.a.note.isEmpty ? c.a.whenText : c.a.note,
+              'route|${c.a.route.isEmpty ? '/' : c.a.route}')) {
+            count++;
+          }
+        }
+      }
       // Salawat («صلّي على محمد ﷺ», spoken by the sheikh) and the varied adhkar, each on its own free minute.
       // Each one leaves the tray by itself before the next, so they don't pile up.
       const f = {'title': 'صلّي على محمد ﷺ', 'text': 'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ'};
       final salCh = s.dhikrSound == 'silent' ? 'dhikr_silent' : _salawatChannel;
       for (var i = 0; i < filler.length; i++) {
         final sl = filler[i];
-        final when = tz.TZDateTime.from(sl.at, tz.local);
         if (sl.salawat) {
-          await _plugin.zonedSchedule(
-            id: salawatIdBase + i,
-            scheduledDate: when,
-            notificationDetails: NotificationDetails(android: _details(salCh, big: f['text'], lastsMinutes: s.salawatEvery, title: f['title'], route: '/salawat')),
-            androidScheduleMode: mode,
-            title: f['title'],
-            body: f['text'],
-            payload: 'route|/salawat',
-          );
+          if (await _put(salawatIdBase + i, sl.at, _details(salCh, big: f['text'], lastsMinutes: s.salawatEvery, title: f['title'], route: '/salawat'), mode, f['title'], f['text'], 'route|/salawat')) count++;
           continue;
         }
         final d = varied[sl.index];
         final spoken = d['sound'] != null;
         final ch = s.dhikrSound == 'voice' ? (spoken ? 'dhikr_voice_${d['sound']}' : 'dhikr_chime') : 'dhikr_${s.dhikrSound}';
-        await _plugin.zonedSchedule(
-          id: dhikrIdBase + i,
-          scheduledDate: when,
-          notificationDetails: NotificationDetails(android: _details(ch, big: d['text'], lastsMinutes: s.dhikrEvery, title: d['title'])),
-          androidScheduleMode: mode,
-          title: d['title'],
-          body: d['text'],
-          payload: 'route|${d['route'] ?? '/tasbih'}',
-        );
+        if (await _put(dhikrIdBase + i, sl.at, _details(ch, big: d['text'], lastsMinutes: s.dhikrEvery, title: d['title']), mode, d['title'], d['text'], 'route|${d['route'] ?? '/tasbih'}')) count++;
       }
       await Store.set('notifySyncedAt', DateTime.now().toIso8601String());
-      return plan.length + filler.length;
+      return count + events.length;
     } catch (e) {
       debugPrint('notify sync failed: $e');
       return 0;
-    } finally {
-      _syncing = false;
     }
   }
 

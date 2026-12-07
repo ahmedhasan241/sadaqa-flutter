@@ -5,11 +5,13 @@ import '../routes.dart';
 import '../services/adhan.dart';
 import '../services/muezzins.dart';
 import '../services/notify.dart';
+import '../services/prayer.dart';
 import '../services/settings.dart';
 import '../services/sounds.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/ui.dart';
+import 'recitation_sound.dart';
 
 // ---- Pieces shared by the adhan, alert sounds and custom alert screens ----
 
@@ -167,6 +169,21 @@ Future<String?> pickSound(BuildContext context, {required String current, requir
           ),
         const Divider(height: S.xl),
         ListTile(
+          leading: Icon(Icons.menu_book_rounded, color: C.primary),
+          title: const Text('تلاوة من القرآن…', style: TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text('قارئ تحبه وسورة، تُحمَّل مرة وتعمل بلا إنترنت', style: mutedStyle.copyWith(fontSize: 12)),
+          onTap: () async {
+            await Adhan.stopPreview();
+            if (!ctx.mounted) return;
+            final r = await pickRecitation(ctx);
+            if (r != null && ctx.mounted) {
+              a.names[r['ref']!] = r['name']!;
+              await a.save();
+              if (ctx.mounted) Navigator.pop(ctx, r['ref']);
+            }
+          },
+        ),
+        ListTile(
           leading: Icon(Icons.library_music_rounded, color: C.primary),
           title: const Text('اختر من نغمات الهاتف…', style: TextStyle(fontWeight: FontWeight.w700)),
           onTap: () async {
@@ -287,6 +304,14 @@ class _AlertSoundsScreenState extends State<AlertSoundsScreen> {
           const SizedBox(height: S.xs),
           ChipBar<int>(items: const [(0, 'بدون غفوة'), (3, '٣ د'), (5, '٥ د'), (10, '١٠ د'), (15, '١٥ د')], value: v.snooze, onChanged: (x) => _set((a) => a.snooze = x), fill: C.bg),
           gap,
+          Text('مهمة الاستيقاظ لمنبه الفجر', style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: S.xs),
+          ChipBar<String>(items: const [('none', 'بدون'), ('tasbih', 'سبّح ٣٣ مرة'), ('dua', 'دعاء الاستيقاظ')], value: v.fajrMission, onChanged: (x) => _set((a) => a.fajrMission = x), fill: C.bg),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(v.fajrMission == 'none' ? 'لتستيقظ فعلًا: لا يسكت منبه الفجر إلا بعد مهمة صغيرة في التطبيق' : 'لا يسكت منبه الفجر إلا بعد إتمامها في التطبيق — لا بزر الإشعار ولا بقلب الهاتف', style: mutedStyle.copyWith(fontSize: 12)),
+          ),
+          gap,
           SwitchRow(label: 'اهتزاز مع المنبه', value: v.alarmVibrate, onChanged: (x) => _set((a) => a.alarmVibrate = x)),
           _testButton('alarm', 'المنبه'),
           TextButton.icon(onPressed: () => go(context, routeFor('/alarms')!), icon: const Icon(Icons.alarm_rounded), label: const Text('مواعيد المنبهات لكل صلاة')),
@@ -313,7 +338,12 @@ class _AlertSoundsScreenState extends State<AlertSoundsScreen> {
       const SectionTitle('تنبيه الإقامة'),
       AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SwitchRow(label: 'تنبيه قبل الإقامة بدقيقتين', sub: 'الإقامة بعد الأذان بـ${arCount(s.iqama, minutesN)} (تُضبط من الإعدادات)', value: s.iqamaAlert, onChanged: (x) => _setN((n) => n.iqamaAlert = x)),
+          Text('الإقامة بعد الأذان لكل صلاة', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text('كما في مسجدك: يعدّ لها العدّاد في الرئيسية، ويصلك تنبيهها', style: mutedStyle.copyWith(fontSize: 12)),
+          const SizedBox(height: S.xs),
+          for (final k in prayerKeys) _iqamaRow(k, s),
+          gap,
+          SwitchRow(label: 'تنبيه قبل الإقامة بدقيقتين', value: s.iqamaAlert, onChanged: (x) => _setN((n) => n.iqamaAlert = x)),
           if (s.iqamaAlert) ...[
             gap,
             SoundTile(label: 'صوته', sound: v.iqamaSound, volume: v.iqamaVolume, a: v, muezzins: muezzins, onChanged: (x) => _set((a) => a.iqamaSound = x)),
@@ -328,11 +358,57 @@ class _AlertSoundsScreenState extends State<AlertSoundsScreen> {
       AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SwitchRow(label: 'اقلب الهاتف لإيقاف الرنين', sub: 'ضع الهاتف على وجهه فيسكت الأذان أو المنبه فورًا', value: v.flipToStop, onChanged: (x) => _set((a) => a.flipToStop = x)),
+          SwitchRow(label: 'ساعات الهدوء', sub: 'تسكت فيها الأذكار والتذكيرات، وما قرب نهايتها يتأخر إليها — الأذان والمنبهات وتنبيهات الصلاة كما هي', value: s.quietHours, onChanged: (x) => _setN((n) => n.quietHours = x)),
+          if (s.quietHours)
+            Row(children: [
+              Expanded(child: _timeButton('من', s.quietFrom, (x) => _setN((n) => n.quietFrom = x))),
+              const SizedBox(width: S.sm),
+              Expanded(child: _timeButton('إلى', s.quietTo, (x) => _setN((n) => n.quietTo = x))),
+            ]),
         ]),
       ),
       _linkCard(Icons.add_alert_rounded, 'تنبيهاتي الخاصة', 'اصنع تنبيهًا بوقتك وأيامك وصوتك', '/custom-alerts'),
       _linkCard(Icons.health_and_safety_rounded, 'فحص التنبيهات', 'ما قد يُسكت الأذان على هاتفك وكيف تصلحه', '/alert-check'),
+      _linkCard(Icons.receipt_long_rounded, 'سجل التنبيهات', 'متى رنّ كل أذان ومنبه، وكيف توقف', '/alert-log'),
     ]);
+  }
+
+  /// One prayer's iqama: minutes after its adhan.
+  Widget _iqamaRow(String k, NotifySettings s) {
+    final m = s.iqamaMinutes(k);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(children: [
+        Expanded(child: Text(prayerNames[k]!, style: const TextStyle(fontWeight: FontWeight.w600))),
+        PopupMenuButton<int>(
+          initialValue: m,
+          tooltip: 'إقامة ${prayerNames[k]}',
+          onSelected: (x) => _setN((n) => n.iqamaBy = {...n.iqamaBy, k: x}),
+          itemBuilder: (_) => [for (final x in const [5, 7, 10, 12, 15, 20, 25, 30, 35, 40]) PopupMenuItem(value: x, child: Text('بعد ${arCount(x, minutesN)}'))],
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.xs + 2),
+            decoration: BoxDecoration(color: C.bg, borderRadius: BorderRadius.circular(R.md)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text('بعد ${arCount(m, minutesN)}', style: TextStyle(fontWeight: FontWeight.w700, color: C.primary)),
+              Icon(Icons.expand_more_rounded, color: C.muted, size: 20),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  /// «من ١١:٠٠ م» / «إلى ٦:٠٠ ص» for the quiet hours.
+  Widget _timeButton(String label, String hhmm, ValueChanged<String> onPick) {
+    final m = NotifySettings.minuteOfDay(hhmm);
+    final t = DateTime(2000, 1, 1, m ~/ 60, m % 60);
+    return OutlinedButton(
+      onPressed: () async {
+        final x = await showTimePicker(context: context, initialTime: TimeOfDay(hour: t.hour, minute: t.minute));
+        if (x != null) onPick('${two(x.hour)}:${two(x.minute)}');
+      },
+      child: Text('$label ${clock(t)}', maxLines: 1),
+    );
   }
 
   Widget _linkCard(IconData icon, String title, String sub, String route) => AppCard(
@@ -483,6 +559,145 @@ class _AlertCheckScreenState extends State<AlertCheckScreen> with WidgetsBinding
         setState(() => msg = ok ? 'يُرفع الأذان بعد ثوانٍ — جرّب أن تلمس الهاتف أو تفتح تطبيقًا آخر: لن يقف' : 'لم يُسمح بالتنبيهات أو المنبهات الدقيقة بعد');
       }),
       AppButton('أعد الفحص', outline: true, icon: Icons.refresh_rounded, onPressed: () => _load(sync: true)),
+      AppButton('سجل التنبيهات: متى رنّ كل تنبيه', outline: true, icon: Icons.receipt_long_rounded, onPressed: () => go(context, routeFor('/alert-log')!)),
     ]);
+  }
+}
+
+// ---- «سجل التنبيهات» ----
+
+/// When each alert the app played really rang against its planned minute, and how it ended: so
+/// «it rang at the wrong time» can be seen. Kept on the phone only (the last 150).
+class AlertLogScreen extends StatefulWidget {
+  const AlertLogScreen({super.key});
+  @override
+  State<AlertLogScreen> createState() => _AlertLogScreenState();
+}
+
+class _AlertLogScreenState extends State<AlertLogScreen> {
+  List<Map<String, dynamic>>? items;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final x = await Adhan.log();
+    if (mounted) setState(() => items = x.reversed.toList());
+  }
+
+  static const _kinds = {'adhan': 'أذان', 'alarm': 'منبه', 'pre': 'قبل الأذان', 'iqama': 'الإقامة', 'custom': 'تنبيه خاص'};
+  static const _icons = {'adhan': Icons.mosque_rounded, 'alarm': Icons.alarm_rounded, 'pre': Icons.hourglass_bottom_rounded, 'iqama': Icons.groups_rounded, 'custom': Icons.add_alert_rounded};
+
+  /// How it ended, and whether it rang at all.
+  static (String, bool) _how(String how) => switch (how) {
+        'stop' => ('أوقفته أنت', true),
+        'mission' => ('أوقفته بمهمة الاستيقاظ', true),
+        'snooze' => ('غفوة', true),
+        'flip' => ('أوقفته بقلب الهاتف', true),
+        'call' => ('سكت لمكالمة', true),
+        'done' => ('اكتمل صوته', true),
+        'limit' => ('انتهت مدته', true),
+        'replaced' => ('قطعه تنبيه آخر', true),
+        'silent' => ('صامت', true),
+        'error' => ('تعذّر تشغيل صوته', false),
+        'busy' => ('لم يرن: كان تنبيه أهم يرن، فبقي إشعارًا', false),
+        'late' => ('لم يرن: فات موعده والهاتف نائم أو مغلق', false),
+        'expired' => ('لم يرن: فات وقته', false),
+        'refused' => ('منعه النظام، فظهر إشعارًا', false),
+        _ => (how, true),
+      };
+
+  String _dur(int ms) {
+    final s = (ms / 1000).round();
+    if (s < 60) return '${toAr(s)} ث';
+    return s % 60 == 0 || s >= 600 ? arCount(s ~/ 60, minutesN) : '${toAr(s ~/ 60)} د ${toAr(s % 60)} ث';
+  }
+
+  String _day(DateTime t) {
+    final now = DateTime.now();
+    if (DateUtils.isSameDay(t, now)) return 'اليوم';
+    if (DateUtils.isSameDay(t, now.subtract(const Duration(days: 1)))) return 'أمس';
+    return toAr('${t.day}/${t.month}');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = items;
+    if (l == null) return const LoadingPage(title: 'سجل التنبيهات');
+    final real = l.where((e) => e['test'] != true).toList();
+    final rang = real.where((e) => _how('${e['how']}').$2).toList();
+    final onTime = rang.where((e) => ((e['t'] as num) - (e['at'] as num)).abs() < 60000).length;
+    return AppPage(
+      title: 'سجل التنبيهات',
+      actions: [
+        if (l.isNotEmpty)
+          IconButton(
+            tooltip: 'امسح السجل',
+            icon: const Icon(Icons.delete_sweep_rounded),
+            onPressed: () async {
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: const Text('مسح السجل؟'),
+                  content: const Text('يُمسح سجل التنبيهات من هذا الهاتف، ولا يؤثر ذلك في التنبيهات نفسها.'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+                    FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('امسح')),
+                  ],
+                ),
+              );
+              if (ok == true) {
+                await Adhan.clearLog();
+                _load();
+              }
+            },
+          ),
+      ],
+      children: [
+        HeroBanner(
+          kicker: 'للتأكد',
+          title: real.isEmpty ? (l.isEmpty ? 'لم يرن تنبيه بعد' : 'لم يرن تنبيه حقيقي بعد') : '${toAr(onTime)} من ${toAr(rang.length)} رنّت في دقيقتها',
+          subtitle: 'متى رنّ كل أذان ومنبه مقارنةً بموعده، وكيف توقف — محفوظ على هاتفك فقط',
+          icon: Icons.receipt_long_rounded,
+        ),
+        if (l.isEmpty) AppCard(child: Text('سيظهر هنا كل أذان ومنبه وتنبيه يرنّ، بموعده ووقت رنينه الفعلي.', style: mutedStyle.copyWith(height: 1.6))),
+        for (final e in l) _row(e),
+      ],
+    );
+  }
+
+  Widget _row(Map<String, dynamic> e) {
+    final at = DateTime.fromMillisecondsSinceEpoch((e['at'] as num).toInt());
+    final t = DateTime.fromMillisecondsSinceEpoch((e['t'] as num).toInt());
+    final end = (e['end'] as num?)?.toInt();
+    final kind = '${e['kind']}';
+    final (how, rang) = _how('${e['how']}');
+    final late = t.difference(at);
+    final when = !rang
+        ? 'موعده ${clock(at)}'
+        : late.inSeconds.abs() < 60
+            ? 'رنّ ${clock(t)} في موعده'
+            : late.isNegative
+                ? 'رنّ ${clock(t)} قبل موعده ${clock(at)}'
+                : 'رنّ ${clock(t)} متأخرًا ${_dur(late.inMilliseconds)} عن ${clock(at)}';
+    final good = rang && late.inSeconds.abs() < 60;
+    return AppCard(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        IconCircle(_icons[kind] ?? Icons.notifications_rounded, bg: good ? C.primarySoft : C.goldSoft, color: good ? C.primary : C.gold),
+        const SizedBox(width: S.md),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${e['title']}'.isEmpty ? _kinds[kind] ?? 'تنبيه' : '${e['title']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+            Text('${_day(at)} · ${_kinds[kind] ?? kind}${e['test'] == true ? ' · تجربة' : ''}', style: mutedStyle.copyWith(fontSize: 12)),
+            const SizedBox(height: 2),
+            Text(when, style: TextStyle(fontSize: 13, color: good ? C.text : C.danger)),
+            Text(end != null && rang ? '$how بعد ${_dur(end - t.millisecondsSinceEpoch)}' : how, style: mutedStyle.copyWith(fontSize: 12.5)),
+          ]),
+        ),
+      ]),
+    );
   }
 }

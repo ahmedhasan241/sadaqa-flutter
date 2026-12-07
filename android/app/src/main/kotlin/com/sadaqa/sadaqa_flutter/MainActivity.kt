@@ -70,12 +70,17 @@ class MainActivity : AudioServiceActivity() {
                     result.success(AdhanAlarm.canExact(ctx))
                 }
                 "test" -> {
-                    val e = JSONObject(call.argument<Map<*, *>>("event") ?: emptyMap<String, Any>())
+                    val e = JSONObject(call.argument<Map<*, *>>("event") ?: emptyMap<String, Any>()).put("test", true)
                     AdhanAlarm.test(ctx, call.argument<Number>("at")?.toLong() ?: System.currentTimeMillis(), e)
                     result.success(true)
                 }
                 "stop" -> {
-                    AdhanService.stop(ctx)
+                    AdhanService.stop(ctx, call.argument<String>("how") ?: "stop")
+                    result.success(null)
+                }
+                "log" -> result.success(AlertLog.all(ctx))
+                "clearLog" -> {
+                    AlertLog.clear(ctx)
                     result.success(null)
                 }
                 "snooze" -> {

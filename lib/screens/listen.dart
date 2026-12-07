@@ -169,7 +169,7 @@ class _ReciterScreenState extends State<ReciterScreen> {
 
   List<Track> get _tracks => [
         for (final n in surahs)
-          Track(id: '${moshaf.id}-$n', title: names.isEmpty ? 'سورة $n' : names[n - 1]['name'], subtitle: widget.reciter.name, url: surahUrl(moshaf.server, n)),
+          Track(id: '${moshaf.id}-$n', title: '${names.isEmpty ? 'سورة $n' : names[n - 1]['name']}${moshaf.partial ? ' (مختارات)' : ''}', subtitle: widget.reciter.name, url: moshaf.url(n)),
       ];
 
   @override
@@ -192,13 +192,19 @@ class _ReciterScreenState extends State<ReciterScreen> {
             const SizedBox(width: S.sm),
             Expanded(
               child: AppButton('اجعله القارئ الافتراضي', outline: true, onPressed: () async {
+                // The mushaf plays on from surah to surah: only a whole Quran in order can be its reciter.
+                if (!moshaf.complete) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('هذه التلاوة ليست للمصحف كاملًا، فلا تصلح قارئًا افتراضيًا — استمع لسورها من هنا')));
+                  return;
+                }
                 await Reciters.setChoice(r, moshaf);
                 if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('أصبح ${r.name} القارئ الافتراضي')));
               }),
             ),
           ]),
           const SizedBox(height: S.sm),
-          Text('${riwayaOf(moshaf)}، ${arCount(surahs.length, _surahN)}', style: mutedStyle),
+          Text('${riwayaOf(moshaf)}، ${arCount(surahs.length, _surahN)}${moshaf.partial ? ' — مختارات، قد يكون بعضها جزءًا من السورة' : ''}', style: mutedStyle),
+          if (sourceName(r.source) != null) Text('المصدر: ${sourceName(r.source)}', style: mutedStyle.copyWith(fontSize: 12)),
           const SizedBox(height: S.sm),
           for (final t in _tracks) ...[
             AppCard(

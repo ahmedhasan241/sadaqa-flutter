@@ -57,8 +57,10 @@ int _dayOfYear(DateTime d) => d.difference(DateTime(d.year)).inDays + 1;
 /// Plans every dated notification for the given days (pure: easy to test, no scheduling here).
 List<Planned> buildSchedule(NotifySettings s, List<PrayerDay> days, DateTime now, Ctx ctx, {List<dynamic> reminders = const [], List<dynamic> nasiha = const []}) {
   final out = <Planned>[];
+  // What the app sounds itself (a kind) is handed over up to its very moment: a re-plan in the half
+  // minute before the adhan used to drop it, and it never rang. A notification needs a margin.
   void add(Planned p) {
-    if (p.at.isAfter(now.add(const Duration(seconds: 30)))) out.add(p);
+    if (p.at.isAfter(now.add(Duration(seconds: p.kind != null ? 0 : 30)))) out.add(p);
   }
 
   for (var i = 0; i < days.length; i++) {
@@ -93,11 +95,16 @@ List<Planned> buildSchedule(NotifySettings s, List<PrayerDay> days, DateTime now
       for (var pi = 0; pi < prayerKeys.length; pi++) {
         final key = prayerKeys[pi], name = prayerNames[key]!;
         final jumuah = isFriday && key == 'Dhuhr';
+        // In Ramadan the Maghrib adhan is the iftar: one alert, on the minute (a separate iftar alert
+        // used to be moved five minutes later, out of the adhan's quiet window).
+        final iftar = s.fasting && day.hijriMonth == 9 && key == 'Maghrib';
         final adhan = t[key]!;
         add(Planned(
           adhan,
-          jumuah ? '🕌 حان موعد صلاة الجمعة' : '🕌 حان الآن موعد صلاة $name',
-          key == 'Fajr' ? 'الصلاة خيرٌ من النوم' : (jumuah ? 'أنصت للخطبة، وبكّر إلى المسجد' : 'حيّ على الصلاة، حيّ على الفلاح'),
+          iftar ? '🍽️ حان موعد الإفطار وصلاة المغرب' : (jumuah ? '🕌 حان موعد صلاة الجمعة' : '🕌 حان الآن موعد صلاة $name'),
+          iftar
+              ? 'ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ'
+              : (key == 'Fajr' ? 'الصلاة خيرٌ من النوم' : (jumuah ? 'أنصت للخطبة، وبكّر إلى المسجد' : 'حيّ على الصلاة، حيّ على الفلاح')),
           Ch.prayer,
           route: '/',
           id: prayerAlertId(dk, key),
@@ -135,11 +142,14 @@ List<Planned> buildSchedule(NotifySettings s, List<PrayerDay> days, DateTime now
       }
     }
 
-    // The iqama: a short alert two minutes before it (the adhan alert itself is unchanged).
-    if (s.iqamaAlert && s.iqama > 2) {
+    // The iqama: a short alert two minutes before it (the adhan alert itself is unchanged); each
+    // prayer has its own wait.
+    if (s.iqamaAlert) {
       for (final key in prayerKeys) {
+        final wait = s.iqamaMinutes(key);
+        if (wait <= 2) continue;
         final name = isFriday && key == 'Dhuhr' ? 'الجمعة' : prayerNames[key]!;
-        add(Planned(t[key]!.add(Duration(minutes: s.iqama - 2)), '🕌 اقتربت إقامة صلاة $name', 'بعد دقيقتين تقريبًا — «صلاة الجماعة تفضل صلاة الفذّ بسبع وعشرين درجة» متفق عليه', Ch.reminders, route: '/', kind: 'iqama'));
+        add(Planned(t[key]!.add(Duration(minutes: wait - 2)), '🕌 اقتربت إقامة صلاة $name', 'بعد دقيقتين تقريبًا — «صلاة الجماعة تفضل صلاة الفذّ بسبع وعشرين درجة» متفق عليه', Ch.reminders, route: '/', kind: 'iqama'));
       }
     }
     // Duha: twenty minutes after sunrise.
@@ -218,7 +228,8 @@ List<Planned> buildSchedule(NotifySettings s, List<PrayerDay> days, DateTime now
     if (s.fasting) {
       if (day.hijriMonth == 9) {
         add(Planned(t['Fajr']!.subtract(const Duration(minutes: 45)), '🌙 السحور', '«تَسَحَّرُوا فَإِنَّ فِي السَّحُورِ بَرَكَةً» متفق عليه', Ch.reminders));
-        add(Planned(t['Maghrib']!, '🍽️ حان موعد الإفطار', 'ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ', Ch.reminders));
+        // With the prayer alerts on, the Maghrib adhan alert says it (above).
+        if (!s.prayers) add(Planned(t['Maghrib']!, '🍽️ حان موعد الإفطار', 'ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ', Ch.reminders));
       }
       if (next != null) {
         final tm = next.hijriMonth, td = next.hijriDay;
@@ -279,6 +290,9 @@ class FillerSlot {
 
 bool isAdhan(Planned p) => p.channel == Ch.prayer && p.prayerKey != null;
 bool isAlarm(Planned p) => p.channel == Ch.alarm;
+
+/// Quiet hours: the most a reminder is held back to their end; one further inside them is skipped.
+const quietDelayMax = 120;
 int _minuteOf(DateTime d) => d.millisecondsSinceEpoch ~/ 60000;
 DateTime _fromMinute(int m) => DateTime.fromMillisecondsSinceEpoch(m * 60000);
 
@@ -287,27 +301,54 @@ DateTime _fromMinute(int m) => DateTime.fromMillisecondsSinceEpoch(m * 60000);
 /// of its own (all other clips are under 15 s), moved to the nearest free minute when needed; then
 /// salawat and the varied adhkar fill free minutes only, up to [budget] alerts. An adhkar slot that
 /// lands on a busy minute waits for the next free one; salawat keeps its rhythm.
-({List<Planned> plan, List<FillerSlot> filler}) spaceOut(List<Planned> plan, {required int salawatEvery, required int dhikrEvery, required bool dhikrNight, required DateTime now, required int dhikrCount, required int dayOffset, required int budget, int horizonHours = 24}) {
+/// [keepKinds]: the alerts the app plays itself (adhan, alarm, pre, iqama) keep their exact minute —
+/// they never cut another sound off — and other alerts keep out of it. [quiet]: quiet hours
+/// ('23:00', '06:00'): salawat and adhkar skip them; a reminder that falls in them waits for their end
+/// when that is at most [quietDelayMax] minutes away (morning adhkar before 6:00), otherwise it is
+/// skipped (sleep adhkar or the last third of the night make no sense the next morning). The prayer's
+/// own alerts (adhan, alarm, before the adhan, iqama, «هل صلّيت؟») are never held back.
+({List<Planned> plan, List<FillerSlot> filler}) spaceOut(List<Planned> plan,
+    {required int salawatEvery, required int dhikrEvery, required bool dhikrNight, required DateTime now, required int dhikrCount, required int dayOffset, required int budget, int horizonHours = 24, bool keepKinds = false, (String, String)? quiet}) {
   final nowMin = _minuteOf(now);
   final adhans = [for (final p in plan) if (isAdhan(p)) _minuteOf(p.at)];
   // While an alarm may be ringing (from its minute until just before the adhan) nothing else sounds.
   final ringing = [for (final p in plan) if (isAlarm(p)) (_minuteOf(p.at), _minuteOf(p.until ?? p.at))];
-  bool quiet(int m) => adhans.any((a) => m >= a - adhanQuietBefore && m <= a + adhanQuietAfter) || ringing.any((r) => m >= r.$1 && m <= r.$2);
-  final taken = <int>{...adhans, for (final r in ringing) r.$1};
-  bool busy(int m) => taken.contains(m) || quiet(m);
+  bool hushed(int m) => adhans.any((a) => m >= a - adhanQuietBefore && m <= a + adhanQuietAfter) || ringing.any((r) => m >= r.$1 && m <= r.$2);
+  bool fixed(Planned p) => isAdhan(p) || isAlarm(p) || (keepKinds && p.kind != null);
+  final taken = <int>{...adhans, for (final r in ringing) r.$1, for (final p in plan) if (fixed(p)) _minuteOf(p.at)};
+  bool busy(int m) => taken.contains(m) || hushed(m);
+  final qFrom = quiet == null ? 0 : NotifySettings.minuteOfDay(quiet.$1), qTo = quiet == null ? 0 : NotifySettings.minuteOfDay(quiet.$2);
+  bool inQuiet(int m) {
+    if (quiet == null || qFrom == qTo) return false;
+    final d = _fromMinute(m), x = d.hour * 60 + d.minute;
+    return qFrom < qTo ? x >= qFrom && x < qTo : x >= qFrom || x < qTo;
+  }
+
+  bool prayerish(Planned p) => p.prayerKey != null || p.kind != null;
 
   final placed = <Planned>[];
   for (final p in plan) {
-    if (isAdhan(p) || isAlarm(p)) {
+    if (fixed(p)) {
       placed.add(p);
       continue;
     }
-    final m0 = _minuteOf(p.at);
+    var m0 = _minuteOf(p.at);
+    // Quiet hours: a reminder waits for their end if it is near, else it is skipped (the prayer's own
+    // alerts are never held back).
+    if (!prayerish(p) && inQuiet(m0)) {
+      var m = m0;
+      while (inQuiet(m) && m < m0 + 24 * 60) {
+        m++;
+      }
+      if (m - m0 > quietDelayMax) continue;
+      m0 = m;
+    }
     int? found;
     // Nearest free minute: 0, +1, −1, +2, −2… (a heads-up before the adhan stays before it).
     for (var k = 0; k < 240 && found == null; k++) {
       for (final m in k == 0 ? [m0] : [m0 + k, m0 - k]) {
-        if (m > nowMin && !busy(m)) {
+        // Its own minute may be the current one (it is still ahead, by seconds).
+        if ((m > nowMin || (k == 0 && m == _minuteOf(p.at))) && !busy(m) && (prayerish(p) || !inQuiet(m))) {
           found = m;
           break;
         }
@@ -318,7 +359,7 @@ DateTime _fromMinute(int m) => DateTime.fromMillisecondsSinceEpoch(m * 60000);
       continue;
     }
     taken.add(found);
-    placed.add(found == m0 ? p : Planned(_fromMinute(found), p.title, p.body, p.channel, route: p.route, id: p.id, prayerKey: p.prayerKey, prayerDay: p.prayerDay, sticky: p.sticky, until: p.until, kind: p.kind));
+    placed.add(found == _minuteOf(p.at) ? p : Planned(_fromMinute(found), p.title, p.body, p.channel, route: p.route, id: p.id, prayerKey: p.prayerKey, prayerDay: p.prayerDay, sticky: p.sticky, until: p.until, kind: p.kind));
   }
 
   final filler = <FillerSlot>[];
@@ -332,6 +373,10 @@ DateTime _fromMinute(int m) => DateTime.fromMillisecondsSinceEpoch(m * 60000);
     final d = _fromMinute(m);
     final mod = d.hour * 60 + d.minute;
     final night = mod >= 23 * 60 || mod < 6 * 60;
+    if (inQuiet(m)) {
+      waiting = false; // a dhikr due in the quiet hours is skipped, not saved up for their end
+      continue;
+    }
     if (every > 0 && dhikrCount > 0 && (dhikrNight || !night) && ((mod - 3) % every + every) % every == 0) waiting = true;
     if (busy(m)) continue;
     if (waiting) {

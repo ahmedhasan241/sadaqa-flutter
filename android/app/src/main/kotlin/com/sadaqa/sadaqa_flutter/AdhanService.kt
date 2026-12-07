@@ -71,13 +71,13 @@ class AdhanService : Service() {
 
     /** Other apps taking the audio don't stop it; only a phone or VoIP call does. */
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
-        if (change < 0) handler.postDelayed({ if (inCall()) finish() }, 800)
+        if (change < 0) handler.postDelayed({ if (inCall()) finish("call") }, 800)
     }
 
     private val callWatch = object : Runnable {
         override fun run() {
             if (!playing) return
-            if (inCall()) finish() else handler.postDelayed(this, 1000)
+            if (inCall()) finish("call") else handler.postDelayed(this, 1000)
         }
     }
 
@@ -92,7 +92,7 @@ class AdhanService : Service() {
                 downSince = 0L
             } else if (z < -8f && wasUp) {
                 if (downSince == 0L) downSince = System.currentTimeMillis()
-                if (System.currentTimeMillis() - downSince > 700) handler.post { finish() }
+                if (System.currentTimeMillis() - downSince > 700) handler.post { finish("flip") }
             } else {
                 downSince = 0L
             }
@@ -108,7 +108,7 @@ class AdhanService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
-                finish()
+                finish(intent.getStringExtra("how") ?: "stop")
                 return START_NOT_STICKY
             }
             ACTION_SNOOZE -> {
@@ -116,7 +116,7 @@ class AdhanService : Service() {
                 if (playing && !AdhanAlarm.snooze(this, event)) {
                     leaveNotification(JSONObject(event.toString()).put("body", "لا غفوة هذه المرة: الأذان قريب، فلن يرن المنبه مرة أخرى").put("extra", ""))
                 }
-                finish()
+                finish("snooze")
                 return START_NOT_STICKY
             }
             // The user swiped the notification away (allowed for foreground services on Android 14+):
@@ -132,30 +132,37 @@ class AdhanService : Service() {
             JSONObject()
         }
         if (!next.has("kind")) next.put("kind", "adhan")
+        val now = System.currentTimeMillis()
         // A quieter kind never cuts a louder one off: it only leaves its notification.
-        if (playing && rank(next) < rank(event)) {
+        if (playing && AdhanAlarm.rank(next) < AdhanAlarm.rank(event)) {
             foreground(event)
             leaveNotification(next)
+            AlertLog.add(this, next, next.optLong("at", now), now, "busy")
             return START_NOT_STICKY
         }
-        if (playing) stopSound()
+        if (playing) {
+            if (startedAt > 0) AlertLog.add(this, event, event.optLong("at", startedAt), startedAt, "replaced", now)
+            stopSound()
+        }
         event = next
         stopping = false
+        startedAt = now
         // Within seconds of startForegroundService, before anything else.
         foreground(event)
-        if (inCall() || event.optString("sound") == "none" || (event.optInt("volume", -1) == 0 && !event.optBoolean("vibrate"))) {
-            finish()
+        if (inCall()) {
+            finish("call")
+            return START_NOT_STICKY
+        }
+        if (event.optString("sound") == "none" || (event.optInt("volume", -1) == 0 && !event.optBoolean("vibrate"))) {
+            finish("silent")
             return START_NOT_STICKY
         }
         play()
         return START_NOT_STICKY
     }
 
-    private fun rank(e: JSONObject) = when (e.optString("kind")) {
-        "adhan", "alarm" -> 3
-        "custom" -> 2
-        else -> 1
-    }
+    /** When the current sound started (0 = nothing to log). */
+    private var startedAt = 0L
 
     private fun foreground(e: JSONObject) {
         val n = build(e)
@@ -183,14 +190,14 @@ class AdhanService : Service() {
             sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sensors?.registerListener(flip, it, SensorManager.SENSOR_DELAY_NORMAL) }
         }
         if (vol != 0) startPlayer(event.optString("sound"), true)
-        else if (!event.optBoolean("loop")) handler.postDelayed({ finish() }, 20_000) // vibration only
+        else if (!event.optBoolean("loop")) handler.postDelayed({ finish("done") }, 20_000) // vibration only
         handler.postDelayed(callWatch, 1000)
         val maxMs = event.optLong("maxMs", 0L)
         if (maxMs > 0) {
             // A short fade at the end, so «أول الأذان» doesn't stop mid-word.
-            handler.postDelayed({ fadeTo(0f, 1500) { finish() } }, maxOf(0L, maxMs - 1500))
+            handler.postDelayed({ fadeTo(0f, 1500) { finish("limit") } }, maxOf(0L, maxMs - 1500))
         } else if (!event.optBoolean("loop")) {
-            handler.postDelayed({ finish() }, 15 * 60 * 1000L) // safety net for a sound that never ends
+            handler.postDelayed({ finish("limit") }, 15 * 60 * 1000L) // safety net for a sound that never ends
         }
     }
 
@@ -205,12 +212,12 @@ class AdhanService : Service() {
                 if (event.optBoolean("loop") && !stopping) {
                     handler.postDelayed({ if (playing && !stopping) player?.let { p -> p.seekTo(0); p.start() } }, 1500)
                 } else {
-                    finish()
+                    finish("done")
                 }
             }
             mp.setOnErrorListener { _, _, _ ->
                 release()
-                if (fallbackAllowed) startPlayer(fallback(), false) else finish()
+                if (fallbackAllowed) startPlayer(fallback(), false) else finish("error")
                 true
             }
             mp.setOnPreparedListener {
@@ -227,7 +234,7 @@ class AdhanService : Service() {
             mp.prepareAsync()
         } catch (e: Exception) {
             release()
-            if (fallbackAllowed) startPlayer(fallback(), false) else finish()
+            if (fallbackAllowed) startPlayer(fallback(), false) else finish("error")
         }
     }
 
@@ -335,8 +342,11 @@ class AdhanService : Service() {
         current = null
     }
 
-    private fun finish() {
+    /** [how] it ended, for «سجل التنبيهات». */
+    private fun finish(how: String) {
         val wasPlaying = playing || player != null
+        if (startedAt > 0) AlertLog.add(this, event, event.optLong("at", startedAt), startedAt, how, System.currentTimeMillis())
+        startedAt = 0L
         stopSound()
         if (event.optBoolean("keep") || (!wasPlaying && event.optString("kind") != "adhan" && event.optString("kind") != "alarm")) leaveNotification(event)
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -393,7 +403,12 @@ class AdhanService : Service() {
             .setDeleteIntent(reshow)
             .setContentIntent(openIntent(e, 3))
         if (extra.isNotEmpty()) b.setStyle(Notification.BigTextStyle().bigText(if (body.isEmpty()) extra else "$body\n\n$extra"))
-        b.addAction(Notification.Action.Builder(null as Icon?, if (kind == "adhan") "⏹ إيقاف الأذان" else "⏹ إيقاف", stop).build())
+        // «مهمة الاستيقاظ»: no «إيقاف» here — it stops in the app once the task is done.
+        if (e.optString("mission").isNotEmpty()) {
+            b.addAction(Notification.Action.Builder(null as Icon?, "🔓 افتحه وأتمّ المهمة لإيقافه", openIntent(e, 7)).build())
+        } else {
+            b.addAction(Notification.Action.Builder(null as Icon?, if (kind == "adhan") "⏹ إيقاف الأذان" else "⏹ إيقاف", stop).build())
+        }
         val snooze = e.optInt("snooze", 0)
         if (snooze > 0) {
             val sp = PendingIntent.getService(this, 4, Intent(this, AdhanService::class.java).setAction(ACTION_SNOOZE), flags)
@@ -486,7 +501,15 @@ class AdhanService : Service() {
             if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(i) else context.startService(i)
         }
 
-        fun stop(context: Context) {
+        /** From the app (its alarm screen, «إيقاف», a finished wake-up task): [how] goes to the log. */
+        fun stop(context: Context, how: String = "stop") {
+            if (playing) {
+                try {
+                    context.startService(Intent(context, AdhanService::class.java).setAction(ACTION_STOP).putExtra("how", how))
+                    return
+                } catch (_: Exception) {
+                }
+            }
             context.stopService(Intent(context, AdhanService::class.java))
         }
 

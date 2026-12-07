@@ -30,6 +30,11 @@ class _AlarmScreenState extends State<AlarmScreen> {
   DateTime? adhan;
   Timer? tick;
   String? done;
+  // Rung by the app: its «مهمة الاستيقاظ» ('' = none) and its snooze minutes (0 = no «غفوة»).
+  bool ringing = false;
+  String mission = '';
+  int snoozeMins = snoozeMinutes, count = 0;
+  DateTime shown = DateTime.now();
 
   @override
   void initState() {
@@ -41,7 +46,16 @@ class _AlarmScreenState extends State<AlarmScreen> {
   Future<void> _load() async {
     final c = await Prayer.city();
     final d = Prayer.dayFor(c, DateTime.tryParse(widget.day) ?? DateTime.now(), hijriOffset: await Prayer.hijriOffset());
-    if (mounted) setState(() => adhan = d.t[widget.prayer]);
+    final a = await AlertSounds.load();
+    final cur = await Adhan.current();
+    if (!mounted) return;
+    setState(() {
+      adhan = d.t[widget.prayer];
+      ringing = cur != null && cur['kind'] == 'alarm';
+      mission = ringing ? '${cur?['mission'] ?? ''}' : '';
+      if (ringing) snoozeMins = a.snooze;
+      shown = DateTime.now();
+    });
   }
 
   @override
@@ -50,12 +64,12 @@ class _AlarmScreenState extends State<AlarmScreen> {
     super.dispose();
   }
 
-  Future<void> _stop() async {
+  Future<void> _stop({String how = 'stop'}) async {
     HapticFeedback.heavyImpact();
-    await Adhan.stop();
+    await Adhan.stop(how: how);
     await Adhan.clearSnoozes();
     await Notify.stopAlarm(widget.day, widget.prayer);
-    setState(() => done = 'أوقفت المنبه — تقبّل الله صلاتك');
+    setState(() => done = how == 'mission' ? 'أحسنت، استيقظت — تقبّل الله صلاتك' : 'أوقفت المنبه — تقبّل الله صلاتك');
     await Future.delayed(const Duration(milliseconds: 1200));
     if (mounted) Navigator.of(context).maybePop();
   }
@@ -75,6 +89,66 @@ class _AlarmScreenState extends State<AlarmScreen> {
     await Notify.snooze('alarm|${widget.day}|${widget.prayer}|${until.millisecondsSinceEpoch}');
     final ok = DateTime.now().add(const Duration(minutes: snoozeMinutes)).isBefore(until);
     setState(() => done = ok ? 'سيرن المنبه مرة أخرى بعد ${arCount(snoozeMinutes, minutesN)}' : 'الأذان قريب جدًا — لن يرن المنبه مرة أخرى');
+  }
+
+  /// «مهمة الاستيقاظ»: the Fajr alarm stops once the task is done (chosen in «أصوات التنبيهات»).
+  Widget _mission() {
+    const note = TextStyle(color: C.onPrimaryMuted, fontSize: 14);
+    if (mission == 'tasbih') {
+      return Column(children: [
+        const Text('مهمة الاستيقاظ: سبّح ٣٣ مرة ليتوقف المنبه', style: note),
+        const SizedBox(height: S.md),
+        SizedBox(
+          width: 150,
+          height: 150,
+          child: Stack(alignment: Alignment.center, children: [
+            SizedBox.expand(child: CircularProgressIndicator(value: count / 33, strokeWidth: 6, color: C.gold, backgroundColor: Colors.white12)),
+            Material(
+              color: C.goldFill,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => count++);
+                  if (count >= 33) _stop(how: 'mission');
+                },
+                child: SizedBox(
+                  width: 128,
+                  height: 128,
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    const Text('سبحان الله', style: TextStyle(fontFamily: F.serif, color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
+                    Text('${toAr(count)} / ${toAr(33)}', style: const TextStyle(color: Colors.white, fontSize: 15)),
+                  ]),
+                ),
+              ),
+            ),
+          ]),
+        ),
+      ]);
+    }
+    final wait = 6 - DateTime.now().difference(shown).inSeconds;
+    return Column(children: [
+      const Text('مهمة الاستيقاظ: اقرأ دعاء الاستيقاظ ثم أوقف المنبه', style: note),
+      const SizedBox(height: S.sm),
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(S.md),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(R.lg)),
+        child: const Text(wakeDua, textAlign: TextAlign.center, style: TextStyle(fontFamily: F.serif, color: Colors.white, fontSize: 18, height: 1.8)),
+      ),
+      const SizedBox(height: S.md),
+      SizedBox(
+        width: double.infinity,
+        height: 60,
+        child: FilledButton.icon(
+          onPressed: wait > 0 ? null : () => _stop(how: 'mission'),
+          style: FilledButton.styleFrom(backgroundColor: C.goldFill, disabledBackgroundColor: Colors.white24, disabledForegroundColor: Colors.white70, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.xl)), textStyle: const TextStyle(fontFamily: F.ui, fontSize: 18, fontWeight: FontWeight.w700)),
+          icon: const Icon(Icons.wb_twilight_rounded, size: 24),
+          label: Text(wait > 0 ? 'اقرأه بتمهّل… ${toAr(wait)}' : 'قرأته — أوقف المنبه'),
+        ),
+      ),
+    ]);
   }
 
   @override
@@ -147,7 +221,7 @@ class _AlarmScreenState extends State<AlarmScreen> {
                   child: done != null
                       ? Padding(key: const ValueKey('done'), padding: const EdgeInsets.all(S.lg), child: Text(done!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)))
                       : Column(key: const ValueKey('btns'), children: [
-                          Pulse(
+                          if (mission.isNotEmpty) _mission() else Pulse(
                             scale: 1.03,
                             child: SizedBox(
                               width: double.infinity,
@@ -160,6 +234,7 @@ class _AlarmScreenState extends State<AlarmScreen> {
                               ),
                             ),
                           ),
+                          if (!ringing || snoozeMins > 0) ...[
                           const SizedBox(height: S.md),
                           SizedBox(
                             width: double.infinity,
@@ -168,9 +243,10 @@ class _AlarmScreenState extends State<AlarmScreen> {
                               onPressed: _snooze,
                               style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.xl)), textStyle: const TextStyle(fontFamily: F.ui, fontSize: 16, fontWeight: FontWeight.w700)),
                               icon: const Icon(Icons.snooze_rounded),
-                              label: Text('غفوة ${arCount(snoozeMinutes, minutesN)}'),
+                              label: Text('غفوة ${arCount(snoozeMins, minutesN)}'),
                             ),
                           ),
+                          ],
                         ]),
                 ),
               ]),
@@ -181,6 +257,9 @@ class _AlarmScreenState extends State<AlarmScreen> {
     );
   }
 }
+
+/// «الحمد لله الذي أحيانا…»: what one says on waking (رواه البخاري).
+const wakeDua = '«الحمدُ للهِ الذي أحيانا بعدَ ما أماتَنا وإليه النُّشور» رواه البخاري';
 
 /// «منبهات الصلاة»: on by default; per prayer, how early, the tone, and a test.
 class PrayerAlarmsScreen extends StatefulWidget {
