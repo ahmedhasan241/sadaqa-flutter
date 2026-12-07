@@ -25,7 +25,7 @@ class MushafLook {
 }
 
 const mushafLooks = [
-  MushafLook('light', 'فاتح', bg: Color(0xFFEFE6CF), paper: Color(0xFFFFFBF0), ink: Color(0xFF1B1B1B), accent: Color(0xFF11695A), frame: Color(0xFFC8963E), highlight: Color(0xFFF6E3A6), banner: Color(0xFFF4ECD3)),
+  MushafLook('light', 'فاتح', bg: Color(0xFFEFE6CF), paper: Color(0xFFFFFBF0), ink: Color(0xFF1B1B1B), accent: Color(0xFF4A5D23), frame: Color(0xFFC8963E), highlight: Color(0xFFF6E3A6), banner: Color(0xFFF4ECD3)),
   MushafLook('sepia', 'ورقي', bg: Color(0xFFDCCBA4), paper: Color(0xFFF3E6C6), ink: Color(0xFF3B2A14), accent: Color(0xFF7A4E1D), frame: Color(0xFFA77B36), highlight: Color(0xFFE9CF8C), banner: Color(0xFFEAD8AE)),
   MushafLook('night', 'ليلي', bg: Color(0xFF060B09), paper: Color(0xFF121C18), ink: Color(0xFFE9E2CC), accent: Color(0xFFC9A227), frame: Color(0xFF8C7322), highlight: Color(0xFF3A3214), banner: Color(0xFF1B2A24)),
 ];
@@ -208,7 +208,7 @@ class _MushafScreenState extends State<MushafScreen> {
               Navigator.pop(ctx);
               shareCard(context, ShareContent(label: 'آية قرآنية', text: '﴿$text﴾', source: '${surahName(s)} · آية ${toAr(a)}', font: CardFont.quran));
             }),
-            _act(Icons.share_rounded, 'نص', () => SharePlus.instance.share(ShareParams(text: '﴿$text﴾ [${surahName(s)}: ${toAr(a)}]\n\n— من تطبيق «صدقة جارية» · $appLink'))),
+            _act(Icons.share_rounded, 'نص', () => SharePlus.instance.share(ShareParams(text: '﴿$text﴾ [${surahName(s)}: ${toAr(a)}]\n\n— من تطبيق «غَرْس» · $appLink'))),
           ]),
           const SizedBox(height: S.md),
           ChipBar<String>(items: [for (final t in tafsirs) (t.$1, t.$2)], value: edition, onChanged: (v) {

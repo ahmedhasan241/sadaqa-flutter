@@ -17,15 +17,15 @@ SkyPhase skyPhase(PrayerDay d, DateTime now) {
 }
 
 const _skies = {
-  SkyPhase.dawn: [Color(0xFF1D2C52), Color(0xFF3F4B7A), Color(0xFF8A6A82)],
-  SkyPhase.day: [Color(0xFF0C4A5C), Color(0xFF16677A), Color(0xFF2A8292)],
-  SkyPhase.dusk: [Color(0xFF14303F), Color(0xFF3B4A5C), Color(0xFF8C5E4E)],
-  SkyPhase.night: [Color(0xFF061520), Color(0xFF0A2A35), Color(0xFF0F3E48)],
+  SkyPhase.dawn: [Color(0xFF1F2A45), Color(0xFF3A4266), Color(0xFF6E5468)],
+  SkyPhase.day: [Color(0xFF2B3A16), Color(0xFF3F5222), Color(0xFF4F6529)],
+  SkyPhase.dusk: [Color(0xFF1E2A22), Color(0xFF3D3F33), Color(0xFF7A4E3A)],
+  SkyPhase.night: [Color(0xFF0E1A12), Color(0xFF16261A), Color(0xFF203324)],
 };
 
-/// Deep teal around the arch (the frame of the page).
-const heroFrame = Color(0xFF0A2C31);
-const heroFrameLight = Color(0xFF123F44);
+/// Deep olive around the arch (the frame of the page).
+const heroFrame = Color(0xFF1E2810);
+const heroFrameLight = Color(0xFF2F3C17);
 
 IconData prayerIcon(String key) => switch (key) {
       'Fajr' => Icons.wb_twilight_rounded,
@@ -104,9 +104,11 @@ class PrayerHero extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(S.lg, top + S.sm, S.lg, S.md),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
+                Image.asset('assets/images/mark.png', width: 38, height: 38, semanticLabel: 'شعار غَرْس'),
+                const SizedBox(width: S.sm),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('صدقة جارية', style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 21, color: Colors.white, height: 1.3)),
+                    const Text('غَرْس', style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 21, color: Colors.white, height: 1.3)),
                     Text(greeting, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.onPrimaryMuted, fontSize: 12)),
                   ]),
                 ),
@@ -130,7 +132,7 @@ class PrayerHero extends StatelessWidget {
                 child: Row(children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(soon ? 'اقترب الأذان، تهيّأ للصلاة' : 'الصلاة القادمة', maxLines: 1, style: TextStyle(color: soon ? const Color(0xFFF6D58E) : C.onPrimaryMuted, fontSize: 13, fontWeight: FontWeight.w600)),
+                      Text(soon ? 'اقترب الأذان، تهيّأ للصلاة' : 'الصلاة القادمة', maxLines: 1, style: TextStyle(color: soon ? const Color(0xFFFFE3CF) : C.onPrimaryMuted, fontSize: 13, fontWeight: FontWeight.w600)),
                       Row(children: [
                         Float(distance: 2.5, ms: 2600, child: Icon(prayerIcon(nextKey), color: C.goldOnDark, size: 28)),
                         const SizedBox(width: S.sm),
@@ -168,7 +170,7 @@ class PrayerHero extends StatelessWidget {
                                 countdown(left),
                                 textDirection: TextDirection.ltr,
                                 style: TextStyle(
-                                  color: soon ? const Color(0xFFF6D58E) : Colors.white,
+                                  color: soon ? const Color(0xFFFFE3CF) : Colors.white,
                                   fontWeight: FontWeight.w800,
                                   fontSize: 27,
                                   height: 1.3,
@@ -278,7 +280,7 @@ class _Ring extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 7
       ..strokeCap = StrokeCap.round
-      ..color = soon ? const Color(0xFFF6D58E) : C.goldOnDark;
+      ..color = soon ? const Color(0xFFFFE3CF) : C.goldOnDark;
     c.drawArc(Rect.fromCircle(center: center, radius: r), -math.pi / 2, 2 * math.pi * progress, false, arc);
   }
 
@@ -475,8 +477,8 @@ class PrayerStrip extends StatelessWidget {
       child: Column(children: [
         next ? Float(distance: 2, ms: 2000, child: dot) : dot,
         const SizedBox(height: 6),
-        Text(prayerNames[k]!, maxLines: 1, style: TextStyle(fontSize: 11.5, fontWeight: next || done ? FontWeight.w800 : FontWeight.w500, color: sunrise ? Colors.white60 : Colors.white)),
-        Text(clock(day.t[k]!), maxLines: 1, style: TextStyle(fontSize: 10.5, color: next ? const Color(0xFFF6D58E) : C.onPrimaryMuted)),
+        Text(prayerNames[k]!, maxLines: 1, style: TextStyle(fontSize: 11.5, fontWeight: next || done ? FontWeight.w800 : FontWeight.w500, color: sunrise ? const Color(0xD9FFFFFF) : Colors.white)),
+        Text(clock(day.t[k]!), maxLines: 1, style: TextStyle(fontSize: 10.5, color: next ? const Color(0xFFFFE3CF) : C.onPrimaryMuted)),
       ]),
     );
   }

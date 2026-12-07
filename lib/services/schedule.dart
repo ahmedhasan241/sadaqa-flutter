@@ -170,7 +170,7 @@ List<Planned> buildSchedule(NotifySettings s, List<PrayerDay> days, DateTime now
             Ch.reminders, route: '/tracker'));
       }
     }
-    if (s.deceased) add(Planned(_at(day.date, '21:00'), '🤍 لا تنسَ أحبابك من دعائك', 'دعوة منك اليوم صدقة جارية لهم', Ch.reminders, route: '/deceased'));
+    if (s.deceased) add(Planned(_at(day.date, '21:00'), '🤍 لا تنسَ أحبابك من دعائك', 'دعوة منك اليوم تصلهم بإذن الله', Ch.reminders, route: '/deceased'));
 
     // Qiyam alarm: rings at the start of the last third of the night for up to 10 minutes.
     if (s.qiyamAlarm && next != null) {

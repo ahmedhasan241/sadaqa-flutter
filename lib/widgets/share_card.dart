@@ -17,7 +17,7 @@ class ShareContent {
   final String label, text, source;
   final CardFont font;
   const ShareContent({required this.label, required this.text, this.source = '', this.font = CardFont.serif});
-  String get plain => '$text\n${source.isNotEmpty ? '($source)\n' : ''}— من تطبيق «صدقة جارية» · $appLink';
+  String get plain => '$text\n${source.isNotEmpty ? '($source)\n' : ''}— من تطبيق «غَرْس» · $appLink';
 }
 
 /// Opens the designer: pick a template and a size, then share as an image, save it to the
@@ -51,10 +51,10 @@ class _Theme {
 }
 
 const _themes = [
-  _Theme('زمردي', G.primary, Colors.white, Color(0xFFC8963E), Color(0xFFF6EBD3), Color(0xFFF6EBD3)),
-  _Theme('ليلي', G.night, Colors.white, Color(0xFFC8963E), Color(0xFFD8E3F0), Color(0xFFD8E3F0)),
-  _Theme('ذهبي', [Color(0xFFE7C27A), Color(0xFFB8822E)], Color(0xFF2B1D07), Color(0xFF0A4A40), Color(0xFF3B2A0E), Colors.white),
-  _Theme('ورقي', [Color(0xFFFFFCF5), Color(0xFFF3EAD6)], Color(0xFF1D2A27), Color(0xFF11695A), Color(0xFF6F7D78), Color(0xFFC8963E)),
+  _Theme('زيتوني', G.primary, Colors.white, Color(0xFFF0A27E), Color(0xFFF7EBDD), Color(0xFFF7EBDD)),
+  _Theme('ليلي', G.night, Colors.white, Color(0xFFF0A27E), Color(0xFFD8E3F0), Color(0xFFD8E3F0)),
+  _Theme('طيني', [Color(0xFFF2C9A8), Color(0xFFD98A5E)], Color(0xFF2B1407), Color(0xFF34431A), Color(0xFF4A2412), Colors.white),
+  _Theme('ورقي', [Color(0xFFFFFCF6), Color(0xFFF3EAD6)], Color(0xFF1F2416), Color(0xFF4A5D23), Color(0xFF66695B), Color(0xFFB5532C)),
 ];
 
 class _ShareSheet extends StatefulWidget {
@@ -102,7 +102,7 @@ class _ShareSheetState extends State<_ShareSheet> {
     setState(() => busy = true);
     try {
       final f = await _render();
-      await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'image/png')], text: 'من تطبيق «صدقة جارية»'));
+      await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'image/png')], text: 'من تطبيق «غَرْس»'));
     } catch (_) {
       await SharePlus.instance.share(ShareParams(text: widget.content.plain));
     }
@@ -259,7 +259,7 @@ class _CardFace extends StatelessWidget {
                 ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.asset('assets/images/logo.png', width: 32, height: 32)),
                 const SizedBox(width: 8),
                 Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text('صدقة جارية', style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 17, color: t.text, height: 1.4)),
+                  Text('غَرْس', style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 17, color: t.text, height: 1.4)),
                 ]),
               ]),
             ]),

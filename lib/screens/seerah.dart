@@ -19,7 +19,7 @@ class _SeerahScreenState extends State<SeerahScreen> {
 
   static const _phaseColors = [
     [Color(0xFF7A5A2E), Color(0xFF4A3414)],
-    [Color(0xFF1B6B5A), Color(0xFF0E3F35)],
+    [Color(0xFF557A2E), Color(0xFF2E4A17)],
     [Color(0xFF2D6E8E), Color(0xFF173E52)],
     [Color(0xFF5B5BA8), Color(0xFF33336E)],
     [Color(0xFF8C3B33), Color(0xFF5A211B)],

@@ -492,7 +492,7 @@ class _PraySessionState extends State<_PraySession> {
     final n = widget.duas.length;
     final finished = done.length == n;
     return Scaffold(
-      backgroundColor: C.dark ? const Color(0xFF0B1A17) : const Color(0xFF0E3A33),
+      backgroundColor: C.dark ? const Color(0xFF0B1A17) : const Color(0xFF2A3516),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         foregroundColor: Colors.white,

@@ -254,7 +254,7 @@ class _DialPainter extends CustomPainter {
       c,
       r,
       Paint()
-        ..shader = RadialGradient(colors: aligned ? const [Color(0xFF1C8A74), Color(0xFF0A4A40)] : const [Color(0xFF1B3A52), Color(0xFF0D1C29)]).createShader(Rect.fromCircle(center: c, radius: r)),
+        ..shader = RadialGradient(colors: aligned ? const [Color(0xFF6B8236), Color(0xFF34431A)] : const [Color(0xFF1B3A52), Color(0xFF0D1C29)]).createShader(Rect.fromCircle(center: c, radius: r)),
     );
     canvas.drawCircle(c, r - 2, Paint()
       ..style = PaintingStyle.stroke

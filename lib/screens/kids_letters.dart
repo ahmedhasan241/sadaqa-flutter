@@ -21,7 +21,7 @@ const kidsLetters = <(String, String, String, IconData, Color)>[
   ('ث', 'ثاء', 'ثلج', Icons.ac_unit_rounded, Color(0xFF4AA8D8)),
   ('ج', 'جيم', 'جبل', Icons.landscape_rounded, Color(0xFF4F9D9A)),
   ('ح', 'حاء', 'حديقة', Icons.park_rounded, Color(0xFF3FA37A)),
-  ('خ', 'خاء', 'خبز', Icons.bakery_dining_rounded, Color(0xFFB8822E)),
+  ('خ', 'خاء', 'خبز', Icons.bakery_dining_rounded, Color(0xFF9E4826)),
   ('د', 'دال', 'دراجة', Icons.pedal_bike_rounded, Color(0xFFD45D79)),
   ('ذ', 'ذال', 'ذهب', Icons.monetization_on_rounded, Color(0xFFE5A50A)),
   ('ر', 'راء', 'ريح', Icons.air_rounded, Color(0xFF6F8FD8)),
@@ -435,7 +435,7 @@ class _Choice extends StatelessWidget {
 /// More short picture-words for «كوّن الكلمة», beside the letters' own words (2–4 letters each).
 const _extraWords = <(String, IconData, Color)>[
   ('قلب', Icons.favorite_rounded, Color(0xFFD9534F)),
-  ('باب', Icons.door_front_door_rounded, Color(0xFFB8822E)),
+  ('باب', Icons.door_front_door_rounded, Color(0xFF9E4826)),
   ('ماء', Icons.water_drop_rounded, Color(0xFF4AA8D8)),
   ('سمك', Icons.set_meal_rounded, Color(0xFF3A86A8)),
   ('قطة', Icons.pets_rounded, Color(0xFFE0893A)),

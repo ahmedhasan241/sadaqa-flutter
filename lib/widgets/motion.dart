@@ -108,7 +108,8 @@ class _PressScaleState extends State<PressScale> {
   }
 }
 
-/// Repeating eight-pointed stars, the app's signature pattern (banners, share cards).
+/// Repeating leaves, the «غَرْس» signature pattern (banners, share cards). Kept under its old
+/// name so every banner picks it up; solid strokes only (no gradient shaders).
 class StarPattern extends CustomPainter {
   final Color color;
   final double step, radius;
@@ -118,18 +119,25 @@ class StarPattern extends CustomPainter {
     final p = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1;
-    for (var y = 0.0; y < size.height + step; y += step) {
-      for (var x = (y ~/ step).isOdd ? step / 2 : 0.0; x < size.width + step; x += step) {
-        for (final rot in [0.0, math.pi / 4]) {
-          final path = Path();
-          for (var i = 0; i < 4; i++) {
-            final a = rot + i * math.pi / 2;
-            final pt = Offset(x, y) + Offset(math.cos(a), math.sin(a)) * radius;
-            i == 0 ? path.moveTo(pt.dx, pt.dy) : path.lineTo(pt.dx, pt.dy);
-          }
-          canvas.drawPath(path..close(), p);
-        }
+      ..strokeWidth = 1.1
+      ..strokeCap = StrokeCap.round;
+    final len = radius * 1.7, w = len * 0.34, h = len / 2;
+    final leaf = Path()
+      ..moveTo(0, -h)
+      ..quadraticBezierTo(w, 0, 0, h)
+      ..quadraticBezierTo(-w, 0, 0, -h)
+      ..close()
+      ..moveTo(0, -h * 0.78)
+      ..lineTo(0, h * 0.82);
+    var row = 0;
+    for (var y = 0.0; y < size.height + step; y += step, row++) {
+      var col = 0;
+      for (var x = row.isOdd ? step / 2 : 0.0; x < size.width + step; x += step, col++) {
+        canvas.save();
+        canvas.translate(x, y);
+        canvas.rotate((col + row).isEven ? math.pi * 0.2 : -math.pi * 0.22);
+        canvas.drawPath(leaf, p);
+        canvas.restore();
       }
     }
   }
@@ -345,7 +353,7 @@ class Celebration extends StatefulWidget {
 
 class _CelebrationState extends State<Celebration> with SingleTickerProviderStateMixin {
   late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
-  static const colors = [Color(0xFFC8963E), Color(0xFFF2C46D), Color(0xFF2E9C7E), Color(0xFFD77A8C), Color(0xFFFFFFFF)];
+  static const colors = [Color(0xFFC8963E), Color(0xFFF2C46D), Color(0xFF6B8236), Color(0xFFD77A8C), Color(0xFFFFFFFF)];
 
   @override
   void didUpdateWidget(covariant Celebration old) {
@@ -406,7 +414,7 @@ class _Burst extends CustomPainter {
 class Lantern extends StatelessWidget {
   final double size;
   final Color color, glow;
-  const Lantern({super.key, this.size = 22, this.color = const Color(0xFFC8963E), this.glow = const Color(0xFFF6EBD3)});
+  const Lantern({super.key, this.size = 22, this.color = const Color(0xFFC8963E), this.glow = const Color(0xFFF7EBDD)});
   @override
   Widget build(BuildContext context) => SizedBox(width: size, height: size * 1.7, child: CustomPaint(painter: _LanternPainter(color, glow)));
 }

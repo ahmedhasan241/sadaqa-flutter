@@ -263,12 +263,12 @@ class Notify {
   static ({String icon, Color color, String label}) _look(String channel) {
     final kind = channel.split('_').first;
     return switch (kind) {
-      'prayer2' || 'prayer' => (icon: 'notif_prayer', color: const Color(0xFF11695A), label: 'مواقيت الصلاة'),
-      'nudge' => (icon: 'notif_prayer', color: const Color(0xFF11695A), label: 'هل صلّيت؟'),
+      'prayer2' || 'prayer' => (icon: 'notif_prayer', color: const Color(0xFF4A5D23), label: 'مواقيت الصلاة'),
+      'nudge' => (icon: 'notif_prayer', color: const Color(0xFF4A5D23), label: 'هل صلّيت؟'),
       'alarm' => (icon: 'notif_alarm', color: const Color(0xFF2B3A6B), label: 'منبه الصلاة'),
-      'azkar' => (icon: 'notif_azkar', color: const Color(0xFFB8822E), label: 'الأذكار'),
+      'azkar' => (icon: 'notif_azkar', color: const Color(0xFF9E4826), label: 'الأذكار'),
       'salawat' => (icon: 'notif_salawat', color: const Color(0xFFB0574E), label: 'الصلاة على النبي ﷺ'),
-      'dhikr' => (icon: 'notif_azkar', color: const Color(0xFFB8822E), label: 'ذكر'),
+      'dhikr' => (icon: 'notif_azkar', color: const Color(0xFF9E4826), label: 'ذكر'),
       _ => (icon: 'notif_reminder', color: const Color(0xFF2D6E8E), label: 'تذكير'),
     };
   }

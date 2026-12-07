@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Splash: emerald background with the Sadaqa logo -->
+<!-- Splash: olive background with the Ghars mark -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#0B4F44" />
+            <solid android:color="#34431A" />
         </shape>
     </item>
     <item>

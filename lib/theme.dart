@@ -4,36 +4,38 @@ import 'package:material_ui/material_ui.dart';
 /// The app's colours. Each one has a light and a dark value; [dark] picks which (see Appearance).
 class C {
   static bool dark = false;
-  static Color get primary => dark ? const Color(0xFF2C9C81) : const Color(0xFF11695A);
-  static Color get primaryDark => dark ? const Color(0xFF0E3A33) : const Color(0xFF0A4A40);
-  static Color get primarySoft => dark ? const Color(0xFF17332D) : const Color(0xFFE2F0EB);
-  static Color get gold => dark ? const Color(0xFFD8A957) : const Color(0xFF9C6C22);
-  static Color get goldSoft => dark ? const Color(0xFF372C1A) : const Color(0xFFF6EBD3);
-  static Color get bg => dark ? const Color(0xFF0B110F) : const Color(0xFFF4F2EC);
-  static Color get card => dark ? const Color(0xFF151D1A) : const Color(0xFFFFFFFF);
+  // «غَرْس» palette (v1.33): olive for the brand, clay as the warm accent (still called `gold`
+  // so call sites keep their names), sand pages; a deep olive night for the dark look.
+  static Color get primary => dark ? const Color(0xFFA8BF7A) : const Color(0xFF4A5D23);
+  static Color get primaryDark => dark ? const Color(0xFF2A3516) : const Color(0xFF34431A);
+  static Color get primarySoft => dark ? const Color(0xFF262D1A) : const Color(0xFFE9EDDC);
+  static Color get gold => dark ? const Color(0xFFE39A72) : const Color(0xFFA84B26);
+  static Color get goldSoft => dark ? const Color(0xFF3A2A20) : const Color(0xFFF6E3D8);
+  static Color get bg => dark ? const Color(0xFF12140F) : const Color(0xFFF6F1E7);
+  static Color get card => dark ? const Color(0xFF1B1E16) : const Color(0xFFFFFFFF);
   /// The thin edge around cards and panels (v1.32).
-  static Color get hairline => dark ? const Color(0xFF223029) : const Color(0xFFEAE5D9);
-  static Color get paper => dark ? const Color(0xFF141B19) : const Color(0xFFFFFCF5);
-  static Color get text => dark ? const Color(0xFFE6ECE9) : const Color(0xFF1D2A27);
-  static Color get muted => dark ? const Color(0xFF9DACA7) : const Color(0xFF5E6C67);
-  static Color get border => dark ? const Color(0xFF27322F) : const Color(0xFFEAE3D3);
+  static Color get hairline => dark ? const Color(0xFF2A2F22) : const Color(0xFFE7E0D0);
+  static Color get paper => dark ? const Color(0xFF191C14) : const Color(0xFFFFFCF6);
+  static Color get text => dark ? const Color(0xFFECEDE4) : const Color(0xFF1F2416);
+  static Color get muted => dark ? const Color(0xFFA3A89A) : const Color(0xFF66695B);
+  static Color get border => dark ? const Color(0xFF2E3326) : const Color(0xFFE7DFCF);
   static Color get danger => dark ? const Color(0xFFE2726A) : const Color(0xFFB4413A);
   static Color get sky => dark ? const Color(0xFF63A9C9) : const Color(0xFF2D6E8E);
   static Color get skySoft => dark ? const Color(0xFF16303B) : const Color(0xFFE2EEF4);
   static Color get rose => dark ? const Color(0xFFD9877D) : const Color(0xFFB0574E);
   static Color get roseSoft => dark ? const Color(0xFF3A2523) : const Color(0xFFF7E7E3);
-  static const onPrimaryMuted = Color(0xFFCFE6DE);
-  /// Pale gold for text on green or dark banners (stays light on both themes).
-  static const goldLight = Color(0xFFF6EBD3);
-  /// Gold for icons and marks on green or dark banners (stays bright in both modes).
-  static const goldOnDark = Color(0xFFE2B865);
+  static const onPrimaryMuted = Color(0xFFE6ECD6);
+  /// Cream for text on olive or dark banners (stays light on both themes).
+  static const goldLight = Color(0xFFF7EBDD);
+  /// Light clay for icons and marks on olive or dark banners (stays bright in both modes).
+  static const goldOnDark = Color(0xFFF0A27E);
   /// Tint for a done / selected card.
-  static Color get doneTint => dark ? const Color(0xFF15302A) : const Color(0xFFF1F9F5);
+  static Color get doneTint => dark ? const Color(0xFF1E2616) : const Color(0xFFF3F6EA);
   static Color pick(Color light, Color darkColor) => dark ? darkColor : light;
 
   /// Solid fills that carry white text on both themes. The plain accents get lighter on the dark
   /// theme (so they read as text there), which made white button text on them fade.
-  static const primaryFill = Color(0xFF11695A), goldFill = Color(0xFFA6772A), skyFill = Color(0xFF2D6E8E), roseFill = Color(0xFFB0574E);
+  static const primaryFill = Color(0xFF4A5D23), goldFill = Color(0xFFA9532F), skyFill = Color(0xFF2D6E8E), roseFill = Color(0xFFB0574E);
 
   /// The fill for white text, for an accent colour (other colours pass through).
   static Color fill(Color c) => c == primary ? primaryFill : c == gold ? goldFill : c == sky ? skyFill : c == rose ? roseFill : c;
@@ -41,12 +43,12 @@ class C {
 
 /// Hero gradients (top → bottom).
 class G {
-  static const primary = [Color(0xFF147A68), Color(0xFF0A4A40)];
-  static const gold = [Color(0xFFD9A955), Color(0xFFB8822E)];
+  static const primary = [Color(0xFF5A6F2C), Color(0xFF2F3C17)];
+  static const gold = [Color(0xFFCF7A4E), Color(0xFF9E4826)];
   static const night = [Color(0xFF24486B), Color(0xFF12273D)];
   static const rose = [Color(0xFFC4685E), Color(0xFF8C3B33)];
   static const sky = [Color(0xFF3A86A8), Color(0xFF1F4F68)];
-  static const dusk = [Color(0xFF1B5E55), Color(0xFF123E39)];
+  static const dusk = [Color(0xFF3F5527), Color(0xFF26331A)];
 }
 
 class F {
@@ -67,10 +69,10 @@ class R {
 }
 
 const cardShadow = [
-  BoxShadow(color: Color(0x08113C32), blurRadius: 2, offset: Offset(0, 1)),
-  BoxShadow(color: Color(0x0D113C32), blurRadius: 20, offset: Offset(0, 8)),
+  BoxShadow(color: Color(0x082A3514), blurRadius: 2, offset: Offset(0, 1)),
+  BoxShadow(color: Color(0x0D2A3514), blurRadius: 20, offset: Offset(0, 8)),
 ];
-const raisedShadow = [BoxShadow(color: Color(0x1F113C32), blurRadius: 20, offset: Offset(0, 6))];
+const raisedShadow = [BoxShadow(color: Color(0x1F2A3514), blurRadius: 20, offset: Offset(0, 6))];
 
 ThemeData buildTheme() {
   final base = ThemeData(
@@ -78,7 +80,7 @@ ThemeData buildTheme() {
     fontFamily: F.ui,
     brightness: C.dark ? Brightness.dark : Brightness.light,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: const Color(0xFF11695A),
+      seedColor: const Color(0xFF4A5D23),
       brightness: C.dark ? Brightness.dark : Brightness.light,
       primary: C.primary,
       onPrimary: Colors.white,

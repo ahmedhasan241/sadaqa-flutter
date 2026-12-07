@@ -206,7 +206,7 @@ class _TopicScreenState extends State<TopicScreen> {
       }
       b.writeln();
     }
-    b.write('— من تطبيق «صدقة جارية»');
+    b.write('— من تطبيق «غَرْس»');
     return b.toString();
   }
 

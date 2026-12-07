@@ -118,9 +118,9 @@ class _DuaLibraryScreenState extends State<DuaLibraryScreen> {
   @override
   Widget build(BuildContext context) {
     final shelves = <(String, String, String, IconData, List<Color>, Widget)>[
-      ('sunnah', 'جوامع الدعاء من السنة', 'المغفرة والهداية والكرب والشفاء والأهل والثناء — بأسانيد صحيحة', Icons.auto_awesome_rounded, const [Color(0xFF147A68), Color(0xFF0A4A40)], const DuaShelfScreen(id: 'sunnah')),
+      ('sunnah', 'جوامع الدعاء من السنة', 'المغفرة والهداية والكرب والشفاء والأهل والثناء — بأسانيد صحيحة', Icons.auto_awesome_rounded, const [Color(0xFF5A6F2C), Color(0xFF34431A)], const DuaShelfScreen(id: 'sunnah')),
       ('quran', 'أدعية من القرآن', 'دعوات الأنبياء و«ربّنا» في كتاب الله', Icons.menu_book_rounded, const [Color(0xFF24486B), Color(0xFF12273D)], const QuranDuasScreen()),
-      ('hisn', 'حصن المسلم كاملًا', 'أذكار اليوم والليلة وكل المناسبات', Icons.shield_rounded, const [Color(0xFFD9A955), Color(0xFF9C6A22)], const HisnScreen()),
+      ('hisn', 'حصن المسلم كاملًا', 'أذكار اليوم والليلة وكل المناسبات', Icons.shield_rounded, const [Color(0xFFCF7A4E), Color(0xFF9E4826)], const HisnScreen()),
       ('deceased', 'أدعية للميت', 'من السنة والقرآن، للوالدين والطفل، وعند الدفن والتعزية', Icons.nightlight_round, const [Color(0xFF2B2F5E), Color(0xFF141633)], const DuaShelfScreen(id: 'deceased')),
       ('seasons', 'أدعية المواسم', 'رمضان وليلة القدر وعرفة والأشهر الحرم', Icons.event_rounded, const [Color(0xFF6B4E8A), Color(0xFF3B2A52)], const DuaShelfScreen(id: 'seasons')),
     ];
@@ -267,7 +267,7 @@ class _DuaShelfScreenState extends State<DuaShelfScreen> {
         Container(
           padding: const EdgeInsets.all(S.sm),
           decoration: BoxDecoration(color: C.primarySoft, borderRadius: BorderRadius.circular(R.md)),
-          child: Text('ضع اسم الميت مكان «فلان»، أو أضفه في «صدقة جارية» لتظهر الأدعية باسمه.', style: TextStyle(color: C.primary, fontSize: 13)),
+          child: Text('ضع اسم الميت مكان «فلان»، أو أضفه في «أحبابنا» لتظهر الأدعية باسمه.', style: TextStyle(color: C.primary, fontSize: 13)),
         ),
       for (final (i, d) in cur.items.indexed)
         FadeIn(
@@ -322,6 +322,8 @@ const searchPlaces = <(String, String, IconData, String)>[
   ('تقريري الأسبوعي', 'تقرير اسبوعي اسبوع ملخص صلوات اذكار قران صفحات انجاز مقارنه الاسبوع الماضي', Icons.assessment_rounded, '/weekly-report'),
   ('سنن النوم', 'سنن النوم اذكار النوم قبل النوم الوضوء النوم علي الشق الايمن المعوذات ايه الكرسي', Icons.bedtime_rounded, '/sleep-sunnah'),
   ('سجلّ صدقاتي', 'سجل صدقات صدقه صدقاتي تصدق مال طعام كسوه كلمه طيبه ابتسامه اماطه الاذي', Icons.volunteer_activism_rounded, '/sadaqat-log'),
+  ('غِراس الجنة', 'غراس الجنه غرس شجر شجره نخله نخل جنه حديقه بستان حديقتي تسبيح سبحان الله العظيم وبحمده', Icons.park_rounded, '/garden'),
+  ('أعمالٌ يجري أجرها', 'اعمال يجري اجرها صدقه جاريه علم ينتفع به ولد صالح مصحف مسجد ابن السبيل نهر سقيا بعد الموت اجر مستمر', Icons.all_inclusive_rounded, '/lasting-deeds'),
   ('احفظ الأربعين', 'حفظ الاربعين النوويه احاديث نووي اخفاء الكلمات مراجعه مجدوله تسميع', Icons.psychology_rounded, '/nawawi-hifz'),
   ('صلاة الأسرة', 'صلاه الاسره العائله الاهل الابناء الاولاد الزوجه متابعه صلوات اسرتي اذكار جماعيه', Icons.family_restroom_rounded, '/family-prayers'),
   ('ورد البقرة اليومي', 'سوره البقره ورد يومي كل يوم بعد كل صلاه خمسه اجزاء', Icons.auto_stories_rounded, '/baqara'),
@@ -428,7 +430,7 @@ class _DuaOfDay extends StatelessWidget {
             Row(children: [
               Swing(child: Icon(Icons.wb_twilight_rounded, color: C.gold, size: 22)),
               const SizedBox(width: S.sm),
-              Text('دعاء اليوم', style: TextStyle(color: C.pick(const Color(0xFF9C6A22), C.gold), fontWeight: FontWeight.w700, fontSize: 13.5)),
+              Text('دعاء اليوم', style: TextStyle(color: C.pick(const Color(0xFF9E4826), C.gold), fontWeight: FontWeight.w700, fontSize: 13.5)),
               const Spacer(),
               Flexible(child: Text(d['title'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 13))),
             ]),

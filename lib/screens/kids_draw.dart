@@ -91,7 +91,7 @@ class _KidsDrawScreenState extends State<KidsDrawScreen> {
     setState(() => busy = true);
     try {
       final f = await _render();
-      await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'image/png')], text: 'رسمتي من ركن الطفل في تطبيق «صدقة جارية» 🎨'));
+      await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'image/png')], text: 'رسمتي من ركن الطفل في تطبيق «غَرْس» 🎨'));
     } catch (_) {}
     if (mounted) setState(() => busy = false);
   }

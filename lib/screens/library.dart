@@ -351,7 +351,7 @@ class _BookScreenState extends State<BookScreen> {
               setState(() => saved = !saved);
             }),
           ),
-          IconButton(onPressed: () => SharePlus.instance.share(ShareParams(text: '📖 «${b['t']}» — ${b['a']}\nاقرأه كاملًا في المكتبة الإسلامية بتطبيق «صدقة جارية» · $appLink')), icon: Icon(Icons.share_rounded, color: C.primary)),
+          IconButton(onPressed: () => SharePlus.instance.share(ShareParams(text: '📖 «${b['t']}» — ${b['a']}\nاقرأه كاملًا في المكتبة الإسلامية بتطبيق «غَرْس» · $appLink')), icon: Icon(Icons.share_rounded, color: C.primary)),
         ]),
         AppCard(
           padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: 12),

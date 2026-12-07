@@ -226,7 +226,7 @@ class _FamilyPrayersScreenState extends State<FamilyPrayersScreen> {
       for (final m in rows) '• ${m['name']}: ${toAr(_week(m['id']))} من ٣٥ صلاة',
       '',
       '«وَأْمُرْ أَهْلَكَ بِالصَّلَاةِ وَاصْطَبِرْ عَلَيْهَا»',
-      '— من تطبيق «صدقة جارية» · $appLink',
+      '— من تطبيق «غَرْس» · $appLink',
     ].join('\n');
     SharePlus.instance.share(ShareParams(text: text));
   }

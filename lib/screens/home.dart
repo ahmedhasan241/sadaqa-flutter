@@ -20,6 +20,7 @@ import '../widgets/prayer_hero.dart';
 import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
 import '../widgets/daily_question.dart';
+import '../widgets/garden_card.dart';
 import 'azkar.dart';
 import 'challenges.dart';
 import 'fasting.dart';
@@ -370,9 +371,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 padding: const EdgeInsets.symmetric(vertical: S.md, horizontal: S.sm),
                 child: Row(children: [
                   for (final (i, icon, label, colors, open) in [
-                    (0, Icons.auto_awesome_rounded, 'الأذكار', const [Color(0xFF2E9C7E), Color(0xFF17674F)], () => pendingRoute.value = '/azkar'),
+                    (0, Icons.auto_awesome_rounded, 'الأذكار', const [Color(0xFF6B8236), Color(0xFF3B4B1B)], () => pendingRoute.value = '/azkar'),
                     (1, Icons.menu_book_rounded, 'القرآن', const [Color(0xFF3A8FB7), Color(0xFF1F5F86)], () => pendingRoute.value = '/quran'),
-                    (2, Icons.local_fire_department_rounded, 'يومي', const [Color(0xFFE2B15A), Color(0xFFB47A22)], () async {
+                    (2, Icons.local_fire_department_rounded, 'يومي', const [Color(0xFFCF7A4E), Color(0xFF9E4826)], () async {
                       await go(context, const JourneyScreen());
                       _load();
                     }),
@@ -497,6 +498,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ]),
               ),
             ],
+            const SizedBox(height: S.md),
+            const GardenCard(),
             if (season != null && seasonContent != null) ...[
               const SizedBox(height: S.md),
               GestureDetector(
@@ -599,21 +602,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             TileGrid(columns: 4, limit: 8, id: 'home-start', byUse: true, [
               Tile(icon: morning ? Icons.wb_sunny_rounded : Icons.nightlight_round, colors: morning ? const [Color(0xFFF2BE5C), Color(0xFFD98A2B)] : const [Color(0xFF5A6FB5), Color(0xFF2E3F7E)], label: morning ? 'أذكار الصباح' : 'أذكار المساء', onTap: () => go(context, AzkarReader(id: morning ? 'morning' : 'evening'))),
               Tile(icon: Icons.fingerprint_rounded, colors: const [Color(0xFFD77A8C), Color(0xFFA64A5D)], label: 'المسبحة', onTap: () => go(context, const TasbihScreen())),
-              Tile(icon: Icons.checklist_rounded, colors: const [Color(0xFF2E9C7E), Color(0xFF17674F)], label: 'صلواتي ${toAr(prayed.length)}/٥', onTap: () => go(context, const TrackerScreen())),
+              Tile(icon: Icons.checklist_rounded, colors: const [Color(0xFF6B8236), Color(0xFF3B4B1B)], label: 'صلواتي ${toAr(prayed.length)}/٥', onTap: () => go(context, const TrackerScreen())),
               Tile(icon: Icons.explore_rounded, colors: const [Color(0xFF3A8FB7), Color(0xFF1F5F86)], label: 'القبلة', onTap: () => go(context, const QiblaScreen())),
               Tile(icon: Icons.favorite_rounded, colors: const [Color(0xFFE07A6E), Color(0xFFB0574E)], label: 'صلِّ على النبي ﷺ', onTap: () => go(context, routeFor('/salawat')!)),
               Tile(icon: Icons.healing_rounded, colors: const [Color(0xFF7BA05B), Color(0xFF4E7536)], label: 'الرقية الشرعية', onTap: () => go(context, routeFor('/ruqyah')!)),
-              Tile(icon: Icons.menu_book_rounded, colors: const [Color(0xFF147A68), Color(0xFF0A4A40)], label: 'المصحف', onTap: () => go(context, routeFor('/mushaf')!)),
-              Tile(icon: Icons.shield_rounded, colors: const [Color(0xFFD9A955), Color(0xFFB8822E)], label: 'حصن المسلم', onTap: () => go(context, routeFor('/hisn')!)),
+              Tile(icon: Icons.menu_book_rounded, colors: const [Color(0xFF5A6F2C), Color(0xFF34431A)], label: 'المصحف', onTap: () => go(context, routeFor('/mushaf')!)),
+              Tile(icon: Icons.shield_rounded, colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], label: 'حصن المسلم', onTap: () => go(context, routeFor('/hisn')!)),
               Tile(icon: Icons.volunteer_activism_rounded, colors: const [Color(0xFF2B2F5E), Color(0xFF141633)], label: 'موسوعة الأدعية', onTap: () => go(context, routeFor('/duas')!)),
               Tile(icon: Icons.checklist_rounded, colors: const [Color(0xFF6B4E8A), Color(0xFF3B2A52)], label: 'خطط جاهزة', onTap: () => go(context, routeFor('/plans')!)),
               Tile(icon: Icons.search_rounded, colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], label: 'بحث شامل', onTap: () => go(context, routeFor('/search')!)),
               Tile(icon: Icons.nightlight_round, colors: const [Color(0xFF24486B), Color(0xFF12273D)], label: 'أدعية الميت', onTap: () => go(context, routeFor('/duas/deceased')!)),
-              Tile(icon: Icons.wb_twilight_rounded, colors: const [Color(0xFF1B5E55), Color(0xFF123E39)], label: 'السنن اليومية', onTap: () => go(context, routeFor('/sunnah-daily')!)),
+              Tile(icon: Icons.wb_twilight_rounded, colors: const [Color(0xFF3F5527), Color(0xFF26331A)], label: 'السنن اليومية', onTap: () => go(context, routeFor('/sunnah-daily')!)),
               Tile(icon: Icons.alarm_rounded, colors: const [Color(0xFF2B3A6B), Color(0xFF0B1226)], label: 'منبهات الصلاة', onTap: () => go(context, routeFor('/alarms')!)),
-              Tile(icon: Icons.back_hand_rounded, colors: const [Color(0xFFD9A955), Color(0xFF9C6A22)], label: 'دعواتي', onTap: () => go(context, routeFor('/my-duas')!)),
+              Tile(icon: Icons.back_hand_rounded, colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], label: 'دعواتي', onTap: () => go(context, routeFor('/my-duas')!)),
               Tile(icon: Icons.star_rounded, colors: const [Color(0xFF7BA05B), Color(0xFF4E7536)], label: 'أسماء الله الحسنى', onTap: () => go(context, routeFor('/names')!)),
-              Tile(icon: Icons.auto_stories_rounded, colors: const [Color(0xFFD9A955), Color(0xFF9C6A22)], label: 'ورد البقرة', onTap: () => go(context, routeFor('/baqara')!)),
+              Tile(icon: Icons.auto_stories_rounded, colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], label: 'ورد البقرة', onTap: () => go(context, routeFor('/baqara')!)),
               Tile(icon: Icons.edit_note_rounded, colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], label: 'التسميع بالكتابة', onTap: () => go(context, routeFor('/recite-write')!)),
             ]),
             if (feelings.isNotEmpty) ...[
@@ -690,7 +693,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       : IconButton(
                           tooltip: 'مشاركة كنص',
                           visualDensity: VisualDensity.compact,
-                          onPressed: () => SharePlus.instance.share(ShareParams(text: '${dayHadith!['text']}\n(${hadithRef(dayHadith!)})\n— من تطبيق «صدقة جارية» · $appLink')),
+                          onPressed: () => SharePlus.instance.share(ShareParams(text: '${dayHadith!['text']}\n(${hadithRef(dayHadith!)})\n— من تطبيق «غَرْس» · $appLink')),
                           icon: Icon(Icons.share_rounded, size: 20, color: C.gold),
                         ),
                   onTap: () => go(context, HadithReaderScreen(book: dayHadith!['book'], name: dayHadith!['bookName'] ?? '', number: dayHadith!['number'] as num)),
@@ -735,7 +738,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 _load();
               },
               child: Row(children: [
-                const Float(distance: 3, ms: 1800, child: GradientIcon(Icons.emoji_events_rounded, [Color(0xFFE2B15A), Color(0xFFB47A22)], size: 46)),
+                const Float(distance: 3, ms: 1800, child: GradientIcon(Icons.emoji_events_rounded, [Color(0xFFCF7A4E), Color(0xFF9E4826)], size: 46)),
                 const SizedBox(width: S.md),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('تحديات إيمانية', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)), Text(challengesActive > 0 ? 'لديك ${toAr(challengesActive)} من التحديات الجارية' : 'عمل قليل تداوم عليه: صلاة، ذكر، صدقة…', style: mutedStyle)])),
                 Icon(Icons.chevron_right_rounded, color: C.muted),
@@ -752,7 +755,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('ادعُ لأحبابك الراحلين', style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 19, color: C.rose)),
-                    Text('دعوتك صدقة جارية تصلهم — وانشر أسماءهم ليدعو لهم المسلمون', style: mutedStyle),
+                    Text('دعوتك تصلهم بإذن الله — وانشر أسماءهم ليدعو لهم المسلمون', style: mutedStyle),
                   ]),
                 ),
                 Icon(Icons.chevron_right_rounded, color: C.muted),
@@ -761,9 +764,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             const SizedBox(height: S.sm),
             TileGrid(columns: 2, limit: 4, id: 'home-learn', [
               Tile(colors: const [Color(0xFFF2A14A), Color(0xFFD9692E)], icon: Icons.child_care_rounded, label: 'ركن الطفل المسلم', onTap: () => go(context, routeFor('/kids')!)),
-              Tile(colors: const [Color(0xFFD9A955), Color(0xFF9C6A22)], icon: Icons.accessibility_new_rounded, label: 'دليل الصلاة', onTap: () => go(context, const PrayerGuideScreen())),
+              Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.accessibility_new_rounded, label: 'دليل الصلاة', onTap: () => go(context, const PrayerGuideScreen())),
               Tile(colors: const [Color(0xFF9A7440), Color(0xFF5A3F18)], icon: Icons.auto_stories_rounded, label: 'قصص الأنبياء', onTap: () => go(context, routeFor('/prophets')!)),
-              Tile(colors: const [Color(0xFF1B6B5A), Color(0xFF0E3F35)], icon: Icons.mosque_rounded, label: 'السيرة النبوية', onTap: () => go(context, routeFor('/seerah')!)),
+              Tile(colors: const [Color(0xFF557A2E), Color(0xFF2E4A17)], icon: Icons.mosque_rounded, label: 'السيرة النبوية', onTap: () => go(context, routeFor('/seerah')!)),
               Tile(colors: const [Color(0xFF2D6E8E), Color(0xFF173E52)], icon: Icons.groups_rounded, label: 'قصص الصحابة', onTap: () => go(context, routeFor('/sahaba')!)),
               Tile(colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], icon: Icons.local_library_rounded, label: 'المرجع الديني', onTap: () => go(context, const LearnScreen())),
               Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.menu_book_rounded, label: 'المكتبة الإسلامية', onTap: () => go(context, const LibraryScreen())),
@@ -896,7 +899,7 @@ class _IqamaCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(S.lg, S.md, S.lg, S.md),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFFE2B15A), Color(0xFFB47A22)]),
+          gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFFCF7A4E), Color(0xFF9E4826)]),
           borderRadius: BorderRadius.circular(R.lg),
           boxShadow: raisedShadow,
         ),

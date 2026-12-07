@@ -12,7 +12,7 @@ import '../widgets/share_card.dart';
 import '../widgets/motion.dart';
 import '../widgets/ui.dart';
 
-/// «صدقة جارية» tab: your own list (أحبابي) and the shared list everyone prays for (ادع للجميع).
+/// «أحبابنا» tab: your own list (أحبابي) and the shared list everyone prays for (ادع للجميع).
 class DeceasedScreen extends StatefulWidget {
   const DeceasedScreen({super.key});
   @override
@@ -167,7 +167,7 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
   Widget build(BuildContext context) {
     final own = people.fold<int>(0, (n, p) => n + ((p['prayers'] ?? 0) as num).toInt());
     return Scaffold(
-      appBar: AppBar(title: const Text('صدقة جارية')),
+      appBar: AppBar(title: const Text('أحبابنا')),
       body: ListView(padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 40), children: [
         HeroBanner(
           title: '«إِذَا مَاتَ الْإِنْسَانُ انْقَطَعَ عَنْهُ عَمَلُهُ إِلَّا مِنْ ثَلَاثَةٍ: إِلَّا مِنْ صَدَقَةٍ جَارِيَةٍ، أَوْ عِلْمٍ يُنْتَفَعُ بِهِ، أَوْ وَلَدٍ صَالِحٍ يَدْعُو لَهُ»',

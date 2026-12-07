@@ -90,7 +90,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         AppCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const Text('⏰ الأذان في وقته بالضبط', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-            Text('الهاتف قد يؤخّر التنبيهات لتوفير البطارية. فعّل «المنبّهات والتذكيرات» لصدقة جارية ليصلك الأذان في موعده تمامًا.', style: mutedStyle),
+            Text('الهاتف قد يؤخّر التنبيهات لتوفير البطارية. فعّل «المنبّهات والتذكيرات» لغَرْس ليصلك الأذان في موعده تمامًا.', style: mutedStyle),
             const SizedBox(height: S.sm),
             AppButton('تفعيل المنبّهات والتذكيرات', outline: true, icon: Icons.alarm_rounded, onPressed: () async {
               await Notify.requestExact();

@@ -42,7 +42,7 @@ class _KidsCertificateScreenState extends State<KidsCertificateScreen> {
     setState(() => busy = true);
     try {
       final f = await _render();
-      await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'image/png')], text: 'شهادة تقدير لـ${widget.name} من ركن الطفل في تطبيق «صدقة جارية»'));
+      await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'image/png')], text: 'شهادة تقدير لـ${widget.name} من ركن الطفل في تطبيق «غَرْس»'));
     } catch (_) {}
     if (mounted) setState(() => busy = false);
   }
@@ -119,7 +119,7 @@ class _Certificate extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
                   decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: gold, width: 2))),
-                  child: Text(name, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF11695A), fontWeight: FontWeight.w900, fontSize: 30, height: 1.4)),
+                  child: Text(name, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF4A5D23), fontWeight: FontWeight.w900, fontSize: 30, height: 1.4)),
                 ),
                 const SizedBox(height: 10),
                 Text('تقديرًا لجمع ${arCount(stars, const Noun('نجمة', 'نجمتين', 'نجوم', 'نجمة'))} والوصول إلى المستوى ${toAr(levelNo)}: «$level»، في تعلّم الأدعية والآداب والسور والحكايات.',
@@ -132,7 +132,7 @@ class _Certificate extends StatelessWidget {
                 Row(children: [
                   Text('${toAr(d.day)}/${toAr(d.month)}/${toAr(d.year)}', style: const TextStyle(color: ink, fontSize: 12)),
                   const Spacer(),
-                  Text('تطبيق «صدقة جارية» · $appLink', textDirection: TextDirection.rtl, style: const TextStyle(color: ink, fontSize: 10.5)),
+                  Text('تطبيق «غَرْس» · $appLink', textDirection: TextDirection.rtl, style: const TextStyle(color: ink, fontSize: 10.5)),
                 ]),
               ]),
             ),

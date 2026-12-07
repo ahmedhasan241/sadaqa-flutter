@@ -16,7 +16,7 @@ import 'tasbih.dart';
 /// Adhkar tab: morning/evening cards, the other collections, and Hisn al-Muslim.
 /// Gradients for the adhkar categories, in a fixed order.
 const _tileColors = [
-  [Color(0xFF1B6B5A), Color(0xFF0E3F35)],
+  [Color(0xFF557A2E), Color(0xFF2E4A17)],
   [Color(0xFF2B3A6B), Color(0xFF0B1226)],
   [Color(0xFF3A86A8), Color(0xFF1F4F68)],
   [Color(0xFF7BA05B), Color(0xFF4E7536)],
@@ -65,8 +65,8 @@ class _AzkarScreenState extends State<AzkarScreen> {
         const SizedBox(height: S.md),
         TileGrid(limit: 9, id: 'azkar-cats', [
           for (final (i, c) in rest.indexed) Tile(colors: _tileColors[i % _tileColors.length], icon: iconFor(c['icon']), label: c['title'], onTap: () => go(context, AzkarReader(id: c['id']))),
-          Tile(colors: const [Color(0xFFD9A955), Color(0xFF9C6A22)], icon: Icons.fingerprint_rounded, label: 'المسبحة', onTap: () => go(context, const TasbihScreen())),
-          Tile(colors: const [Color(0xFFD9A955), Color(0xFF9C6A22)], icon: Icons.star_rounded, label: 'المفضلة', onTap: () => go(context, const AzkarFavoritesScreen())),
+          Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.fingerprint_rounded, label: 'المسبحة', onTap: () => go(context, const TasbihScreen())),
+          Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.star_rounded, label: 'المفضلة', onTap: () => go(context, const AzkarFavoritesScreen())),
         ]),
         const SectionTitle('حصن المسلم كاملًا'),
         const SizedBox(height: S.sm),

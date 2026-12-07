@@ -79,7 +79,7 @@ class _SadaqaAppState extends State<SadaqaApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'صدقة جارية',
+      title: 'غَرْس',
       debugShowCheckedModeBanner: false,
       navigatorKey: navKey,
       theme: buildTheme(),
@@ -132,7 +132,7 @@ class _Readable extends StatelessWidget {
   }
 }
 
-/// Bottom tabs: الرئيسية، القرآن، الأذكار، صدقة جارية، المزيد.
+/// Bottom tabs: الرئيسية، القرآن، الأذكار، أحبابنا، المزيد.
 class Shell extends StatefulWidget {
   const Shell({super.key});
   @override
@@ -218,7 +218,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: C.dark ? C.card : null,
-            gradient: C.dark ? null : const LinearGradient(colors: [Color(0xFF125E51), Color(0xFF0A3F37)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+            gradient: C.dark ? null : const LinearGradient(colors: [Color(0xFF4A5D23), Color(0xFF2F3C17)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
             borderRadius: BorderRadius.circular(28),
             border: Border.all(color: C.dark ? C.hairline : const Color(0x22FFFFFF)),
             boxShadow: C.dark ? null : const [BoxShadow(color: Color(0x3A0A3F37), blurRadius: 22, offset: Offset(0, 8))],
@@ -230,7 +230,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                 (0, Icons.home_outlined, Icons.home_rounded, 'الرئيسية'),
                 (1, Icons.menu_book_outlined, Icons.menu_book_rounded, 'القرآن'),
                 (2, Icons.auto_awesome_outlined, Icons.auto_awesome, 'الأذكار'),
-                (3, Icons.favorite_outline, Icons.favorite, 'صدقة جارية'),
+                (3, Icons.favorite_outline, Icons.favorite, 'أحبابنا'),
                 (4, Icons.grid_view_outlined, Icons.grid_view_rounded, 'المزيد'),
               ])
                 Expanded(
@@ -261,7 +261,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                         ),
                       ),
                       const SizedBox(height: 3),
-                      // Shrinks rather than cuts «صدقة جارية» on narrow phones or with large text.
+                      // Shrinks rather than cuts a long label on narrow phones or with large text.
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 2),
                         child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: tab == i ? FontWeight.w800 : FontWeight.w500, color: tab == i ? (C.dark ? C.gold : C.goldLight) : (C.dark ? C.muted : Colors.white.withValues(alpha: 0.62))))),

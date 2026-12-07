@@ -415,7 +415,7 @@ const _memoryItems = <(IconData, String, Color, String)>[
   (Icons.volunteer_activism_rounded, 'صدقة', Color(0xFF8E6BC4), 'الصدقة تُفرح المحتاج ويحبها الله.'),
   (Icons.local_florist_rounded, 'زهرة', Color(0xFFE06C9F), 'الله خلق الزهور بألوانها الجميلة.'),
   (Icons.cloud_rounded, 'مطر', Color(0xFF6F8FD8), 'المطر رحمة، وندعو عنده: اللهم صيّبًا نافعًا.'),
-  (Icons.home_rounded, 'بيت', Color(0xFFB8822E), 'نقول عند دخول البيت: بسم الله، ونسلّم على أهله.'),
+  (Icons.home_rounded, 'بيت', Color(0xFF9E4826), 'نقول عند دخول البيت: بسم الله، ونسلّم على أهله.'),
 ];
 
 class _Card {

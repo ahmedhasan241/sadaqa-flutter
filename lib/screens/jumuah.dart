@@ -10,7 +10,7 @@ import '../util/ar.dart';
 import '../widgets/ui.dart';
 import 'mushaf.dart';
 
-const jumuahColors = [Color(0xFF1F7A63), Color(0xFF0F4D3E)];
+const jumuahColors = [Color(0xFF4A5D23), Color(0xFF2F3C17)];
 
 /// The Friday this screen is about: today on a Friday, otherwise the coming one.
 DateTime comingFriday([DateTime? now]) {

@@ -65,6 +65,8 @@ import 'screens/weekly_report.dart';
 import 'screens/sleep_sunnah.dart';
 import 'screens/sadaqat_log.dart';
 import 'screens/nawawi_hifz.dart';
+import 'screens/garden.dart';
+import 'screens/lasting_deeds.dart';
 import 'util/ar.dart';
 
 /// Screens reachable from a notification or a link, by the same paths the RN app uses.
@@ -84,6 +86,8 @@ Widget? routeFor(String path) {
   if (p == '/feelings') return FeelingsScreen(initial: Uri.parse(path).queryParameters['f']);
   return switch (p) {
     '/tasbih' => const TasbihScreen(),
+    '/garden' => const GardenScreen(),
+    '/lasting-deeds' => const LastingDeedsScreen(),
     '/tracker' => const TrackerScreen(),
     '/journey' => const JourneyScreen(),
     '/challenges' => const ChallengesScreen(),

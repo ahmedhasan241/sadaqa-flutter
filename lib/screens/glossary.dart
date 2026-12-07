@@ -125,7 +125,7 @@ class _TermCard extends StatelessWidget {
           Row(mainAxisAlignment: MainAxisAlignment.end, children: [
             IconButton(
               tooltip: 'مشاركة نصًا',
-              onPressed: () => SharePlus.instance.share(ShareParams(text: '${term['t']}: ${term['d']}\n\n— من «معجم المصطلحات» في تطبيق «صدقة جارية» · $appLink')),
+              onPressed: () => SharePlus.instance.share(ShareParams(text: '${term['t']}: ${term['d']}\n\n— من «معجم المصطلحات» في تطبيق «غَرْس» · $appLink')),
               icon: Icon(Icons.share_rounded, color: C.muted, size: 20),
             ),
             ShareCardButton(ShareContent(label: 'من معجم المصطلحات', text: '${term['t']}\n${term['d']}', source: 'معجم المصطلحات الشرعية')),

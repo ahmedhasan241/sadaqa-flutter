@@ -97,7 +97,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
             '${ram ? 'الإمساك ${_hm(DayExtras.of(d, _day(d.date.add(const Duration(days: 1)))).imsak)} · ' : ''}'
             '${[for (final k in _six) if (!ram || k != 'Sunrise') '${prayerNames[k]} ${_hm(d.t[k]!)}'].join(' · ')}',
       '',
-      'حسب ${methodName(city!, Prayer.calc)} — من تطبيق «صدقة جارية» · $appLink',
+      'حسب ${methodName(city!, Prayer.calc)} — من تطبيق «غَرْس» · $appLink',
     ];
     SharePlus.instance.share(ShareParams(text: lines.join('\n')));
   }

@@ -1,79 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024">
-  <defs>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#FBE7B0"/><stop offset="0.5" stop-color="#E2B562"/><stop offset="1" stop-color="#B57E2C"/>
-    </linearGradient>
-    <linearGradient id="goldV" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFF1C7"/><stop offset="1" stop-color="#C8913A"/>
-    </linearGradient>
-    <radialGradient id="sky" cx="50%" cy="40%" r="70%">
-      <stop offset="0" stop-color="#17595F"/><stop offset="0.65" stop-color="#0D3946"/><stop offset="1" stop-color="#0A2433"/>
-    </radialGradient>
-    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#FFE7A3" stop-opacity="0.75"/><stop offset="0.45" stop-color="#FFD27A" stop-opacity="0.22"/><stop offset="1" stop-color="#FFD27A" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="mint" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#D7F5E4"/><stop offset="1" stop-color="#6CC49A"/>
-    </linearGradient>
-    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#BDEBFF"/><stop offset="1" stop-color="#3A9BD0"/>
-    </linearGradient>
-    <clipPath id="archClip"><path id="arch" d="M332 800 V478 C332 360 418 270 512 222 C606 270 692 360 692 478 V800 Z"/></clipPath>
-    <path id="leaf" d="M0 0 C 18 -26 22 -62 0 -96 C -22 -62 -18 -26 0 0 Z"/>
-    <mask id="moon"><rect width="1024" height="1024" fill="#fff"/><circle cx="426" cy="352" r="34" fill="#000"/></mask>
-  </defs>
-
-  <g transform="translate(512 512) scale(0.84) translate(-512 -500)">
-  <!-- Mihrab arch with a night sky -->
-  <path d="M332 800 V478 C332 360 418 270 512 222 C606 270 692 360 692 478 V800 Z" fill="url(#sky)"/>
-  <g clip-path="url(#archClip)">
-    <circle cx="512" cy="478" r="230" fill="url(#glow)"/>
-    <g fill="#FFF3D1">
-      <circle cx="600" cy="330" r="4"/><circle cx="640" cy="400" r="3"/><circle cx="380" cy="440" r="3"/>
-      <circle cx="560" cy="290" r="2.5"/><circle cx="660" cy="470" r="2.5"/><circle cx="372" cy="520" r="2.5"/>
-    </g>
-  </g>
-  <path d="M332 800 V478 C332 360 418 270 512 222 C606 270 692 360 692 478 V800" fill="none" stroke="url(#gold)" stroke-width="20" stroke-linejoin="round"/>
-  <path d="M362 800 V484 C362 384 432 308 512 266 C592 308 662 384 662 484 V800" fill="none" stroke="#F3D58C" stroke-opacity="0.45" stroke-width="5"/>
-  <!-- Finial on the apex -->
-  <circle cx="512" cy="200" r="13" fill="url(#gold)"/>
-  <path d="M512 160 C 500 175 500 186 512 192 C 524 186 524 175 512 160 Z" fill="url(#gold)"/>
-
-  <!-- Crescent -->
-  <circle cx="448" cy="360" r="40" fill="url(#gold)" mask="url(#moon)"/>
-
-  <!-- Tree of light: trunk from a drop of water, crown as an eight-pointed rosette -->
-  <path d="M512 708 C 508 650 520 600 512 548" fill="none" stroke="url(#goldV)" stroke-width="18" stroke-linecap="round"/>
-  <path d="M512 640 C 540 628 556 606 562 584" fill="none" stroke="url(#goldV)" stroke-width="9" stroke-linecap="round"/>
-  <path d="M512 664 C 486 652 470 632 464 610" fill="none" stroke="url(#goldV)" stroke-width="9" stroke-linecap="round"/>
-  <g transform="translate(512 478)">
-    <use xlink:href="#leaf" fill="url(#mint)" transform="rotate(0)"/>
-    <use xlink:href="#leaf" fill="url(#gold)" transform="rotate(45)"/>
-    <use xlink:href="#leaf" fill="url(#mint)" transform="rotate(90)"/>
-    <use xlink:href="#leaf" fill="url(#gold)" transform="rotate(135)"/>
-    <use xlink:href="#leaf" fill="url(#mint)" transform="rotate(180)"/>
-    <use xlink:href="#leaf" fill="url(#gold)" transform="rotate(225)"/>
-    <use xlink:href="#leaf" fill="url(#mint)" transform="rotate(270)"/>
-    <use xlink:href="#leaf" fill="url(#gold)" transform="rotate(315)"/>
-    <use xlink:href="#leaf" fill="#F6DFA0" fill-opacity="0.9" transform="rotate(22.5) scale(0.55)"/>
-    <use xlink:href="#leaf" fill="#F6DFA0" fill-opacity="0.9" transform="rotate(67.5) scale(0.55)"/>
-    <use xlink:href="#leaf" fill="#F6DFA0" fill-opacity="0.9" transform="rotate(112.5) scale(0.55)"/>
-    <use xlink:href="#leaf" fill="#F6DFA0" fill-opacity="0.9" transform="rotate(157.5) scale(0.55)"/>
-    <use xlink:href="#leaf" fill="#F6DFA0" fill-opacity="0.9" transform="rotate(202.5) scale(0.55)"/>
-    <use xlink:href="#leaf" fill="#F6DFA0" fill-opacity="0.9" transform="rotate(247.5) scale(0.55)"/>
-    <use xlink:href="#leaf" fill="#F6DFA0" fill-opacity="0.9" transform="rotate(292.5) scale(0.55)"/>
-    <use xlink:href="#leaf" fill="#F6DFA0" fill-opacity="0.9" transform="rotate(337.5) scale(0.55)"/>
-    <circle r="26" fill="#FFF3CF"/>
-    <circle r="15" fill="url(#gold)"/>
-  </g>
-  <use xlink:href="#leaf" fill="url(#mint)" transform="translate(562 586) rotate(40) scale(0.45)"/>
-  <use xlink:href="#leaf" fill="url(#gold)" transform="translate(464 612) rotate(-40) scale(0.45)"/>
-
-  <!-- Drop of water at the root -->
-  <path d="M512 690 C 494 716 484 732 484 748 C 484 765 497 778 512 778 C 527 778 540 765 540 748 C 540 732 530 716 512 690 Z" fill="url(#water)" stroke="#E9F8FF" stroke-width="4"/>
-  <ellipse cx="502" cy="745" rx="6" ry="11" fill="#FFFFFF" fill-opacity="0.7"/>
-
-  <!-- Threshold -->
-  <rect x="300" y="796" width="424" height="22" rx="11" fill="url(#gold)"/>
-</g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 120 120"><g transform="translate(60 60) scale(0.62) translate(-60 -60)">
+    <path d="M35 92 L35 59 Q35 39 60 28 Q85 39 85 59 L85 92" stroke="#F7EBDD" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M43 92 L77 92" stroke="#E8956A" stroke-width="4.6" stroke-linecap="round" fill="none"/>
+    <path d="M60 90 C60 80 60 72 60 61" stroke="#F7EBDD" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <path d="M60 70 C62 58.5 70 51.5 78 50.5 C77.5 61 70 69 60 70 Z" fill="#F7EBDD"/>
+    <path d="M60 77 C58 67.5 50.5 62 42 61.5 C43 71 50.5 77.5 60 77 Z" fill="#F7EBDD"/>
+    <path d="M60 62 C58 56 60 50.5 65.5 47.5 C66.5 54 64.5 59 60 62 Z" fill="#F7EBDD"/>
+    <path d="M61 69 Q69 61 76 52" stroke="#4A5D23" stroke-opacity="0.55" stroke-width="1.1" stroke-linecap="round" fill="none"/>
+    <path d="M59 76 Q51.5 70 44 62.5" stroke="#4A5D23" stroke-opacity="0.55" stroke-width="1.1" stroke-linecap="round" fill="none"/>
+  </g></svg>

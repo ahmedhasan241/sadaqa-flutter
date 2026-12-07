@@ -198,7 +198,7 @@ class _HadithCardState extends State<HadithCard> {
             IconButton(
               tooltip: 'مشاركة كنص',
               visualDensity: VisualDensity.compact,
-              onPressed: () => SharePlus.instance.share(ShareParams(text: '$text\n(${hadithRef(h)}${grade != null ? ' · $grade' : ''})\n— من تطبيق «صدقة جارية» · $appLink')),
+              onPressed: () => SharePlus.instance.share(ShareParams(text: '$text\n(${hadithRef(h)}${grade != null ? ' · $grade' : ''})\n— من تطبيق «غَرْس» · $appLink')),
               icon: Icon(Icons.share_rounded, size: 20, color: C.muted),
             ),
           const Spacer(),
