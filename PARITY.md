@@ -46,6 +46,11 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
 
+## New in v1.33.1 (app and web): spacing between cards
+
+- Web: a component that returned a fragment of cards inside `Screen` got no gap between them (Screen spaces only its own children). Volunteer fasting (the coming days, «سجلّي», kinds, rulings), «أحبابنا» (both «أحبابي» and «ادعُ للجميع») and the kids' Names of Allah «تعلّم» now return a `View` with `gap: S.md`. The library list leaves room between a century label and the first book under it.
+- Flutter: «أحبابنا» spaces its empty-state cards and the error/retry pair; wrapping tag and chip rows (reciters, Laylat al-Qadr nights) have `runSpacing`; «المزيد» → «عرض المزيد».
+
 ## New in v1.33.0 (app and web): «غَرْس»
 
 - New name on both platforms: «غَرْس» with the tagline «ازرع اليوم ما تحصده غدًا» (app label, web title, home header, intro, About, share texts and footers, notifications). The name comes from Bukhari 2320 / Muslim 1553 (planting), quoted on About under «لماذا «غَرْس»؟». The deceased tab is now «أحبابنا»; texts that literally say «صدقة جارية» (Muslim 1631, «أفكار لصدقة جارية») stay. Package id, folders and the web address are unchanged. Design: docs/superpowers/specs/2026-12-07-ghars-rebrand-design.md.

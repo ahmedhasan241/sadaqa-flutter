@@ -108,7 +108,7 @@ class _ListenScreenState extends State<ListenScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(r.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                   if (tags.isNotEmpty || r.moshaf.length > 1)
-                    Wrap(spacing: 4, children: [
+                    Wrap(spacing: 4, runSpacing: 4, children: [
                       for (final t in tags) _tag(t, C.roseSoft, C.rose),
                       if (r.moshaf.length > 1) _tag(arCount(r.moshaf.length, const Noun('تلاوة واحدة', 'تلاوتان', 'تلاوات', 'تلاوة')), C.primarySoft, C.primary),
                     ]),

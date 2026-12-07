@@ -420,7 +420,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
             colors: G.gold,
             title: 'تحرَّ ليلة القدر',
             subtitle: 'في الليالي الوترية من العشر الأواخر — الليلة القادمة هي ليلة ${toAr(info.day + 1)}',
-            child: Wrap(spacing: 6, children: [
+            child: Wrap(spacing: 6, runSpacing: 6, children: [
               for (final n in [21, 23, 25, 27, 29])
                 Chip(label: Text(toAr(n)), backgroundColor: info.day + 1 == n ? Colors.white : Colors.white24, labelStyle: TextStyle(color: info.day + 1 == n ? C.primaryDark : Colors.white, fontWeight: FontWeight.w700)),
             ]),

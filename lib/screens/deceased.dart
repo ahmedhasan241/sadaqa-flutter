@@ -186,9 +186,10 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
         if (tab == 'mine') ...[
           AppButton('+ إضافة اسم للدعاء له', color: C.gold, onPressed: _add),
           const SizedBox(height: S.md),
-          if (people.isEmpty)
-            AppCard(child: Text('أضف أسماء من فقدتهم لتتذكر الدعاء لهم، وانشرها ليدعو لهم المسلمون في كل مكان.', style: mutedStyle))
-          else
+          if (people.isEmpty) ...[
+            AppCard(child: Text('أضف أسماء من فقدتهم لتتذكر الدعاء لهم، وانشرها ليدعو لهم المسلمون في كل مكان.', style: mutedStyle)),
+            const SizedBox(height: S.md),
+          ] else
             for (final p in people) ...[
               AppCard(
                 onTap: () async {
@@ -267,9 +268,16 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
             },
           ),
           const SizedBox(height: S.md),
-          if (publicError.isNotEmpty) ...[Text(publicError, textAlign: TextAlign.center), AppButton('إعادة المحاولة', onPressed: _fetchPublic)],
-          if (!loadingPublic && public.isEmpty && publicError.isEmpty)
+          if (publicError.isNotEmpty) ...[
+            Text(publicError, textAlign: TextAlign.center),
+            const SizedBox(height: S.sm),
+            AppButton('إعادة المحاولة', onPressed: _fetchPublic),
+            const SizedBox(height: S.md),
+          ],
+          if (!loadingPublic && public.isEmpty && publicError.isEmpty) ...[
             AppCard(child: Text(q.isNotEmpty ? 'لا توجد نتائج' : 'لا توجد أسماء منشورة بعد. أضف أحبابك من «أحبابي» وانشرها.', textAlign: TextAlign.center, style: mutedStyle)),
+            const SizedBox(height: S.md),
+          ],
           for (final d in public) ...[
             AppCard(
               onTap: () async {
@@ -298,7 +306,7 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
           ],
           if (loadingPublic) const Center(child: Padding(padding: EdgeInsets.all(S.lg), child: CircularProgressIndicator())),
           if (!loadingPublic && sort == 'random' && public.isNotEmpty) AppButton('أسماء أخرى', outline: true, icon: Icons.shuffle_rounded, onPressed: _fetchPublic)
-          else if (!loadingPublic && public.length < total) AppButton('المزيد', outline: true, onPressed: () => _fetchPublic(more: true)),
+          else if (!loadingPublic && public.length < total) AppButton('عرض المزيد', outline: true, onPressed: () => _fetchPublic(more: true)),
         ],
       ]),
     );
