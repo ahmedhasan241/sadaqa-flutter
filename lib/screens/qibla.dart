@@ -125,7 +125,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(99)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.location_on_rounded, color: C.gold, size: 18),
+                  Icon(Icons.location_on_rounded, color: C.goldOnDark, size: 18),
                   const SizedBox(width: 4),
                   Text(c.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                   const SizedBox(width: 6),
@@ -138,7 +138,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 250),
             child: Column(key: ValueKey(head), children: [
-              Text(head, textAlign: TextAlign.center, style: TextStyle(color: aligned ? C.gold : Colors.white, fontWeight: FontWeight.w700, fontSize: 24)),
+              Text(head, textAlign: TextAlign.center, style: TextStyle(color: aligned ? C.goldOnDark : Colors.white, fontWeight: FontWeight.w700, fontSize: 24)),
               Text(hint, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 14)),
             ]),
           ),
@@ -153,7 +153,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
                   // Fixed pointer: the direction the top of the phone faces.
                   Positioned(
                     top: 0,
-                    child: Icon(Icons.arrow_drop_down_rounded, size: 46, color: aligned ? C.gold : Colors.white),
+                    child: Icon(Icons.arrow_drop_down_rounded, size: 46, color: aligned ? C.goldOnDark : Colors.white),
                   ),
                   Positioned(
                     top: 24,
@@ -163,7 +163,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
                       height: size,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        boxShadow: [BoxShadow(color: (aligned ? C.gold : Colors.black).withValues(alpha: aligned ? 0.55 : 0.35), blurRadius: aligned ? 40 : 24)],
+                        boxShadow: [BoxShadow(color: (aligned ? C.goldOnDark : Colors.black).withValues(alpha: aligned ? 0.55 : 0.35), blurRadius: aligned ? 40 : 24)],
                       ),
                       child: AnimatedRotation(
                         turns: dialTurns,
@@ -178,8 +178,8 @@ class _QiblaScreenState extends State<QiblaScreen> {
                       duration: const Duration(milliseconds: 300),
                       width: 60,
                       height: 60,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: aligned ? C.gold : const Color(0xFF0E1F2E), border: Border.all(color: C.gold, width: 2)),
-                      child: Icon(aligned ? Icons.check_rounded : Icons.navigation_rounded, color: aligned ? Colors.white : C.gold, size: 30),
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: aligned ? C.goldOnDark : const Color(0xFF0E1F2E), border: Border.all(color: C.goldOnDark, width: 2)),
+                      child: Icon(aligned ? Icons.check_rounded : Icons.navigation_rounded, color: aligned ? Colors.white : C.goldOnDark, size: 30),
                     ),
                   ),
                 ]),
@@ -207,7 +207,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
           padding: const EdgeInsets.symmetric(vertical: S.md),
           decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(R.md), border: Border.all(color: Colors.white12)),
           child: Column(children: [
-            Icon(i, color: C.gold, size: 20),
+            Icon(i, color: C.goldOnDark, size: 20),
             Text(v, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18)),
             Text(l, style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
           ]),
@@ -217,7 +217,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
   Widget _tip(IconData i, String t) => Padding(
         padding: const EdgeInsets.only(top: S.sm),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(i, color: C.gold, size: 18),
+          Icon(i, color: C.goldOnDark, size: 18),
           const SizedBox(width: S.sm),
           Expanded(child: Text(t, style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.6))),
         ]),
@@ -259,11 +259,11 @@ class _DialPainter extends CustomPainter {
     canvas.drawCircle(c, r - 2, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4
-      ..color = C.gold);
+      ..color = C.goldOnDark);
     canvas.drawCircle(c, r - 30, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
-      ..color = C.gold.withValues(alpha: 0.35));
+      ..color = C.goldOnDark.withValues(alpha: 0.35));
 
     // Ticks every 5°, longer every 30°, degrees every 30°.
     for (var d = 0; d < 360; d += 5) {
@@ -290,25 +290,25 @@ class _DialPainter extends CustomPainter {
     canvas.drawLine(c, k, Paint()
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round
-      ..shader = LinearGradient(colors: [C.gold.withValues(alpha: 0.1), C.gold]).createShader(Rect.fromPoints(c, k)));
+      ..shader = LinearGradient(colors: [C.goldOnDark.withValues(alpha: 0.1), C.goldOnDark]).createShader(Rect.fromPoints(c, k)));
     canvas.drawArc(Rect.fromCircle(center: c, radius: r - 30), (qibla - 90 - 6) * math.pi / 180, 12 * math.pi / 180, false, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 6
-      ..color = C.gold);
+      ..color = C.goldOnDark);
 
     // The Kaaba: black cube with a golden band, upright towards the rim.
     canvas.save();
     canvas.translate(k.dx, k.dy);
     canvas.rotate(qibla * math.pi / 180);
-    canvas.drawCircle(Offset.zero, 26, Paint()..color = C.gold.withValues(alpha: 0.22));
+    canvas.drawCircle(Offset.zero, 26, Paint()..color = C.goldOnDark.withValues(alpha: 0.22));
     final cube = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: 30, height: 32), const Radius.circular(4));
     canvas.drawRRect(cube, Paint()..color = const Color(0xFF111111));
-    canvas.drawRect(Rect.fromLTWH(-15, -8, 30, 5), Paint()..color = C.gold);
-    canvas.drawRect(Rect.fromLTWH(-4, 4, 8, 12), Paint()..color = C.gold.withValues(alpha: 0.75));
+    canvas.drawRect(Rect.fromLTWH(-15, -8, 30, 5), Paint()..color = C.goldOnDark);
+    canvas.drawRect(Rect.fromLTWH(-4, 4, 8, 12), Paint()..color = C.goldOnDark.withValues(alpha: 0.75));
     canvas.drawRRect(cube, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5
-      ..color = C.gold);
+      ..color = C.goldOnDark);
     canvas.restore();
   }
 

@@ -257,7 +257,7 @@ class _FamilyPrayersScreenState extends State<FamilyPrayersScreen> {
           decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: G.primary), borderRadius: BorderRadius.circular(R.xl), boxShadow: raisedShadow),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              Icon(Icons.family_restroom_rounded, color: C.gold, size: 30),
+              Icon(Icons.family_restroom_rounded, color: C.goldOnDark, size: 30),
               const SizedBox(width: S.sm),
               const Expanded(child: Text('الأسرة', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24))),
               _Avatars(members: members),
@@ -268,7 +268,7 @@ class _FamilyPrayersScreenState extends State<FamilyPrayersScreen> {
               padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.sm),
               decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(R.md)),
               child: Row(children: [
-                Float(child: Icon(nextKey == null ? Icons.nights_stay_rounded : Icons.wb_sunny_rounded, color: C.gold)),
+                Float(child: Icon(nextKey == null ? Icons.nights_stay_rounded : Icons.wb_sunny_rounded, color: C.goldOnDark)),
                 const SizedBox(width: S.sm),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

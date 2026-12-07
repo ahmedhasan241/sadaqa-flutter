@@ -82,7 +82,7 @@ class PodcastCover extends StatelessWidget {
             start: 6,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-              decoration: BoxDecoration(color: C.rose, borderRadius: BorderRadius.circular(8)),
+              decoration: BoxDecoration(color: C.roseFill, borderRadius: BorderRadius.circular(8)),
               child: const Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.smart_display_rounded, color: Colors.white, size: 12), SizedBox(width: 3), Text('فيديو', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700))]),
             ),
           ),
@@ -92,7 +92,7 @@ class PodcastCover extends StatelessWidget {
             end: 6,
             child: Container(
               padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(color: C.gold, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: C.goldFill, shape: BoxShape.circle),
               child: const Icon(Icons.notifications_active_rounded, color: Colors.white, size: 12),
             ),
           ),
@@ -165,7 +165,7 @@ class EpisodeRow extends StatelessWidget {
                 Container(
                   margin: const EdgeInsetsDirectional.only(end: 6),
                   padding: const EdgeInsets.symmetric(horizontal: 6),
-                  decoration: BoxDecoration(color: C.gold, borderRadius: BorderRadius.circular(99)),
+                  decoration: BoxDecoration(color: C.goldFill, borderRadius: BorderRadius.circular(99)),
                   child: const Text('جديد', style: TextStyle(color: Colors.white, fontSize: 11)),
                 ),
               if (video)

@@ -5,7 +5,7 @@ import '../widgets/ui.dart';
 import 'library.dart' show libraryCredit;
 
 /// Shown in «المزيد» and here; keep in step with `version:` in pubspec.yaml.
-const appVersion = '1.31.0';
+const appVersion = '1.32.0';
 
 /// Where the app's content comes from, with each source's licence where it is known.
 const _sources = <({String name, String use, String? licence, String url})>[
@@ -46,7 +46,7 @@ class AboutScreen extends StatelessWidget {
             Expanded(
               child: Text(
                 'التطبيق مجاني بالكامل لوجه الله تعالى: بلا إعلانات، ولا اشتراكات، ولا تبرعات، ولا أي مدفوعات — ولا يجمع بياناتك الشخصية.',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, height: 1.8, color: C.primaryDark),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, height: 1.8, color: C.pick(C.primaryDark, const Color(0xFFCFE6DE))),
               ),
             ),
           ]),
@@ -84,7 +84,7 @@ class AboutScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
                     decoration: BoxDecoration(color: C.goldSoft, borderRadius: BorderRadius.circular(99)),
-                    child: Text(s.licence!, textDirection: TextDirection.ltr, style: const TextStyle(color: Color(0xFF9C6A22), fontWeight: FontWeight.w700, fontSize: 11.5)),
+                    child: Text(s.licence!, textDirection: TextDirection.ltr, style: TextStyle(color: C.pick(const Color(0xFF8A5E1C), C.gold), fontWeight: FontWeight.w700, fontSize: 11.5)),
                   ),
               ]),
               Text(s.use, style: mutedStyle),

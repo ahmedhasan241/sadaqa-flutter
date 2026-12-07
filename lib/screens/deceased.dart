@@ -516,7 +516,7 @@ class _DuaScreenState extends State<DuaScreen> {
       ),
       child: Stack(children: [
         Positioned.fill(child: CustomPaint(painter: StarPattern(Colors.white.withValues(alpha: 0.06)))),
-        PositionedDirectional(end: 14, top: 10, child: Float(distance: 4, ms: 3600, child: Icon(Icons.nightlight_round, color: C.gold, size: 34))),
+        PositionedDirectional(end: 14, top: 10, child: Float(distance: 4, ms: 3600, child: Icon(Icons.nightlight_round, color: C.goldOnDark, size: 34))),
         const PositionedDirectional(start: 18, top: 0, child: Swing(degrees: 8, ms: 3800, child: Lantern(size: 24))),
         const Shine(everyMs: 5500, opacity: 0.18),
         Padding(
@@ -533,7 +533,7 @@ class _DuaScreenState extends State<DuaScreen> {
             const SizedBox(height: S.sm),
             ClipRRect(
               borderRadius: BorderRadius.circular(99),
-              child: LinearProgressIndicator(value: totalDuas == 0 ? 0 : saidCount / totalDuas, minHeight: 6, color: C.gold, backgroundColor: Colors.white.withValues(alpha: 0.15)),
+              child: LinearProgressIndicator(value: totalDuas == 0 ? 0 : saidCount / totalDuas, minHeight: 6, color: C.goldOnDark, backgroundColor: Colors.white.withValues(alpha: 0.15)),
             ),
           ]),
         ),
@@ -695,7 +695,7 @@ class _GuidedDuasState extends State<_GuidedDuas> {
           child: TweenAnimationBuilder<double>(
             tween: Tween(end: (i + 1) / n),
             duration: const Duration(milliseconds: 300),
-            builder: (_, v, _) => LinearProgressIndicator(value: v, color: C.gold, backgroundColor: Colors.white12, minHeight: 4),
+            builder: (_, v, _) => LinearProgressIndicator(value: v, color: C.goldOnDark, backgroundColor: Colors.white12, minHeight: 4),
           ),
         ),
       ),

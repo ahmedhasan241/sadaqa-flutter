@@ -50,16 +50,16 @@ class AppCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: color ?? C.card,
         gradient: gradient,
-        borderRadius: BorderRadius.circular(R.lg),
-        // On the dark theme a shadow cannot be seen, so a hairline edge separates the card instead.
-        border: C.dark && gradient == null ? Border.all(color: C.border) : null,
+        borderRadius: BorderRadius.circular(R.card),
+        // v1.32: a hairline edge on both themes and a very soft lift (none on dark, where it can't be seen).
+        border: gradient == null ? Border.all(color: C.hairline) : null,
         boxShadow: C.dark ? null : cardShadow,
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(R.lg),
+        borderRadius: BorderRadius.circular(R.card),
         child: InkWell(
-          borderRadius: BorderRadius.circular(R.lg),
+          borderRadius: BorderRadius.circular(R.card),
           onTap: onTap,
           splashColor: C.primary.withValues(alpha: 0.06),
           highlightColor: C.primary.withValues(alpha: 0.03),
@@ -72,7 +72,7 @@ class AppCard extends StatelessWidget {
   }
 }
 
-/// Section heading with a small brass star; optional action on the other side.
+/// Section heading: a short gold bar, the title, and an optional action pill on the other side.
 class SectionTitle extends StatelessWidget {
   final String text;
   final String? action;
@@ -82,12 +82,28 @@ class SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: S.sm),
+      padding: const EdgeInsets.only(top: S.md),
       child: Row(children: [
-        Spin(child: Icon(Icons.star_rounded, color: C.gold, size: 20)),
-        const SizedBox(width: S.sm),
-        Expanded(child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18))),
-        if (action != null) GestureDetector(onTap: onAction, child: Text(action!, style: TextStyle(color: C.primary, fontWeight: FontWeight.w600, fontSize: 13))),
+        Container(
+          width: 4,
+          height: 20,
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), gradient: const LinearGradient(colors: G.gold, begin: Alignment.topCenter, end: Alignment.bottomCenter)),
+        ),
+        const SizedBox(width: S.sm + 2),
+        Expanded(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18.5, height: 1.4))),
+        if (action != null)
+          PressScale(
+            onTap: onAction,
+            scale: 0.94,
+            child: Container(
+              padding: const EdgeInsetsDirectional.only(start: 12, end: 6, top: 3, bottom: 3),
+              decoration: BoxDecoration(color: C.primarySoft, borderRadius: BorderRadius.circular(99)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(action!, style: TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                Icon(Icons.chevron_right_rounded, color: C.primary, size: 18),
+              ]),
+            ),
+          ),
       ]),
     );
   }
@@ -132,7 +148,7 @@ class HeroBanner extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(S.xl, S.lg + 2, S.xl, S.lg + 2),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (kicker != null) Text(kicker!, style: TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 12.5)),
+            if (kicker != null) Text(kicker!, style: TextStyle(color: C.goldLight, fontWeight: FontWeight.w700, fontSize: 12.5)),
             Padding(
               padding: EdgeInsetsDirectional.only(end: icon != null ? 70 : 0),
               // One line always: a long title shrinks a little instead of breaking in two.
@@ -175,7 +191,7 @@ class IconCircle extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(color: bg ?? C.primarySoft, shape: BoxShape.circle),
+        decoration: BoxDecoration(color: bg ?? C.primarySoft, borderRadius: BorderRadius.circular(size * 0.34)),
         child: Icon(icon, size: size * 0.5, color: color ?? C.primary),
       );
 }
@@ -229,8 +245,26 @@ class _TileState extends State<Tile> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
+  void _tap() {
+    _noteRecent(widget.label);
+    widget.onTap();
+  }
+
+  Widget _wiggle(Widget icon) => AnimatedBuilder(
+        animation: w,
+        child: icon,
+        builder: (_, c) {
+          final t = Curves.easeOutQuad.transform(w.value);
+          final hop = t < 0.3 ? -5 * t / 0.3 : (t < 0.7 ? -5 * (0.7 - t) / 0.4 : 0.0);
+          final rot = w.value == 0 || w.value == 1 ? 0.0 : math.sin(t * math.pi * 4) * (1 - t) * 0.21;
+          return Transform.translate(offset: Offset(0, hop), child: Transform.rotate(angle: rot, child: c));
+        },
+      );
+
   @override
   Widget build(BuildContext context) {
+    final panel = _TilePanel.of(context);
+    if (panel != null) return _flat(context, panel.columns);
     final icon = widget.colors != null ? GradientIcon(widget.icon, widget.colors!, size: 44) : IconCircle(widget.icon, color: widget.tint, bg: widget.bg);
     // Every tile has the same shape: the icon at a fixed spot on top and a one-line label (a long
     // one shrinks to fit rather than wrapping), so icons and labels line up across the grid.
@@ -239,22 +273,10 @@ class _TileState extends State<Tile> with SingleTickerProviderStateMixin {
     return Listener(
       onPointerDown: (_) => MediaQuery.of(context).disableAnimations ? null : w.forward(from: 0),
       child: AppCard(
-      onTap: () {
-        _noteRecent(widget.label);
-        widget.onTap();
-      },
+      onTap: _tap,
       padding: const EdgeInsets.fromLTRB(S.xs, S.md + 2, S.xs, S.md),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        AnimatedBuilder(
-          animation: w,
-          child: icon,
-          builder: (_, c) {
-            final t = Curves.easeOutQuad.transform(w.value);
-            final hop = t < 0.3 ? -5 * t / 0.3 : (t < 0.7 ? -5 * (0.7 - t) / 0.4 : 0.0);
-            final rot = w.value == 0 || w.value == 1 ? 0.0 : math.sin(t * math.pi * 4) * (1 - t) * 0.21;
-            return Transform.translate(offset: Offset(0, hop), child: Transform.rotate(angle: rot, child: c));
-          },
-        ),
+        _wiggle(icon),
         const SizedBox(height: S.sm),
         SizedBox(
           height: labelBox,
@@ -273,6 +295,53 @@ class _TileState extends State<Tile> with SingleTickerProviderStateMixin {
       ),
     );
   }
+
+  /// v1.32: no card of its own — a bright icon squircle and a one-line label sitting on the grid's panel.
+  Widget _flat(BuildContext context, int columns) {
+    final size = columns >= 4 ? 46.0 : 52.0;
+    final icon = widget.colors != null ? GradientIcon(widget.icon, widget.colors!, size: size) : IconCircle(widget.icon, size: size, color: widget.tint, bg: widget.bg);
+    const fontSize = 12.0, lineHeight = 1.45;
+    final labelBox = MediaQuery.textScalerOf(context).scale(fontSize) * lineHeight + 2;
+    return Listener(
+      onPointerDown: (_) => MediaQuery.of(context).disableAnimations ? null : w.forward(from: 0),
+      child: PressScale(
+        scale: 0.93,
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(R.tile),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(R.tile),
+            onTap: _tap,
+            splashColor: C.primary.withValues(alpha: 0.07),
+            highlightColor: C.primary.withValues(alpha: 0.04),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(2, S.sm, 2, S.sm - 2),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                _wiggle(icon),
+                const SizedBox(height: S.sm - 1),
+                SizedBox(
+                  height: labelBox,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(widget.label, textAlign: TextAlign.center, maxLines: 1, softWrap: false, style: TextStyle(fontWeight: FontWeight.w700, fontSize: fontSize, height: lineHeight, color: C.text)),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tells the [Tile]s of a grid that they sit on one shared panel, so they drop their own cards.
+class _TilePanel extends InheritedWidget {
+  final int columns;
+  const _TilePanel({required this.columns, required super.child});
+  static _TilePanel? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_TilePanel>();
+  @override
+  bool updateShouldNotify(_TilePanel old) => old.columns != columns;
 }
 
 /// Grid of [Tile]s, 3 per row, all the same width; tiles in a row share one height. A last row
@@ -287,7 +356,10 @@ class TileGrid extends StatefulWidget {
   /// Puts the tiles opened most often first (ties keep their order); the order is taken once when
   /// the grid appears, so tiles never jump around under the finger.
   final bool byUse;
-  const TileGrid(this.tiles, {super.key, this.columns = 3, this.limit, this.id, this.byUse = false});
+  /// v1.32: the tiles share one card ("panel") instead of a card each. Defaults to on when every
+  /// child is a plain [Tile]; grids of custom cards keep their own cards.
+  final bool? panel;
+  const TileGrid(this.tiles, {super.key, this.columns = 3, this.limit, this.id, this.byUse = false, this.panel});
   @override
   State<TileGrid> createState() => _TileGridState();
 }
@@ -299,7 +371,10 @@ class _TileGridState extends State<TileGrid> {
   late final Map<String, int> _uses = Map.of(tileUses);
 
   int _use(Widget t) => t is Tile ? (_uses[tileKey(t.label)] ?? 0) : 0;
-  static const gap = S.sm + 2;
+  static const _cardGap = S.sm + 2;
+  bool get _panel => widget.panel ?? widget.tiles.every((t) => t is Tile);
+  double get gap => _panel ? 2 : _cardGap;
+  double get _rowGap => _panel ? S.xs : _cardGap;
 
   void _toggle() {
     HapticFeedback.selectionClick();
@@ -322,11 +397,11 @@ class _TileGridState extends State<TileGrid> {
     final columns = widget.columns;
     return Column(children: [
       for (var r = 0; r < tiles.length; r += columns) ...[
-        if (r > 0) const SizedBox(height: gap),
+        if (r > 0) SizedBox(height: _rowGap),
         IntrinsicHeight(
           child: Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             for (var k = 0; k < columns && r + k < tiles.length; k++) ...[
-              if (k > 0) const SizedBox(width: gap),
+              if (k > 0) SizedBox(width: gap),
               // Tiles arrive one after another, like a little wave across the grid.
               SizedBox(width: w, child: FadeIn(index: r + k, always: reveal, child: tiles[r + k])),
             ],
@@ -350,7 +425,7 @@ class _TileGridState extends State<TileGrid> {
     final limit = widget.limit;
     // Fold only when it hides at least a whole row; hiding one tile would just be a chore.
     final fold = limit != null && tiles.length - limit >= columns;
-    return LayoutBuilder(builder: (context, box) {
+    final grid = LayoutBuilder(builder: (context, box) {
       final w = (box.maxWidth - gap * (columns - 1)) / columns;
       if (!fold) return _rows(tiles, w);
       final rest = tiles.length - limit;
@@ -360,9 +435,9 @@ class _TileGridState extends State<TileGrid> {
           duration: const Duration(milliseconds: 420),
           curve: Curves.easeOutCubic,
           alignment: Alignment.topCenter,
-          child: open ? Padding(padding: const EdgeInsets.only(top: gap), child: _rows(tiles.sublist(limit), w, reveal: animate)) : const SizedBox(width: double.infinity),
+          child: open ? Padding(padding: EdgeInsets.only(top: _rowGap), child: _rows(tiles.sublist(limit), w, reveal: animate)) : const SizedBox(width: double.infinity),
         ),
-        const SizedBox(height: S.sm + 2),
+        SizedBox(height: _panel ? S.xs : S.sm + 2),
         Semantics(
           button: true,
           child: PressScale(
@@ -374,7 +449,7 @@ class _TileGridState extends State<TileGrid> {
               decoration: BoxDecoration(
                 color: open ? C.card : C.primarySoft,
                 borderRadius: BorderRadius.circular(99),
-                border: Border.all(color: open ? C.border : C.primary.withValues(alpha: 0.25)),
+                border: Border.all(color: open ? C.hairline : C.primary.withValues(alpha: 0.18)),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Text(open ? 'عرض أقل' : 'عرض المزيد (${toAr(rest)})', style: TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 13.5)),
@@ -386,6 +461,17 @@ class _TileGridState extends State<TileGrid> {
         ),
       ]);
     });
+    if (!_panel) return grid;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(S.sm, S.md, S.sm, S.sm),
+      decoration: BoxDecoration(
+        color: C.card,
+        borderRadius: BorderRadius.circular(R.card),
+        border: Border.all(color: C.hairline),
+        boxShadow: C.dark ? null : cardShadow,
+      ),
+      child: _TilePanel(columns: columns, child: grid),
+    );
   }
 }
 
@@ -529,20 +615,21 @@ class AppButton extends StatelessWidget {
   const AppButton(this.title, {super.key, this.onPressed, this.icon, this.outline = false, this.color, this.iconEnd = false});
   @override
   Widget build(BuildContext context) {
-    final color = this.color ?? C.primary;
+    // Filled buttons always use a deep fill, so the white label reads on both themes.
+    final color = outline ? (this.color ?? C.primary) : C.fill(this.color ?? C.primary);
     final style = outline
         ? OutlinedButton.styleFrom(
             foregroundColor: color,
-            side: BorderSide(color: C.border),
+            side: BorderSide(color: C.hairline, width: 1.2),
             backgroundColor: C.card,
-            minimumSize: const Size.fromHeight(46),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
+            minimumSize: const Size.fromHeight(50),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.button)),
             textStyle: const TextStyle(fontFamily: F.ui, fontWeight: FontWeight.w700, fontSize: 15),
           )
         : FilledButton.styleFrom(
             backgroundColor: color,
-            minimumSize: const Size.fromHeight(46),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
+            minimumSize: const Size.fromHeight(50),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.button)),
             textStyle: const TextStyle(fontFamily: F.ui, fontWeight: FontWeight.w700, fontSize: 15),
           );
     final child = icon == null

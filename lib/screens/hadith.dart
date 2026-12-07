@@ -263,7 +263,7 @@ class _HadithBookScreenState extends State<HadithBookScreen> {
       body: Column(children: [
         if (sections.length > 1)
           Container(
-            color: C.primary,
+            color: C.primaryFill,
             padding: const EdgeInsets.symmetric(horizontal: S.sm, vertical: 6),
             child: Row(children: [
               IconButton(onPressed: idx == 0 ? null : () => _go(-1), icon: const Icon(Icons.chevron_left_rounded, color: Colors.white)),

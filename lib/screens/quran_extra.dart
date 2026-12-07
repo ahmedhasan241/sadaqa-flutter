@@ -185,7 +185,7 @@ class _KhatmaScreenState extends State<KhatmaScreen> {
         subtitle: 'قرأت ${toAr(readTo)} من ${toAr(pageCount)} صفحة (${toAr((pct * 100).round())}٪)'
             '${plan.done ? '\n✓ أتممت ورد اليوم — بارك الله فيك' : plan.behind > per ? '\nمتأخر ${arCount(plan.behind, pagesN)} عن الخطة' : ''}',
         icon: Icons.auto_stories_rounded,
-        child: LinearProgressIndicator(value: pct, color: C.gold, backgroundColor: Colors.white24, minHeight: 8, borderRadius: BorderRadius.circular(99)),
+        child: LinearProgressIndicator(value: pct, color: C.goldOnDark, backgroundColor: Colors.white24, minHeight: 8, borderRadius: BorderRadius.circular(99)),
       ),
       AppButton('متابعة القراءة — صفحة ${toAr(next)} (${shortSurah(surahs[firstOnNext[0] - 1]['name'])})', onPressed: () async {
         await go(context, MushafScreen(page: next));
@@ -281,7 +281,7 @@ class _ZakatScreenState extends State<ZakatScreen> {
         ]),
       ),
       AppCard(
-        color: C.primary,
+        color: C.primaryFill,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('إجمالي المال الخاضع للزكاة', style: TextStyle(color: C.onPrimaryMuted)),
           Text(_money(total), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 24)),

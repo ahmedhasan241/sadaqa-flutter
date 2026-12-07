@@ -246,7 +246,7 @@ class _TopicScreenState extends State<TopicScreen> {
                           height: 24,
                           margin: const EdgeInsets.only(top: 4),
                           alignment: Alignment.center,
-                          decoration: BoxDecoration(color: C.primary, shape: BoxShape.circle),
+                          decoration: BoxDecoration(color: C.primaryFill, shape: BoxShape.circle),
                           child: Text(toAr(i + 1), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
                         )
                       : Padding(padding: EdgeInsets.only(top: 10), child: Icon(Icons.circle, size: 7, color: C.gold)),

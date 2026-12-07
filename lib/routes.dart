@@ -61,6 +61,10 @@ import 'screens/family_prayers.dart';
 import 'screens/baqara_wird.dart';
 import 'screens/recite_write.dart';
 import 'screens/reading_stats.dart';
+import 'screens/weekly_report.dart';
+import 'screens/sleep_sunnah.dart';
+import 'screens/sadaqat_log.dart';
+import 'screens/nawawi_hifz.dart';
 import 'util/ar.dart';
 
 /// Screens reachable from a notification or a link, by the same paths the RN app uses.
@@ -152,6 +156,10 @@ Widget? routeFor(String path) {
     '/baqara' => const BaqaraWirdScreen(),
     '/recite-write' => const ReciteWriteScreen(),
     '/reading-stats' => const ReadingStatsScreen(),
+    '/weekly-report' => const WeeklyReportScreen(),
+    '/sleep-sunnah' => const SleepSunnahScreen(),
+    '/sadaqat-log' => const SadaqatLogScreen(),
+    '/nawawi-hifz' => const NawawiHifzScreen(),
     '/qudsi' => const NawawiScreen(qudsi: true),
     '/surah-virtues' => const SurahVirtuesScreen(),
     _ => null,

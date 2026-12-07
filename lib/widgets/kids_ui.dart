@@ -375,6 +375,9 @@ Future<void> celebrate(BuildContext context, {required String title, String? mes
   );
 }
 
+/// A face colour deep enough for white text: light kids colours (orange, yellow, lime) are deepened a little.
+Color kidFace(Color c) => c.computeLuminance() > 0.3 ? Color.lerp(c, Colors.black, 0.18)! : c;
+
 /// A chunky, candy-coloured button with a darker «floor» under it that presses down.
 class KidButton extends StatefulWidget {
   final String label;
@@ -408,13 +411,13 @@ class _KidButtonState extends State<KidButton> {
         margin: EdgeInsets.only(top: down ? 4 : 0),
         padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: 12),
         decoration: BoxDecoration(
-          color: widget.color,
+          color: kidFace(widget.color),
           borderRadius: BorderRadius.circular(18),
           boxShadow: [BoxShadow(color: floor, offset: Offset(0, down ? 0 : 4))],
         ),
         child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
           if (widget.icon != null && !widget.iconEnd) ...[Icon(widget.icon, color: Colors.white, size: 22), const SizedBox(width: S.sm)],
-          Flexible(child: Text(widget.label, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16.5))),
+          Flexible(child: Text(widget.label, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16.5, shadows: [Shadow(color: Color(0x59000000), offset: Offset(0, 1), blurRadius: 2)]))),
           if (widget.icon != null && widget.iconEnd) ...[const SizedBox(width: S.sm), Icon(widget.icon, color: Colors.white, size: 22)],
         ]),
       ),

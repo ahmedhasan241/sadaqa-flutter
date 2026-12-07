@@ -210,17 +210,18 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         builder: (_, v, child) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 8 * (1 - v)), child: child)),
         child: IndexedStack(index: tab, children: pages),
       ),
-      // A floating, rounded bar over the page (same five tabs).
+      // v1.32: a floating deep-emerald dock; the picked tab glows gold.
       bottomNavigationBar: Container(
         color: C.bg,
-        padding: EdgeInsets.fromLTRB(12, 4, 12, 8 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(14, 4, 14, 10 + MediaQuery.paddingOf(context).bottom),
         child: Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: C.card,
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: C.border),
-            boxShadow: C.dark ? null : const [BoxShadow(color: Color(0x22113C32), blurRadius: 18, offset: Offset(0, 6))],
+            color: C.dark ? C.card : null,
+            gradient: C.dark ? null : const LinearGradient(colors: [Color(0xFF125E51), Color(0xFF0A3F37)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: C.dark ? C.hairline : const Color(0x22FFFFFF)),
+            boxShadow: C.dark ? null : const [BoxShadow(color: Color(0x3A0A3F37), blurRadius: 22, offset: Offset(0, 8))],
           ),
           child: SizedBox(
             height: 64,
@@ -234,6 +235,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               ])
                 Expanded(
                   child: InkWell(
+                    splashColor: Colors.white.withValues(alpha: 0.06),
+                    highlightColor: Colors.transparent,
                     onTap: () {
                       if (tab != i) HapticFeedback.selectionClick();
                       setState(() => tab = i);
@@ -243,7 +246,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                         duration: const Duration(milliseconds: 220),
                         curve: Curves.easeOutCubic,
                         padding: EdgeInsets.symmetric(horizontal: tab == i ? 18 : 0, vertical: 3),
-                        decoration: BoxDecoration(color: tab == i ? C.primarySoft : Colors.transparent, borderRadius: BorderRadius.circular(16)),
+                        decoration: BoxDecoration(color: tab == i ? C.gold.withValues(alpha: 0.2) : Colors.transparent, borderRadius: BorderRadius.circular(16)),
                         // The picked icon hops and grows a little.
                         child: AnimatedScale(
                           scale: tab == i ? 1.12 : 1,
@@ -253,7 +256,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                             offset: Offset(0, tab == i ? -0.06 : 0),
                             duration: const Duration(milliseconds: 450),
                             curve: Curves.elasticOut,
-                            child: Icon(tab == i ? on : icon, size: 23, color: tab == i ? C.primary : C.muted),
+                            child: Icon(tab == i ? on : icon, size: 23, color: tab == i ? C.goldLight : (C.dark ? C.muted : Colors.white.withValues(alpha: 0.62))),
                           ),
                         ),
                       ),
@@ -261,7 +264,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                       // Shrinks rather than cuts «صدقة جارية» on narrow phones or with large text.
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: tab == i ? FontWeight.w700 : FontWeight.w400, color: tab == i ? C.primary : C.muted))),
+                        child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: tab == i ? FontWeight.w800 : FontWeight.w500, color: tab == i ? (C.dark ? C.gold : C.goldLight) : (C.dark ? C.muted : Colors.white.withValues(alpha: 0.62))))),
                       ),
                     ]),
                   ),

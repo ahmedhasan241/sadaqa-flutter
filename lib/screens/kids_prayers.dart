@@ -256,7 +256,7 @@ class _ZikrCard extends StatelessWidget {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 300),
                 padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: 10),
-                decoration: BoxDecoration(color: done ? green : const Color(0xFFF2A14A), borderRadius: BorderRadius.circular(99), boxShadow: [BoxShadow(color: Color.lerp(done ? green : const Color(0xFFF2A14A), Colors.black, 0.25)!, offset: const Offset(0, 4))]),
+                decoration: BoxDecoration(color: kidFace(done ? green : const Color(0xFFF2A14A)), borderRadius: BorderRadius.circular(99), boxShadow: [BoxShadow(color: Color.lerp(done ? green : const Color(0xFFF2A14A), Colors.black, 0.25)!, offset: const Offset(0, 4))]),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(done ? Icons.check_rounded : Icons.touch_app_rounded, color: Colors.white, size: 22),
                   const SizedBox(width: 6),

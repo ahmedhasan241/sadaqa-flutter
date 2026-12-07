@@ -300,7 +300,7 @@ class _TodayCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: st(k) > 0 ? C.gold : const Color(0xFF0E3B33),
                           shape: BoxShape.circle,
-                          border: Border.all(color: st(k) > 0 ? C.gold : Colors.white38, width: 2),
+                          border: Border.all(color: st(k) > 0 ? C.goldOnDark : Colors.white38, width: 2),
                         ),
                         child: AnimatedSwitcher(
                           duration: const Duration(milliseconds: 250),
@@ -320,7 +320,7 @@ class _TodayCard extends StatelessWidget {
                     Text(
                       st(k) == 2 ? 'في جماعة' : (times[k] != null ? clock(times[k]!) : (st(k) == 1 ? 'صلّيتها' : ' ')),
                       maxLines: 1,
-                      style: TextStyle(color: st(k) == 2 ? C.gold : C.onPrimaryMuted, fontSize: 11, fontWeight: FontWeight.w600),
+                      style: TextStyle(color: st(k) == 2 ? C.goldOnDark : C.onPrimaryMuted, fontSize: 11, fontWeight: FontWeight.w600),
                     ),
                   ]),
                 ),
@@ -446,7 +446,7 @@ class _Stat extends StatelessWidget {
           padding: const EdgeInsets.all(S.md),
           decoration: BoxDecoration(gradient: const LinearGradient(colors: G.primary), borderRadius: BorderRadius.circular(R.md)),
           child: Column(children: [
-            Icon(icon, color: C.gold, size: 20),
+            Icon(icon, color: C.goldOnDark, size: 20),
             Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 20)),
             Text(label, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.onPrimaryMuted, fontSize: 11, height: 1.4)),
           ]),

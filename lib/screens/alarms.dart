@@ -116,7 +116,7 @@ class _AlarmScreenState extends State<AlarmScreen> {
                 ),
                 const SizedBox(height: S.lg),
                 Text(_hm(now), style: const TextStyle(color: Colors.white, fontSize: 56, fontWeight: FontWeight.w700, height: 1.2)),
-                Text(fajr ? 'منبه الفجر' : (qiyam ? 'منبه قيام الليل' : 'منبه صلاة $name'), style: TextStyle(color: C.gold, fontSize: 22, fontWeight: FontWeight.w700)),
+                Text(fajr ? 'منبه الفجر' : (qiyam ? 'منبه قيام الليل' : 'منبه صلاة $name'), style: TextStyle(color: C.goldLight, fontSize: 22, fontWeight: FontWeight.w700)),
                 const SizedBox(height: S.xs),
                 if (left != null && !qiyam)
                   Text(left.isNegative ? 'دخل وقت $name' : 'الأذان بعد ${arCount(left.inMinutes + 1, minutesN)} — ${_hm(adhan!)}', style: const TextStyle(color: C.onPrimaryMuted, fontSize: 15)),

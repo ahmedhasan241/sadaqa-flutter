@@ -81,7 +81,7 @@ class _DailySunnahScreenState extends State<DailySunnahScreen> {
                     tween: Tween(end: total == 0 ? 0 : today / total),
                     duration: const Duration(milliseconds: 800),
                     curve: Curves.easeOutCubic,
-                    builder: (_, v, _) => CircularProgressIndicator(value: v, strokeWidth: 7, strokeCap: StrokeCap.round, color: C.gold, backgroundColor: Colors.white24),
+                    builder: (_, v, _) => CircularProgressIndicator(value: v, strokeWidth: 7, strokeCap: StrokeCap.round, color: C.goldOnDark, backgroundColor: Colors.white24),
                   ),
                 ),
                 Text('${toAr(today)}/${toAr(total)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),

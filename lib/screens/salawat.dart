@@ -119,7 +119,7 @@ class _SalawatScreenState extends State<SalawatScreen> {
                   SizedBox(
                     width: 200,
                     height: 200,
-                    child: CircularProgressIndicator(value: p, strokeWidth: 10, color: C.gold, backgroundColor: Colors.white.withValues(alpha: 0.15), strokeCap: StrokeCap.round),
+                    child: CircularProgressIndicator(value: p, strokeWidth: 10, color: C.goldOnDark, backgroundColor: Colors.white.withValues(alpha: 0.15), strokeCap: StrokeCap.round),
                   ),
                   Container(
                     width: 168,

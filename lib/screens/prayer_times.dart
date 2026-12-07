@@ -389,7 +389,7 @@ class _PrayerCalcScreenState extends State<PrayerCalcScreen> {
     final today = Prayer.dayFor(c, DateTime.now());
     return AppPage(title: 'طريقة حساب المواقيت', children: [
       AppCard(
-        color: C.primary,
+        color: C.primaryFill,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('مواقيت اليوم في ${c.name}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
           const SizedBox(height: S.sm),

@@ -132,7 +132,7 @@ class PrayerHero extends StatelessWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(soon ? 'اقترب الأذان، تهيّأ للصلاة' : 'الصلاة القادمة', maxLines: 1, style: TextStyle(color: soon ? const Color(0xFFF6D58E) : C.onPrimaryMuted, fontSize: 13, fontWeight: FontWeight.w600)),
                       Row(children: [
-                        Float(distance: 2.5, ms: 2600, child: Icon(prayerIcon(nextKey), color: C.gold, size: 28)),
+                        Float(distance: 2.5, ms: 2600, child: Icon(prayerIcon(nextKey), color: C.goldOnDark, size: 28)),
                         const SizedBox(width: S.sm),
                         Flexible(
                           child: FittedBox(
@@ -206,12 +206,12 @@ class PrayerHero extends StatelessWidget {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                             decoration: BoxDecoration(
-                              color: C.gold.withValues(alpha: 0.22),
+                              color: C.goldOnDark.withValues(alpha: 0.22),
                               borderRadius: BorderRadius.circular(99),
-                              border: Border.all(color: C.gold.withValues(alpha: 0.7)),
+                              border: Border.all(color: C.goldOnDark.withValues(alpha: 0.7)),
                             ),
                             child: Row(mainAxisSize: MainAxisSize.min, children: [
-                              Pulse(child: Icon(Icons.check_circle_outline_rounded, color: C.gold, size: 18)),
+                              Pulse(child: Icon(Icons.check_circle_outline_rounded, color: C.goldOnDark, size: 18)),
                               const SizedBox(width: 6),
                               Text('حان وقت ${prayerNames[dueKey]}، اضغط هنا إذا صلّيت', maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
                             ]),
@@ -244,7 +244,7 @@ class _Chip extends StatelessWidget {
         border: Border.all(color: Colors.white.withValues(alpha: strong ? 0.28 : 0.12)),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 14, color: C.gold),
+        Icon(icon, size: 14, color: C.goldOnDark),
         const SizedBox(width: 5),
         Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600))),
       ]),
@@ -278,7 +278,7 @@ class _Ring extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 7
       ..strokeCap = StrokeCap.round
-      ..color = soon ? const Color(0xFFF6D58E) : C.gold;
+      ..color = soon ? const Color(0xFFF6D58E) : C.goldOnDark;
     c.drawArc(Rect.fromCircle(center: center, radius: r), -math.pi / 2, 2 * math.pi * progress, false, arc);
   }
 
@@ -441,7 +441,7 @@ class PrayerStrip extends StatelessWidget {
               top: 17,
               left: rtl ? cx(reached) : slot / 2,
               right: rtl ? slot / 2 : w - cx(reached),
-              child: Container(height: 2, color: C.gold.withValues(alpha: 0.7)),
+              child: Container(height: 2, color: C.goldOnDark.withValues(alpha: 0.7)),
             ),
           Row(children: [for (final (i, k) in _keys.indexed) Expanded(child: _slot(k, i <= reached))]),
         ]);
@@ -458,16 +458,16 @@ class PrayerStrip extends StatelessWidget {
       height: 36,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: done ? C.gold : (next ? const Color(0xFF0E3B45) : const Color(0xFF0B2F38)),
+        color: done ? C.goldOnDark : (next ? const Color(0xFF0E3B45) : const Color(0xFF0B2F38)),
         border: Border.all(
-          color: done ? C.gold : (next ? C.gold : (missed ? Colors.white54 : Colors.white.withValues(alpha: 0.18))),
+          color: done ? C.goldOnDark : (next ? C.goldOnDark : (missed ? Colors.white54 : Colors.white.withValues(alpha: 0.18))),
           width: next || missed ? 1.6 : 1,
         ),
-        boxShadow: next ? [BoxShadow(color: C.gold.withValues(alpha: 0.45), blurRadius: 14)] : null,
+        boxShadow: next ? [BoxShadow(color: C.goldOnDark.withValues(alpha: 0.45), blurRadius: 14)] : null,
       ),
       child: done
           ? Pop(child: Icon(Icons.check_rounded, size: 20, color: heroFrame))
-          : Icon(prayerIcon(k), size: 18, color: next ? C.gold : (sunrise ? Colors.white38 : Colors.white70)),
+          : Icon(prayerIcon(k), size: 18, color: next ? C.goldOnDark : (sunrise ? Colors.white38 : Colors.white70)),
     );
     return GestureDetector(
       behavior: HitTestBehavior.opaque,

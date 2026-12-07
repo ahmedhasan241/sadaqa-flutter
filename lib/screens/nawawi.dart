@@ -89,7 +89,7 @@ class _NawawiScreenState extends State<NawawiScreen> {
         stats: [(list.length, 'حديثًا'), (hifz.length, 'حفظتها')],
         child: ClipRRect(
           borderRadius: BorderRadius.circular(99),
-          child: LinearProgressIndicator(value: list.isEmpty ? 0 : hifz.length / list.length, minHeight: 6, backgroundColor: Colors.white24, color: C.gold),
+          child: LinearProgressIndicator(value: list.isEmpty ? 0 : hifz.length / list.length, minHeight: 6, backgroundColor: Colors.white24, color: C.goldOnDark),
         ),
       ),
       for (var i = 0; i < list.length; i++)
@@ -258,7 +258,7 @@ class _NawawiHadithScreenState extends State<NawawiHadithScreen> {
                     width: 22,
                     height: 22,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: C.gold, shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: C.goldFill, shape: BoxShape.circle),
                     child: Text(toAr(k + 1), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
                   ),
                   const SizedBox(width: S.sm),

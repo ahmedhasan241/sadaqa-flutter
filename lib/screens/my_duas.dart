@@ -139,7 +139,7 @@ class _MyDuasScreenState extends State<MyDuasScreen> {
                     avatar: Icon(x.$3, size: 16, color: k == x.$1 ? Colors.white : C.primary),
                     label: Text(x.$2),
                     selected: k == x.$1,
-                    selectedColor: C.primary,
+                    selectedColor: C.primaryFill,
                     labelStyle: TextStyle(color: k == x.$1 ? Colors.white : C.text, fontWeight: FontWeight.w600),
                     showCheckmark: false,
                     onSelected: (_) => set(() => k = x.$1),
@@ -504,7 +504,7 @@ class _PraySessionState extends State<_PraySession> {
             padding: const EdgeInsets.symmetric(horizontal: S.xl),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(99),
-              child: LinearProgressIndicator(value: done.length / n, minHeight: 5, backgroundColor: Colors.white12, color: C.gold),
+              child: LinearProgressIndicator(value: done.length / n, minHeight: 5, backgroundColor: Colors.white12, color: C.goldOnDark),
             ),
           ),
           Padding(

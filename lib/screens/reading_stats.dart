@@ -81,7 +81,7 @@ class _ReadingStatsScreenState extends State<ReadingStatsScreen> {
                   tween: Tween(end: (today / goal).clamp(0.0, 1.0)),
                   duration: const Duration(milliseconds: 800),
                   curve: Curves.easeOutCubic,
-                  builder: (_, v, _) => CircularProgressIndicator(value: v, strokeWidth: 8, strokeCap: StrokeCap.round, color: C.gold, backgroundColor: Colors.white12),
+                  builder: (_, v, _) => CircularProgressIndicator(value: v, strokeWidth: 8, strokeCap: StrokeCap.round, color: C.goldOnDark, backgroundColor: Colors.white12),
                 ),
               ),
               Column(mainAxisSize: MainAxisSize.min, children: [

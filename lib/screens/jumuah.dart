@@ -176,7 +176,7 @@ class _JumuahScreenState extends State<JumuahScreen> {
         stats: [(done.length, 'من ${toAr(sunan.length)} سنن طبّقتها')],
         child: ClipRRect(
           borderRadius: BorderRadius.circular(99),
-          child: LinearProgressIndicator(value: sunan.isEmpty ? 0 : done.length / sunan.length, minHeight: 6, backgroundColor: Colors.white24, color: C.gold),
+          child: LinearProgressIndicator(value: sunan.isEmpty ? 0 : done.length / sunan.length, minHeight: 6, backgroundColor: Colors.white24, color: C.goldOnDark),
         ),
       ),
       _hourCard(),

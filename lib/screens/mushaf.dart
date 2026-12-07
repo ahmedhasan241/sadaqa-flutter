@@ -396,7 +396,7 @@ class _MushafScreenState extends State<MushafScreen> {
                             bookmarks = await QuranTools.bookmarks();
                             setState(() {});
                           },
-                          icon: Icon(pageMarked(page) ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, color: pageMarked(page) ? C.gold : Colors.white),
+                          icon: Icon(pageMarked(page) ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, color: pageMarked(page) ? C.goldOnDark : Colors.white),
                         ),
                         IconButton(tooltip: 'إعدادات', onPressed: _settings, icon: const Icon(Icons.tune_rounded, color: Colors.white)),
                       ]),

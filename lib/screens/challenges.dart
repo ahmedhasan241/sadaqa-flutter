@@ -295,7 +295,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
                   width: 30,
                   height: 30,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: active.contains(dateKey(d)) ? C.gold : Colors.white12),
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: active.contains(dateKey(d)) ? C.goldFill : Colors.white12),
                   child: Text(toAr(d.day), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
                 ),
                 Text(weekdays[d.weekday % 7].substring(0, 1), style: const TextStyle(color: C.onPrimaryMuted, fontSize: 11)),

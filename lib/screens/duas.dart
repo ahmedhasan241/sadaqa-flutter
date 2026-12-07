@@ -134,7 +134,7 @@ class _DuaLibraryScreenState extends State<DuaLibraryScreen> {
         colors: G.night,
         stats: [if (total > 0) (total, 'دعاء وذكر')],
         child: Material(
-          color: Colors.white,
+          color: C.card,
           borderRadius: BorderRadius.circular(99),
           child: InkWell(
             borderRadius: BorderRadius.circular(99),
@@ -183,7 +183,7 @@ class _DuaLibraryScreenState extends State<DuaLibraryScreen> {
               ),
               if (counts[id] != null)
                 Column(children: [
-                  Text(toAr(counts[id]!), style: TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 19)),
+                  Text(toAr(counts[id]!), style: TextStyle(color: C.goldLight, fontWeight: FontWeight.w700, fontSize: 19)),
                   const Text('دعاء', style: TextStyle(color: C.onPrimaryMuted, fontSize: 11)),
                 ]),
             ]),
@@ -319,6 +319,10 @@ class _DuaShelfScreenState extends State<DuaShelfScreen> {
 
 /// Screens people look for by name in the search.
 const searchPlaces = <(String, String, IconData, String)>[
+  ('تقريري الأسبوعي', 'تقرير اسبوعي اسبوع ملخص صلوات اذكار قران صفحات انجاز مقارنه الاسبوع الماضي', Icons.assessment_rounded, '/weekly-report'),
+  ('سنن النوم', 'سنن النوم اذكار النوم قبل النوم الوضوء النوم علي الشق الايمن المعوذات ايه الكرسي', Icons.bedtime_rounded, '/sleep-sunnah'),
+  ('سجلّ صدقاتي', 'سجل صدقات صدقه صدقاتي تصدق مال طعام كسوه كلمه طيبه ابتسامه اماطه الاذي', Icons.volunteer_activism_rounded, '/sadaqat-log'),
+  ('احفظ الأربعين', 'حفظ الاربعين النوويه احاديث نووي اخفاء الكلمات مراجعه مجدوله تسميع', Icons.psychology_rounded, '/nawawi-hifz'),
   ('صلاة الأسرة', 'صلاه الاسره العائله الاهل الابناء الاولاد الزوجه متابعه صلوات اسرتي اذكار جماعيه', Icons.family_restroom_rounded, '/family-prayers'),
   ('ورد البقرة اليومي', 'سوره البقره ورد يومي كل يوم بعد كل صلاه خمسه اجزاء', Icons.auto_stories_rounded, '/baqara'),
   ('التسميع بالكتابة', 'تسميع كتابه اكتب الايه حفظ مراجعه اختبار تثبيت الحفظ', Icons.edit_note_rounded, '/recite-write'),

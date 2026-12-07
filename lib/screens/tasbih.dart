@@ -195,7 +195,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
                         ),
                         selected: p == phrase,
                         showCheckmark: false,
-                        selectedColor: C.primary,
+                        selectedColor: C.primaryFill,
                         backgroundColor: C.card,
                         side: BorderSide(color: p == phrase ? C.primary : C.border),
                         shape: const StadiumBorder(),

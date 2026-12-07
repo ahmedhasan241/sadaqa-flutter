@@ -77,7 +77,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     const gap = SizedBox(height: 14);
     return AppPage(title: 'الإعدادات والتنبيهات', children: [
       AppCard(
-        color: C.primary,
+        color: C.primaryFill,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(count == null ? '…' : '${arCount(count!, scheduledN)} للأيام القادمة', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17)),
           Text('تُحدَّث تلقائيًا حسب مواقيت مدينتك كلما فتحت التطبيق.', style: TextStyle(color: C.goldLight, fontSize: 13)),

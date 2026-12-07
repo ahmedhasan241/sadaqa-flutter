@@ -7,13 +7,15 @@ class C {
   static Color get primary => dark ? const Color(0xFF2C9C81) : const Color(0xFF11695A);
   static Color get primaryDark => dark ? const Color(0xFF0E3A33) : const Color(0xFF0A4A40);
   static Color get primarySoft => dark ? const Color(0xFF17332D) : const Color(0xFFE2F0EB);
-  static Color get gold => dark ? const Color(0xFFD8A957) : const Color(0xFFC8963E);
+  static Color get gold => dark ? const Color(0xFFD8A957) : const Color(0xFF9C6C22);
   static Color get goldSoft => dark ? const Color(0xFF372C1A) : const Color(0xFFF6EBD3);
-  static Color get bg => dark ? const Color(0xFF0E1412) : const Color(0xFFF5F2EA);
-  static Color get card => dark ? const Color(0xFF18201E) : const Color(0xFFFFFFFF);
+  static Color get bg => dark ? const Color(0xFF0B110F) : const Color(0xFFF4F2EC);
+  static Color get card => dark ? const Color(0xFF151D1A) : const Color(0xFFFFFFFF);
+  /// The thin edge around cards and panels (v1.32).
+  static Color get hairline => dark ? const Color(0xFF223029) : const Color(0xFFEAE5D9);
   static Color get paper => dark ? const Color(0xFF141B19) : const Color(0xFFFFFCF5);
   static Color get text => dark ? const Color(0xFFE6ECE9) : const Color(0xFF1D2A27);
-  static Color get muted => dark ? const Color(0xFF94A39E) : const Color(0xFF6F7D78);
+  static Color get muted => dark ? const Color(0xFF9DACA7) : const Color(0xFF5E6C67);
   static Color get border => dark ? const Color(0xFF27322F) : const Color(0xFFEAE3D3);
   static Color get danger => dark ? const Color(0xFFE2726A) : const Color(0xFFB4413A);
   static Color get sky => dark ? const Color(0xFF63A9C9) : const Color(0xFF2D6E8E);
@@ -23,9 +25,18 @@ class C {
   static const onPrimaryMuted = Color(0xFFCFE6DE);
   /// Pale gold for text on green or dark banners (stays light on both themes).
   static const goldLight = Color(0xFFF6EBD3);
+  /// Gold for icons and marks on green or dark banners (stays bright in both modes).
+  static const goldOnDark = Color(0xFFE2B865);
   /// Tint for a done / selected card.
   static Color get doneTint => dark ? const Color(0xFF15302A) : const Color(0xFFF1F9F5);
   static Color pick(Color light, Color darkColor) => dark ? darkColor : light;
+
+  /// Solid fills that carry white text on both themes. The plain accents get lighter on the dark
+  /// theme (so they read as text there), which made white button text on them fade.
+  static const primaryFill = Color(0xFF11695A), goldFill = Color(0xFFA6772A), skyFill = Color(0xFF2D6E8E), roseFill = Color(0xFFB0574E);
+
+  /// The fill for white text, for an accent colour (other colours pass through).
+  static Color fill(Color c) => c == primary ? primaryFill : c == gold ? goldFill : c == sky ? skyFill : c == rose ? roseFill : c;
 }
 
 /// Hero gradients (top → bottom).
@@ -51,11 +62,13 @@ class S {
 
 class R {
   static const sm = 10.0, md = 14.0, lg = 20.0, xl = 28.0;
+  /// v1.32 shapes: cards and panels, tile icons, buttons.
+  static const card = 22.0, tile = 18.0, button = 16.0;
 }
 
 const cardShadow = [
-  BoxShadow(color: Color(0x0A113C32), blurRadius: 2, offset: Offset(0, 1)),
-  BoxShadow(color: Color(0x0F113C32), blurRadius: 14, offset: Offset(0, 4)),
+  BoxShadow(color: Color(0x08113C32), blurRadius: 2, offset: Offset(0, 1)),
+  BoxShadow(color: Color(0x0D113C32), blurRadius: 20, offset: Offset(0, 8)),
 ];
 const raisedShadow = [BoxShadow(color: Color(0x1F113C32), blurRadius: 20, offset: Offset(0, 6))];
 
@@ -90,10 +103,12 @@ ThemeData buildTheme() {
       scrolledUnderElevation: 3,
       shadowColor: C.dark ? Colors.black : const Color(0x33113C32),
       surfaceTintColor: Colors.transparent,
-      centerTitle: true,
-      titleTextStyle: TextStyle(fontFamily: F.ui, fontWeight: FontWeight.w700, fontSize: 18, color: C.text),
+      centerTitle: false,
+      titleSpacing: 4,
+      titleTextStyle: TextStyle(fontFamily: F.ui, fontWeight: FontWeight.w800, fontSize: 19, color: C.text),
     ),
-    dividerColor: C.border,
+    dividerColor: C.hairline,
+    dividerTheme: DividerThemeData(color: C.hairline, thickness: 1, space: 1),
     cardColor: C.card,
     canvasColor: C.bg,
     popupMenuTheme: PopupMenuThemeData(color: C.paper, textStyle: TextStyle(fontFamily: F.ui, color: C.text)),
@@ -122,7 +137,7 @@ ThemeData buildTheme() {
       behavior: SnackBarBehavior.floating,
       backgroundColor: C.primaryDark,
       contentTextStyle: const TextStyle(fontFamily: F.ui, fontSize: 14, color: Colors.white),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.button)),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: C.paper,

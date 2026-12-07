@@ -3,6 +3,7 @@ import '../routes.dart';
 import '../services/tracker.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../widgets/motion.dart';
 import '../widgets/ui.dart';
 import 'azkar.dart';
 import 'challenges.dart';
@@ -45,6 +46,14 @@ class MoreScreen extends StatefulWidget {
 
 class _MoreScreenState extends State<MoreScreen> {
   int streak = 0;
+  /// One key per section, so the «انتقل إلى» chips can glide the page to it.
+  final _keys = <String, GlobalKey>{};
+  GlobalKey _key(String title) => _keys.putIfAbsent(title, GlobalKey.new);
+
+  void _jump(String title) {
+    final c = _keys[title]?.currentContext;
+    if (c != null) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 520), curve: Curves.easeOutCubic, alignment: 0.02);
+  }
 
   @override
   void initState() {
@@ -58,23 +67,48 @@ class _MoreScreenState extends State<MoreScreen> {
     final sections = _sections(context);
     return Scaffold(
       appBar: AppBar(title: const Text('المزيد')),
-      body: ListView(padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 40), children: [
-        GestureDetector(
+      body: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 40), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // v1.32: a roomy search pill, then a compact «رحلتي» strip instead of a big banner.
+        PressScale(
+          scale: 0.98,
           onTap: () => go(context, const UniversalSearchScreen()),
           child: Container(
-            margin: const EdgeInsets.only(bottom: S.md),
-            padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: 12),
-            decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(R.md), border: Border.all(color: C.border)),
-            child: Row(children: [Icon(Icons.search_rounded, color: C.muted), SizedBox(width: 8), Expanded(child: Text('ابحث في القرآن والأذكار وكل التطبيق…', maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle))]),
+            padding: const EdgeInsetsDirectional.fromSTEB(6, 6, S.md, 6),
+            decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(R.button + 2), border: Border.all(color: C.hairline), boxShadow: C.dark ? null : cardShadow),
+            child: Row(children: [
+              IconCircle(Icons.search_rounded, size: 40),
+              const SizedBox(width: S.sm + 2),
+              Expanded(child: Text('ابحث في القرآن والأذكار وكل التطبيق…', maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle)),
+            ]),
           ),
         ),
-        HeroBanner(
-          title: 'رحلتك مع صدقة جارية',
-          subtitle: 'اضغط لترى صلواتك وأعمالك اليوم',
-          icon: Icons.local_fire_department_rounded,
-          stats: [(streak, '${daysWord(streak)} على التوالي')],
-          child: AppButton('رحلتي', color: C.gold, onPressed: () => go(context, const JourneyScreen())),
+        const SizedBox(height: S.md),
+        AppCard(
+          onTap: () => go(context, const JourneyScreen()),
+          gradient: const LinearGradient(colors: G.primary, begin: AlignmentDirectional.centerStart, end: AlignmentDirectional.centerEnd),
+          padding: const EdgeInsets.fromLTRB(S.md, S.md, S.md, S.md),
+          child: Row(children: [
+            const GradientIcon(Icons.local_fire_department_rounded, G.gold, size: 46),
+            const SizedBox(width: S.md),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('رحلتك مع صدقة جارية', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+                Text(streak > 0 ? '${streak == 1 ? 'يوم واحد' : '${toAr(streak)} ${daysWord(streak)}'} على التوالي · صلواتك وأعمالك اليوم' : 'صلواتك وأعمالك اليوم في مكان واحد', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.onPrimaryMuted, fontSize: 12.5)),
+              ]),
+            ),
+            Container(
+              padding: const EdgeInsetsDirectional.only(start: 12, end: 6, top: 5, bottom: 5),
+              decoration: BoxDecoration(color: C.goldFill, borderRadius: BorderRadius.circular(99)),
+              child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                Text('رحلتي', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+                Icon(Icons.chevron_right_rounded, color: Colors.white, size: 18),
+              ]),
+            ),
+          ]),
         ),
+        const SizedBox(height: S.md),
+        // «انتقل إلى»: one tap glides to a section.
+        ChipBar<String>(items: [for (final s in sections) (s.$1, s.$1), ('الإعدادات', 'الإعدادات')], value: null, onChanged: _jump),
         ValueListenableBuilder<List<String>>(
           valueListenable: recentTiles,
           builder: (context, recent, _) {
@@ -84,6 +118,7 @@ class _MoreScreenState extends State<MoreScreen> {
             ].take(3).toList();
             if (tiles.isEmpty) return const SizedBox.shrink();
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const SizedBox(height: S.sm),
               const SectionTitle('آخر ما فتحته'),
               const SizedBox(height: S.sm),
               TileGrid(tiles),
@@ -91,47 +126,47 @@ class _MoreScreenState extends State<MoreScreen> {
           },
         ),
         for (final s in sections) ...[
-          SectionTitle(s.$1),
+          const SizedBox(height: S.sm),
+          SectionTitle(s.$1, key: _key(s.$1)),
           const SizedBox(height: S.sm),
           TileGrid(limit: s.$3, id: s.$2, s.$4),
         ],
-        const SectionTitle('الإعدادات'),
         const SizedBox(height: S.sm),
-        AppCard(
-          onTap: () => go(context, const SettingsScreen()),
-          child: Row(children: [
-            const IconCircle(Icons.notifications_active_rounded),
-            const SizedBox(width: S.md),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('الإعدادات والتنبيهات', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                Text('الأذان، الأذكار بالصوت، المدينة، التذكيرات', style: mutedStyle),
-              ]),
-            ),
-            Text(toAr(''), style: mutedStyle),
-            Icon(Icons.chevron_right_rounded, color: C.muted),
-          ]),
-        ),
+        SectionTitle('الإعدادات', key: _key('الإعدادات')),
         const SizedBox(height: S.sm),
+        // One grouped card with two rows, instead of a card each.
         AppCard(
-          onTap: () => go(context, const AboutScreen()),
-          child: Row(children: [
-            IconCircle(Icons.info_rounded, bg: C.goldSoft, color: C.gold),
-            SizedBox(width: S.md),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('عن التطبيق والمصادر', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                Text('مجاني بالكامل بلا إعلانات ولا مدفوعات · الخصوصية · المصادر والتراخيص', style: mutedStyle),
-              ]),
-            ),
-            Icon(Icons.chevron_right_rounded, color: C.muted),
+          padding: EdgeInsets.zero,
+          child: Column(children: [
+            _row(Icons.notifications_active_rounded, 'الإعدادات والتنبيهات', 'الأذان، الأذكار بالصوت، المدينة، التذكيرات', () => go(context, const SettingsScreen())),
+            Divider(height: 1, indent: 66, color: C.hairline),
+            _row(Icons.info_rounded, 'عن التطبيق والمصادر', 'مجاني بالكامل بلا إعلانات ولا مدفوعات · المصادر والتراخيص', () => go(context, const AboutScreen()), gold: true),
           ]),
         ),
         const SizedBox(height: S.lg),
         Text('صدقة جارية، الإصدار $appVersion، صدقة عن كل من ساهم فيه', textAlign: TextAlign.center, style: mutedStyle),
-      ]),
+      ])),
     );
   }
+
+  Widget _row(IconData icon, String title, String sub, VoidCallback onTap, {bool gold = false}) => InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(R.card),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.md),
+          child: Row(children: [
+            gold ? IconCircle(icon, bg: C.goldSoft, color: C.gold, size: 42) : IconCircle(icon, size: 42),
+            const SizedBox(width: S.md),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+                Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle.copyWith(fontSize: 12.5)),
+              ]),
+            ),
+            Icon(Icons.chevron_right_rounded, color: C.muted),
+          ]),
+        ),
+      );
 
   /// Every section of «المزيد»: title, fold id, tiles shown before «عرض المزيد», and its tiles.
   List<(String, String?, int?, List<Tile>)> _sections(BuildContext context) => [
@@ -162,6 +197,8 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFF7BA05B), Color(0xFF4E7034)], icon: Icons.flight_takeoff_rounded, label: 'دليل العمرة والحج', onTap: () => go(context, routeFor('/manasik')!)),
           Tile(colors: const [Color(0xFF24486B), Color(0xFF12273D)], icon: Icons.nights_stay_rounded, label: 'صيام التطوع', onTap: () => go(context, routeFor('/fasting')!)),
           Tile(colors: const [Color(0xFF2B3A6B), Color(0xFF0B1226)], icon: Icons.wb_twilight_rounded, label: 'السنن اليومية', onTap: () => go(context, routeFor('/sunnah-daily')!)),
+          Tile(colors: const [Color(0xFF24486B), Color(0xFF12273D)], icon: Icons.bedtime_rounded, label: 'سنن النوم', onTap: () => go(context, routeFor('/sleep-sunnah')!)),
+          Tile(colors: const [Color(0xFFD9A955), Color(0xFF9C6A22)], icon: Icons.volunteer_activism_rounded, label: 'سجلّ صدقاتي', onTap: () => go(context, routeFor('/sadaqat-log')!)),
           Tile(colors: const [Color(0xFF1F7A63), Color(0xFF0F4D3E)], icon: Icons.mosque_rounded, label: 'سنن يوم الجمعة', onTap: () => go(context, routeFor('/jumuah')!)),
           Tile(colors: const [Color(0xFF1B5E55), Color(0xFF123E39)], icon: Icons.volunteer_activism_rounded, label: 'دعواتي', onTap: () => go(context, routeFor('/my-duas')!)),
           Tile(colors: const [Color(0xFFC4685E), Color(0xFF8C3B33)], icon: Icons.favorite_rounded, label: 'آيات لمشاعرك', onTap: () => go(context, routeFor('/feelings')!)),
@@ -192,6 +229,7 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFFF2A14A), Color(0xFFD9692E)], icon: Icons.child_care_rounded, label: 'ركن الطفل المسلم', onTap: () => go(context, routeFor('/kids')!)),
           Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.menu_book_rounded, label: 'كتب الحديث', onTap: () => go(context, const HadithBooksScreen())),
           Tile(colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], icon: Icons.format_list_numbered_rtl_rounded, label: 'الأربعون النووية', onTap: () => go(context, routeFor('/nawawi')!)),
+          Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.psychology_rounded, label: 'احفظ الأربعين', onTap: () => go(context, routeFor('/nawawi-hifz')!)),
           Tile(colors: const [Color(0xFF2E6B8A), Color(0xFF173F55)], icon: Icons.auto_awesome_rounded, label: 'الأحاديث القدسية', onTap: () => go(context, routeFor('/qudsi')!)),
           Tile(colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], icon: Icons.verified_rounded, label: 'التحقق من حديث', onTap: () => go(context, const HadithCheckScreen())),
           Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.lightbulb_rounded, label: 'مواعظ ونصائح', onTap: () => go(context, const NasihaScreen())),
@@ -209,6 +247,7 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFF7BA05B), Color(0xFF4E7536)], icon: Icons.calendar_month_rounded, label: 'التقويم الهجري', onTap: () => go(context, const CalendarScreen())),
           Tile(colors: const [Color(0xFFC2703D), Color(0xFF8A4420)], icon: Icons.emoji_events_rounded, label: 'تحديات إيمانية', onTap: () => go(context, const ChallengesScreen())),
           Tile(colors: const [Color(0xFF7BA05B), Color(0xFF4E7536)], icon: Icons.local_fire_department_rounded, label: 'رحلتي', onTap: () => go(context, const JourneyScreen())),
+          Tile(colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], icon: Icons.assessment_rounded, label: 'تقريري الأسبوعي', onTap: () => go(context, routeFor('/weekly-report')!)),
         ]),
       ];
 }

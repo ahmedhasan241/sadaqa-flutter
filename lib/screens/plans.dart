@@ -69,7 +69,7 @@ class _PlansScreenState extends State<PlansScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Expanded(child: Text(planWhen(p, s), style: TextStyle(color: C.goldLight, fontWeight: FontWeight.w700, fontSize: 12.5))),
-                Pulse(child: Icon(_icon(p), color: C.goldSoft, size: 28)),
+                Pulse(child: Icon(_icon(p), color: C.goldLight, size: 28)),
               ]),
               Text(p['title'], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 21)),
               Text(p['subtitle'], style: const TextStyle(color: C.onPrimaryMuted, fontSize: 13.5)),
@@ -99,7 +99,7 @@ class _PlansScreenState extends State<PlansScreen> {
                   width: 46,
                   height: 46,
                   decoration: BoxDecoration(gradient: LinearGradient(colors: _colors(p), begin: Alignment.topRight, end: Alignment.bottomLeft), borderRadius: BorderRadius.circular(15), boxShadow: [BoxShadow(color: _colors(p).last.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 3))]),
-                  child: Icon(_icon(p), color: C.goldSoft, size: 22),
+                  child: Icon(_icon(p), color: C.goldLight, size: 22),
                 ),
               ),
               const SizedBox(width: S.md),
@@ -223,7 +223,7 @@ class _PlanScreenState extends State<PlanScreen> {
                             tween: Tween(end: tasks.isEmpty ? 0 : doneCount / tasks.length),
                             duration: const Duration(milliseconds: 700),
                             curve: Curves.easeOutCubic,
-                            builder: (_, v, _) => CircularProgressIndicator(value: v, strokeWidth: 7, strokeCap: StrokeCap.round, color: C.gold, backgroundColor: Colors.white.withValues(alpha: 0.18)),
+                            builder: (_, v, _) => CircularProgressIndicator(value: v, strokeWidth: 7, strokeCap: StrokeCap.round, color: C.goldOnDark, backgroundColor: Colors.white.withValues(alpha: 0.18)),
                           ),
                         ),
                         Column(mainAxisSize: MainAxisSize.min, children: [
@@ -233,7 +233,7 @@ class _PlanScreenState extends State<PlanScreen> {
                       ]),
                     )
                   else
-                    Hero(tag: 'plan-${p['id']}', child: Float(child: Icon(_icon(p), color: C.goldSoft, size: 40))),
+                    Hero(tag: 'plan-${p['id']}', child: Float(child: Icon(_icon(p), color: C.goldLight, size: 40))),
                 ]),
                 if (s.active) ...[
                   const SizedBox(height: S.sm),
@@ -352,7 +352,7 @@ class _Bar extends StatelessWidget {
         curve: Curves.easeOutCubic,
         builder: (_, v, _) => ClipRRect(
           borderRadius: BorderRadius.circular(99),
-          child: LinearProgressIndicator(value: v, minHeight: 6, color: C.gold, backgroundColor: Colors.white.withValues(alpha: 0.18)),
+          child: LinearProgressIndicator(value: v, minHeight: 6, color: C.goldOnDark, backgroundColor: Colors.white.withValues(alpha: 0.18)),
         ),
       );
 }

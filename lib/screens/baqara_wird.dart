@@ -126,7 +126,7 @@ class _BaqaraWirdScreenState extends State<BaqaraWirdScreen> {
                   tween: Tween(end: d.length / baqaraParts.length),
                   duration: const Duration(milliseconds: 700),
                   curve: Curves.easeOutCubic,
-                  builder: (_, v, _) => CircularProgressIndicator(value: v, strokeWidth: 7, strokeCap: StrokeCap.round, color: C.gold, backgroundColor: Colors.white12),
+                  builder: (_, v, _) => CircularProgressIndicator(value: v, strokeWidth: 7, strokeCap: StrokeCap.round, color: C.goldOnDark, backgroundColor: Colors.white12),
                 ),
               ),
               Text('${toAr(d.length)}/٥', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22)),

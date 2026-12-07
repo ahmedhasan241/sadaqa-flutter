@@ -211,7 +211,7 @@ class _FeelingScreenState extends State<FeelingScreen> {
                     width: 22,
                     height: 22,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: C.gold, shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: C.goldFill, shape: BoxShape.circle),
                     child: Text(toAr(k + 1), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
                   ),
                   const SizedBox(width: S.sm),

@@ -136,7 +136,7 @@ class _MuhasabaScreenState extends State<MuhasabaScreen> {
                   tween: Tween(end: done.length / _total),
                   duration: const Duration(milliseconds: 600),
                   curve: Curves.easeOutCubic,
-                  builder: (_, v, _) => CircularProgressIndicator(value: v, strokeWidth: 5, strokeCap: StrokeCap.round, color: C.gold, backgroundColor: Colors.white24),
+                  builder: (_, v, _) => CircularProgressIndicator(value: v, strokeWidth: 5, strokeCap: StrokeCap.round, color: C.goldOnDark, backgroundColor: Colors.white24),
                 ),
               ),
               Text('${toAr(pct)}٪', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),

@@ -20,7 +20,6 @@ import '../widgets/prayer_hero.dart';
 import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
 import '../widgets/daily_question.dart';
-import 'about.dart' show appVersion;
 import 'azkar.dart';
 import 'challenges.dart';
 import 'fasting.dart';
@@ -91,59 +90,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     Prayer.changed.addListener(_load);
     WidgetsBinding.instance.addObserver(this);
     timer = Timer.periodic(const Duration(seconds: 1), (_) => mounted ? setState(() {}) : null);
-    Future.delayed(const Duration(milliseconds: 4500), _whatsNew);
-  }
-
-  /// «ما الجديد»: once after an update (never on a fresh install), the new things in this version.
-  Future<void> _whatsNew() async {
-    if (!mounted || await Store.get<String?>('whatsNewSeen', null) == appVersion) return;
-    await Store.set('whatsNewSeen', appVersion);
-    if (recentTiles.value.isEmpty || !mounted) return;
-    const items = [
-      (Icons.wb_twilight_rounded, 'واجهة رئيسية جديدة', 'حلقة العدّ التنازلي وجدول صلوات اليوم', '/prayer-times'),
-      (Icons.insights_rounded, 'إحصائيات القراءة', 'هدف يومي من الصفحات وسلسلة أيامك', '/reading-stats'),
-      (Icons.schedule_rounded, 'وقت الإقامة', 'تحت كل صلاة في المواقيت حسب مسجدك', '/prayer-times'),
-      (Icons.family_restroom_rounded, 'صلاة الأسرة', 'تابع صلوات أهلك وأذكاركم معًا', '/family-prayers'),
-      (Icons.auto_stories_rounded, 'ورد البقرة اليومي', 'السورة كاملة، جزء بعد كل صلاة', '/baqara'),
-      (Icons.edit_note_rounded, 'التسميع بالكتابة', 'اكتب الآية من حفظك', '/recite-write'),
-      (Icons.lightbulb_rounded, 'مفكرة الفوائد', 'دوّن ما تتعلمه وراجعه', '/fawaid'),
-    ];
-    await showModalBottomSheet(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(S.lg, 0, S.lg, S.lg),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              const Text('الجديد في الإصدار ', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 19)),
-              // Its own left-to-right run, so «١.٣١.٠» keeps its order.
-              Text(toAr(appVersion), textDirection: TextDirection.ltr, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19)),
-            ]),
-            const SizedBox(height: S.sm),
-            for (final (i, (icon, title, sub, route)) in items.indexed)
-              FadeIn(
-                index: i,
-                always: true,
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: IconCircle(icon, size: 40, bg: C.goldSoft),
-                  title: Text(title, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800)),
-                  subtitle: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle.copyWith(fontSize: 12.5)),
-                  trailing: Icon(Icons.chevron_right_rounded, color: C.muted),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    go(context, routeFor(route)!);
-                  },
-                ),
-              ),
-            const SizedBox(height: S.sm),
-            AppButton('تمام', onPressed: () => Navigator.pop(ctx)),
-          ]),
-        ),
-      ),
-    );
   }
 
   /// Back in the app: a «صلّيت» button pressed in the notification (or a new day) changed what to show.
@@ -853,7 +799,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               padding: const EdgeInsets.all(S.lg),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
-                  Float(distance: 2.5, ms: 2600, child: Icon(Icons.format_quote_rounded, color: C.gold, size: 22)),
+                  Float(distance: 2.5, ms: 2600, child: Icon(Icons.format_quote_rounded, color: C.goldOnDark, size: 22)),
                   const SizedBox(width: 6),
                   Expanded(child: Text(title, style: TextStyle(color: C.goldLight, fontWeight: FontWeight.w700))),
                   share,
@@ -872,7 +818,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           child: Text(grade, style: TextStyle(color: C.goldLight, fontWeight: FontWeight.w700, fontSize: 12)),
                         ),
                       const Spacer(),
-                      if (onTap != null) Text('اقرأه كاملًا ←', style: TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 13)),
+                      if (onTap != null) Text('اقرأه كاملًا ←', style: TextStyle(color: C.goldLight, fontWeight: FontWeight.w700, fontSize: 13)),
                     ]),
                   ),
               ]),
@@ -909,7 +855,7 @@ class _ZikrCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(S.xl, S.xl + 8, S.xl, S.xl),
             child: Column(children: [
-              Text('ذكر اليوم', style: TextStyle(color: C.gold, fontSize: 12.5, fontWeight: FontWeight.w600)),
+              Text('ذكر اليوم', style: TextStyle(color: C.goldLight, fontSize: 12.5, fontWeight: FontWeight.w600)),
               Text(text, textAlign: TextAlign.center, style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 28, height: 1.8, color: Colors.white)),
               const SizedBox(height: S.sm),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -918,7 +864,7 @@ class _ZikrCard extends StatelessWidget {
                   haptic: true,
                   child: Container(
                     clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(color: C.gold, borderRadius: BorderRadius.circular(99)),
+                    decoration: BoxDecoration(color: C.goldFill, borderRadius: BorderRadius.circular(99)),
                     child: const Stack(children: [
                       Shine(everyMs: 3000, opacity: 0.6),
                       Padding(padding: EdgeInsets.symmetric(horizontal: S.xl, vertical: 7), child: Text('سبّح الآن', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),

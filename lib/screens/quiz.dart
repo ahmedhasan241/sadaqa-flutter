@@ -119,7 +119,7 @@ class _QuizScreenState extends State<QuizScreen> {
       ),
       const SectionTitle('اختبر نفسك'),
       AppCard(
-        color: C.primary,
+        color: C.primaryFill,
         onTap: () async {
           await go(context, QuizPlayScreen(topic: 'all', title: 'جولة متنوعة'));
           _load();

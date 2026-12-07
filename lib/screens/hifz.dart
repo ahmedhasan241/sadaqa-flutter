@@ -107,7 +107,7 @@ class _HifzScreenState extends State<HifzScreen> {
         kicker: 'محفوظك من القرآن',
         title: '${arCount(total, ayahsN)}، ${toAr((total / totalAyahs * 100).toStringAsFixed(1))}٪',
         icon: Icons.school_rounded,
-        child: LinearProgressIndicator(value: total / totalAyahs, color: C.gold, backgroundColor: Colors.white24, minHeight: 8, borderRadius: BorderRadius.circular(99)),
+        child: LinearProgressIndicator(value: total / totalAyahs, color: C.goldOnDark, backgroundColor: Colors.white24, minHeight: 8, borderRadius: BorderRadius.circular(99)),
       ),
       AppCard(
         padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.sm),
@@ -364,7 +364,7 @@ class _HifzSessionState extends State<HifzSession> {
                       setState(() => memorized = {for (final a in p['memorized']['${widget.s}']) (a as num).toInt()});
                     },
                     label: Text(memorized.contains(x[0]) ? 'محفوظة' : 'حفظتها'),
-                    selectedColor: C.primary,
+                    selectedColor: C.primaryFill,
                     checkmarkColor: Colors.white,
                     labelStyle: TextStyle(color: memorized.contains(x[0]) ? Colors.white : C.primary),
                   ),

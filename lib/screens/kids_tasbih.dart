@@ -145,7 +145,7 @@ class _KidsTasbihScreenState extends State<KidsTasbihScreen> with SingleTickerPr
                           transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
                           child: Text(toAr(count), key: ValueKey('$step-$count'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 58, height: 1.2)),
                         ),
-                        Text('من ${toAr(n)}', style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w800, fontSize: 15)),
+                        Text('من ${toAr(n)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
                       ]),
                     ),
                   ),
