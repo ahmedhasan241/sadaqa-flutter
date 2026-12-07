@@ -46,6 +46,54 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
 
+## New in v1.36.0 (Flutter only): home sections that change every day, «هل تعلم؟», «أوقات الفضل اليوم», 65 more advice
+
+- **Home: new sections** (`lib/widgets/daily_cards.dart`; each card loads its own data).
+  - **«جديد في غَرْس»** (`WhatsNewCard`): shown under the quick doors until closed. The closed version is saved in Store `whatsNewSeen` (`whatsNewVersion`).
+  - **«وقت مبارك الآن»** (`BlessedNowCard`), under the azkar and family cards. It shows what this part of the day is for, its evidence and a countdown with a progress bar. It has a button to the matching screen and one to «أوقات الفضل اليوم».
+  - **«اكتشف اليوم»** (`NameOfDayCard`, `DidYouKnowCard`).
+    - A name of Allah each day with its meaning; it opens the name's sheet.
+    - Three «هل تعلم؟» facts each day, swiped through or tapped by their dots, and shared as an image.
+  - **«دعاء اليوم»** (`DuaOfDayCard`): the same du'a as «موسوعة الأدعية» (`DuaLibrary.ofTheDay`), with copy and share. It opens «جوامع الدعاء».
+  - **«عمل اليوم بأجر عظيم»** (`DeedOfDayCard`): the deed «أعمال بأجور عظيمة» shows on top, with a «عملتُه اليوم» check in the same store (`deedsDone`). Done days count in `deedOfDayDays` (🔥), and a celebration plays on the check.
+- **«أوقات الفضل اليوم»** (/blessed-times, `lib/screens/blessed_times.dart`; in «المزيد» and the search). A timeline of the day from Fajr to Fajr: the part we are in is open and marked «الآن», past parts are dimmed, and the others open on tap with their evidence, share and a button.
+  - `lib/services/blessed.dart` works out the parts from the prayer times and the user's iqama per prayer:
+    - between adhan and iqama;
+    - Fajr to sunrise;
+    - sunrise, the 15 minutes without nafl;
+    - Duha;
+    - the 10 minutes before each prayer;
+    - after Dhuhr;
+    - Asr to sunset;
+    - the first hour of the night;
+    - Maghrib to Isha;
+    - before sleep;
+    - the last third of the night (Maghrib → Fajr ÷ 3).
+  - On Friday: the morning of Jumu'ah, the khutbah (45 min), after Jumu'ah, and the last hour from Asr to sunset.
+  - Parts never overlap: each starts where the one before ends, which matters for short northern nights.
+  - The texts are in `assets/data/blessed_times.json`: an authentic hadith with its reference, or an ayah copied from `quran.json`.
+- **«هل تعلم؟»** (/did-you-know, `lib/screens/did_you_know.dart`; in «المزيد» and the search, with its own search group). It has 136 facts in 7 sections, each with its source, in `assets/data/did_you_know.json`. The sections: the Quran, the Seerah, the prophets, the Companions, worship, the holy places, and manners.
+  - The Quran counts were checked against the mushaf data: 31 in Ar-Rahman, 10 in Al-Mursalat, a name of Allah in every ayah of Al-Mujadila, Musa 136 times, 15 sajdas, and 86/28.
+  - The screen has search, section chips, «فائدة عشوائية», copy and share as an image.
+- **65 more advice** in `nasiha.json` (199 in all), in 8 new topics:
+  - اغتنام الوقت
+  - حفظ اللسان
+  - الهاتف والتواصل
+  - الهم والقلق
+  - الصحبة والأخوة
+  - العمل والكسب
+  - طلب العلم
+  - الصدقة والإحسان
+  
+  Each has a hadith with its grading, or an ayah copied from `quran.json`, plus a step for the day. A quote that already appears in another advice was replaced. Ayat in an advice now use the Quran font. `nasihaTopics` is public, for the test.
+- **Tests.** `test/content_v136_test.dart` checks:
+  - every advice is complete, sourced and in a named topic;
+  - every fact is sourced, and a year of «facts of the day» shows each one;
+  - every blessed time has its text and an existing screen;
+  - the parts cover Fajr → Fajr without gaps for a week in Cairo (Friday has its own parts);
+  - no overlaps in Oslo in June and December;
+  - the cycle before Fajr, and the countdown wording.
+
 ## New in v1.35.0 (Flutter only, Android): alerts at the right time, wake-up task, recitations as alarms, 40 more reciters
 
 - **Why alerts rang at the wrong time, and the fixes.**

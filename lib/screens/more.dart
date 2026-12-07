@@ -32,6 +32,8 @@ import 'duas.dart';
 import 'plans.dart';
 import 'about.dart';
 import 'fawaid.dart';
+import 'blessed_times.dart';
+import 'did_you_know.dart';
 import 'glossary.dart';
 import 'saved.dart';
 import 'search.dart';
@@ -192,6 +194,7 @@ class _MoreScreenState extends State<MoreScreen> {
         ]),
         ('العبادات والأذكار', 'more-worship', 6, [
           Tile(colors: const [Color(0xFF5A6F2C), Color(0xFF34431A)], icon: Icons.schedule_rounded, label: 'مواقيت الصلاة', onTap: () => go(context, routeFor('/prayer-times')!)),
+          Tile(colors: const [Color(0xFF6B4E8A), Color(0xFF3B2A52)], icon: Icons.access_time_filled_rounded, label: 'أوقات الفضل اليوم', onTap: () => go(context, const BlessedTimesScreen())),
           Tile(colors: const [Color(0xFF2B3A6B), Color(0xFF0B1226)], icon: Icons.wb_sunny_rounded, label: 'أذكار الصباح', onTap: () => go(context, const AzkarReader(id: 'morning'))),
           Tile(colors: const [Color(0xFF2B3A6B), Color(0xFF0B1226)], icon: Icons.shield_rounded, label: 'حصن المسلم', onTap: () => go(context, const HisnScreen())),
           Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.accessibility_new_rounded, label: 'دليل الصلاة', onTap: () => go(context, const PrayerGuideScreen())),
@@ -227,6 +230,7 @@ class _MoreScreenState extends State<MoreScreen> {
         ('العلم والمعرفة', 'more-knowledge', 6, [
           Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.auto_stories_rounded, label: 'المكتبة الإسلامية', onTap: () => go(context, const LibraryScreen())),
           Tile(colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], icon: Icons.local_library_rounded, label: 'المرجع الديني', onTap: () => go(context, const LearnScreen())),
+          Tile(colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], icon: Icons.tips_and_updates_rounded, label: 'هل تعلم؟', onTap: () => go(context, const DidYouKnowScreen())),
           Tile(colors: const [Color(0xFF9A7440), Color(0xFF5A3F18)], icon: Icons.auto_stories_rounded, label: 'قصص الأنبياء', onTap: () => go(context, routeFor('/prophets')!)),
           Tile(colors: const [Color(0xFF557A2E), Color(0xFF2E4A17)], icon: Icons.mosque_rounded, label: 'السيرة النبوية', onTap: () => go(context, routeFor('/seerah')!)),
           Tile(colors: const [Color(0xFF2D6E8E), Color(0xFF173E52)], icon: Icons.groups_rounded, label: 'قصص الصحابة', onTap: () => go(context, routeFor('/sahaba')!)),

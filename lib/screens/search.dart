@@ -13,6 +13,7 @@ import '../util/search_match.dart';
 import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
 import 'azkar.dart';
+import 'did_you_know.dart';
 import 'duas.dart';
 import 'glossary.dart';
 import 'hadith.dart';
@@ -36,7 +37,7 @@ import 'seasons.dart';
 import 'watch.dart';
 
 /// What the universal search looks through, in the order the chips and sections appear.
-enum SearchGroup { places, quran, duas, worship, learn, glossary, hadith, books, podcasts, lessons, reciters, names, nasiha }
+enum SearchGroup { places, quran, duas, worship, learn, glossary, hadith, books, podcasts, lessons, reciters, names, nasiha, facts }
 
 const _groupLook = <SearchGroup, (String, IconData)>{
   SearchGroup.places: ('أقسام التطبيق', Icons.apps_rounded),
@@ -52,6 +53,7 @@ const _groupLook = <SearchGroup, (String, IconData)>{
   SearchGroup.reciters: ('القرّاء', Icons.mic_rounded),
   SearchGroup.names: ('أسماء الله', Icons.auto_awesome_rounded),
   SearchGroup.nasiha: ('النصائح', Icons.lightbulb_rounded),
+  SearchGroup.facts: ('هل تعلم؟', Icons.tips_and_updates_rounded),
 };
 
 /// Searched on the server (need the internet); everything else is on the phone.
@@ -172,6 +174,13 @@ class _Index {
     for (final n in await Repo.nasiha()) {
       final quote = n['quote'] is Map ? '${n['quote']['text'] ?? ''} ${n['quote']['source'] ?? ''}' : '';
       out.add(_Hit(SearchGroup.nasiha, n['title'], where: 'مواعظ ونصائح', sub: n['body'] ?? '', extra: '$quote ${n['action'] ?? ''}', open: (c) => go(c, NasihaDetail(item: n))));
+    }
+    // «هل تعلم؟» facts.
+    final dyk = await Repo.load('did_you_know');
+    final dykCat = {for (final c in dyk['CATEGORIES'] as List) c['id']: c['title']};
+    for (final f in dyk['FACTS'] as List) {
+      final t = '${f['text']}';
+      out.add(_Hit(SearchGroup.facts, t.length > 70 ? '${t.substring(0, 68)}…' : t, where: 'هل تعلم؟ · ${dykCat[f['c']] ?? ''}', sub: '${f['source']}', extra: t, open: (c) => go(c, DidYouKnowScreen(open: '${f['id']}'))));
     }
     // YouTube lesson channels.
     for (final g in (await Repo.load('channels'))['CHANNEL_GROUPS'] as List) {

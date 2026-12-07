@@ -55,7 +55,10 @@ class _NasihaScreenState extends State<NasihaScreen> {
   }
 }
 
-String _topicName(String id) => const {
+String _topicName(String id) => nasihaTopics[id] ?? id;
+
+/// The topics of «مواعظ ونصائح» (assets/data/nasiha.json), by id.
+const nasihaTopics = {
       'salah': 'الصلاة',
       'quran': 'القرآن',
       'dhikr': 'الذكر والدعاء',
@@ -70,8 +73,15 @@ String _topicName(String id) => const {
       'heart': 'أعمال القلوب',
       'akhira': 'الموت والآخرة',
       'youth': 'للشباب',
-    }[id] ??
-    id;
+      'time': 'اغتنام الوقت',
+      'lisan': 'حفظ اللسان',
+      'phone': 'الهاتف والتواصل',
+      'hamm': 'الهم والقلق',
+      'suhba': 'الصحبة والأخوة',
+      'amal': 'العمل والكسب',
+      'ilm': 'طلب العلم',
+      'sadaqa': 'الصدقة والإحسان',
+    };
 
 class NasihaDetail extends StatelessWidget {
   final dynamic item;
@@ -102,7 +112,8 @@ class NasihaDetail extends StatelessWidget {
             padding: const EdgeInsets.all(S.lg),
             decoration: BoxDecoration(color: C.paper, borderRadius: BorderRadius.circular(R.lg), border: BorderDirectional(start: BorderSide(color: C.gold, width: 4))),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(q['text'] ?? '', style: serifStyle),
+              // Ayat are copied from the mushaf data in its script: the Quran font draws its marks.
+              Text(q['text'] ?? '', style: (q['text'] as String? ?? '').startsWith('﴿') ? quranStyle.copyWith(fontSize: 21, height: 1.9) : serifStyle),
               if (q['source'] != null) Text(q['source'], style: mutedStyle.copyWith(color: C.gold)),
             ]),
           ),

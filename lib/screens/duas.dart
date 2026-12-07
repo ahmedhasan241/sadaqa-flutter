@@ -401,6 +401,8 @@ const searchPlaces = <(String, String, IconData, String)>[
   ('حصن المسلم', 'حصن مسلم اذكار ادعيه', Icons.shield_rounded, '/hisn'),
   ('أدعية القرآن والأنبياء', 'ادعيه قرانيه ربنا انبياء', Icons.volunteer_activism_rounded, '/quran-duas'),
   ('مواعظ ونصائح', 'نصيحه نصائح موعظه مواعظ', Icons.lightbulb_rounded, '/nasiha'),
+  ('هل تعلم؟', 'هل تعلم فوائد معلومات حقائق اسلاميه', Icons.tips_and_updates_rounded, '/did-you-know'),
+  ('أوقات الفضل اليوم', 'اوقات الفضل وقت مبارك ساعه اجابه ثلث الليل الضحى سنن اليوم', Icons.access_time_filled_rounded, '/blessed-times'),
   ('اختبر نفسك', 'اختبار مسابقه اسئله', Icons.quiz_rounded, '/quiz'),
   ('تحديات إيمانية', 'تحدي تحديات', Icons.emoji_events_rounded, '/challenges'),
   ('رحلتي', 'رحله ايام متتاليه انجازات اوسمه', Icons.local_fire_department_rounded, '/journey'),

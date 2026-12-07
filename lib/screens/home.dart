@@ -20,6 +20,7 @@ import '../widgets/prayer_hero.dart';
 import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
 import '../widgets/daily_question.dart';
+import '../widgets/daily_cards.dart';
 import '../widgets/garden_card.dart';
 import 'azkar.dart';
 import 'challenges.dart';
@@ -409,6 +410,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               const SizedBox(height: S.md),
             ] else
               const SizedBox(height: S.sm),
+            const WhatsNewCard(),
             AppCard(
               shine: true,
               onTap: () async {
@@ -468,6 +470,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ]),
               ),
             ],
+            // «وقت مبارك الآن»: what this part of the day is for, with its evidence and a countdown.
+            const SizedBox(height: S.md),
+            const BlessedNowCard(),
             if (lastRead case (final page, final surah)?) ...[
               const SizedBox(height: S.md),
               AppCard(
@@ -648,6 +653,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
               const SizedBox(height: S.md),
             ],
+            const SectionTitle('اكتشف اليوم'),
+            const SizedBox(height: S.sm),
+            const NameOfDayCard(),
+            const SizedBox(height: S.md),
+            const DidYouKnowCard(),
+            const SizedBox(height: S.md),
             if (jumuah != null) ...[
               AppCard(
                 gradient: const LinearGradient(colors: jumuahColors, begin: Alignment.topRight, end: Alignment.bottomLeft),
@@ -714,6 +725,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   share: ShareCardButton(ShareContent(label: 'حديث اليوم', text: _hadithText(hadith!), source: _hadithSource(hadith!)), color: C.gold),
                 ),
             ],
+            const SectionTitle('دعاء اليوم'),
+            const SizedBox(height: S.sm),
+            const DuaOfDayCard(),
             if (nasiha != null) ...[
               const SectionTitle('نصيحة اليوم'),
               const SizedBox(height: S.sm),
@@ -737,7 +751,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ]),
               ),
             ],
-            const SizedBox(height: S.sm),
+            const SizedBox(height: S.md),
+            const DeedOfDayCard(),
+            const SizedBox(height: S.md),
             AppCard(
               color: C.goldSoft,
               shine: true,

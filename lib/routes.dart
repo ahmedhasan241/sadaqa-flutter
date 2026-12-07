@@ -20,6 +20,8 @@ import 'screens/watch.dart';
 import 'screens/mushaf.dart';
 import 'screens/quran_extra.dart';
 import 'screens/deeds.dart';
+import 'screens/blessed_times.dart';
+import 'screens/did_you_know.dart';
 import 'screens/quran_duas.dart';
 import 'screens/settings.dart';
 import 'screens/tasbih.dart';
@@ -98,6 +100,8 @@ Widget? routeFor(String path) {
     '/calendar' => const CalendarScreen(),
     '/ramadan' => const RamadanScreen(),
     '/nasiha' => const NasihaScreen(),
+    '/blessed-times' => const BlessedTimesScreen(),
+    '/did-you-know' => const DidYouKnowScreen(),
     '/settings' => const SettingsScreen(),
     '/adhan' => const AdhanScreen(),
     '/muezzins' => MuezzinsScreen(target: Uri.parse(path).queryParameters['for'] ?? 'all'),
