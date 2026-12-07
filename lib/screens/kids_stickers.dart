@@ -34,7 +34,19 @@ const kidsStickers = <(int, IconData, String, Color, String)>[
   (70, Icons.rocket_launch_rounded, 'صاروخ', Color(0xFF5468C4), 'السماء واسعة جدًا، وكل ما فيها من خلق الله.'),
   (85, Icons.school_rounded, 'طالب العلم', Color(0xFF33429A), 'من سلك طريقًا يطلب فيه علمًا سهّل الله له به طريقًا إلى الجنة.'),
   (100, Icons.family_restroom_rounded, 'عائلتي', Color(0xFFD45D79), 'برّ الوالدين من أحب الأعمال إلى الله.'),
-  (120, Icons.emoji_events_rounded, 'كأس البطل', Color(0xFFF2B01E), 'جمعتَ كل الملصقات! أنت بطل حقيقي، بارك الله فيك.'),
+  (120, Icons.emoji_events_rounded, 'كأس البطل', Color(0xFFF2B01E), 'أنت بطل حقيقي! واصل جمع النجوم لتفتح ملصقات أكثر.'),
+  (130, Icons.set_meal_rounded, 'حوت', Color(0xFF2A78A8), 'نجّى الله يونس عليه السلام من بطن الحوت لما دعاه: «لَا إِلَٰهَ إِلَّا أَنتَ سُبْحَانَكَ إِنِّي كُنتُ مِنَ الظَّالِمِينَ».'),
+  (140, Icons.sailing_rounded, 'سفينة', Color(0xFF3A86A8), 'أمر الله نوحًا عليه السلام أن يصنع السفينة، فنجّاه ومن آمن معه من الطوفان.'),
+  (150, Icons.local_fire_department_rounded, 'نار باردة', Color(0xFFD9692E), 'قال الله للنار التي أُلقي فيها إبراهيم عليه السلام: «يَا نَارُ كُونِي بَرْدًا وَسَلَامًا عَلَىٰ إِبْرَاهِيمَ».'),
+  (160, Icons.bedtime_rounded, 'قمر', Color(0xFF5468C4), 'الشمس والقمر يجريان بحساب دقيق قدّره الله: «الشَّمْسُ وَالْقَمَرُ بِحُسْبَانٍ».'),
+  (170, Icons.water_rounded, 'نهر', Color(0xFF4AA8D8), 'في الجنة أنهار من ماء ولبن وعسل، أعدّها الله لعباده الصالحين.'),
+  (180, Icons.flutter_dash_rounded, 'هدهد', Color(0xFFB8822E), 'الهدهد طائر ذكي جاء سليمانَ عليه السلام بخبر مملكة سبأ.'),
+  (190, Icons.bug_report_rounded, 'نملة', Color(0xFF7A6A58), 'نملة حذّرت قومها من جنود سليمان عليه السلام، وفي القرآن سورة اسمها «النمل».'),
+  (200, Icons.ac_unit_rounded, 'ثلج', Color(0xFF6FB7E0), 'من دعاء النبي ﷺ: «اللهم اغسل خطاياي بالماء والثلج والبرد».'),
+  (210, Icons.thunderstorm_rounded, 'رعد', Color(0xFF6F8FD8), 'في القرآن سورة اسمها «الرعد»، قال الله تعالى: «وَيُسَبِّحُ الرَّعْدُ بِحَمْدِهِ».'),
+  (220, Icons.watch_later_rounded, 'ساعة', Color(0xFF237A57), 'الصلاة في وقتها من أحب الأعمال إلى الله، فلا نؤخّرها.'),
+  (230, Icons.fitness_center_rounded, 'قوة', Color(0xFFD45D79), 'المؤمن القوي خير وأحب إلى الله من المؤمن الضعيف، وفي كلٍّ خير.'),
+  (250, Icons.workspace_premium_rounded, 'وسام الأبطال', Color(0xFFF2B01E), 'جمعتَ كل الملصقات! ما شاء الله، أنت بطل الأبطال، بارك الله فيك.'),
 ];
 
 int stickersUnlocked(int stars) => kidsStickers.where((s) => stars >= s.$1).length;

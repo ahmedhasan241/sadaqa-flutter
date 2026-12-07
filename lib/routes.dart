@@ -42,6 +42,7 @@ import 'screens/feelings.dart';
 import 'screens/sahaba.dart';
 import 'screens/family_quiz.dart';
 import 'screens/kids.dart';
+import 'screens/kids_bedtime.dart';
 import 'screens/kids_games.dart';
 import 'screens/kids_draw.dart';
 import 'screens/kids_letters.dart';
@@ -127,6 +128,7 @@ Widget? routeFor(String path) {
     '/kids-stories' => const KidsStoriesScreen(),
     '/kids-letters' => const KidsLettersScreen(),
     '/kids-tasbih' => const KidsTasbihScreen(),
+    '/kids-bedtime' => const KidsBedtimeScreen(),
     '/kids-draw' => const KidsDrawScreen(),
     '/kids-prayers' => const KidsPrayersScreen(),
     '/kids-azkar' => const KidsAzkarScreen(),

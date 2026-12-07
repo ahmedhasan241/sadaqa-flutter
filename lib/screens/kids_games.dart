@@ -13,6 +13,7 @@ import '../widgets/motion.dart';
 import '../widgets/ui.dart';
 import 'family_quiz.dart';
 import 'kids_letters.dart' show LetterGame, WordGame;
+import 'kids_play.dart' show CountGame, TrueFalseGame;
 import 'kids_prayers.dart' show kidsHabitStars;
 import 'prophets.dart' show surahName;
 
@@ -58,6 +59,8 @@ final _games = <_Game>[
   _Game('catch', 'اجمع الحسنات', 'التقط الأعمال الطيبة بسرعة', Icons.touch_app_rounded, const [Color(0xFF4F9D9A), Color(0xFF2E6E6B)], () => const CatchGame()),
   _Game('letters', 'أين الحرف؟', 'اختر الرسمة التي تبدأ بالحرف', Icons.school_rounded, const [Color(0xFF7BAE3F), Color(0xFF4F7F22)], () => const LetterGame()),
   _Game('words', 'كوّن الكلمة', 'رتّب حروف اسم الرسمة', Icons.spellcheck_rounded, const [Color(0xFF4AA8D8), Color(0xFF2A78A8)], () => const WordGame()),
+  _Game('truefalse', 'صح ولا غلط؟', 'اسحب البطاقة يمينًا أو يسارًا', Icons.swipe_rounded, const [Color(0xFFE06C9F), Color(0xFFB0437A)], () => const TrueFalseGame()),
+  _Game('count', 'عدّ معي', 'كم نجمة؟ كم سمكة؟ عدّها!', Icons.looks_one_rounded, const [Color(0xFFF2B01E), Color(0xFFC98A0A)], () => const CountGame()),
   _Game('ayah', 'أكمل الآية', 'ما الآية التالية في السورة؟', Icons.menu_book_rounded, const [Color(0xFF3FA37A), Color(0xFF237A57)], () => const NextAyahGame()),
   _Game('order_wudu', 'رتّب خطوات الوضوء', 'اضغط الخطوات بالترتيب', Icons.water_drop_rounded, const [Color(0xFF3A86A8), Color(0xFF1F5F7D)], () => const OrderGame(set: 'wudu')),
   _Game('order_salah', 'رتّب خطوات الصلاة', 'من التكبير حتى التسليم', Icons.mosque_rounded, const [Color(0xFF8E6BC4), Color(0xFF5E4290)], () => const OrderGame(set: 'salah')),

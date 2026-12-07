@@ -9,7 +9,7 @@ import '../widgets/motion.dart';
 import '../widgets/ui.dart';
 
 /// Two small daily habits for children:
-/// «صلواتي الخمس» — tick each prayer prayed today (Store kidsPrayers {date: [ids]}, last 60 days);
+/// «صلواتي الخمس» — tick each prayer prayed today (Store kidsPrayers {date: [ids]});
 /// a day with all five earns a star.
 /// «أذكاري الصغيرة» — short, authentic morning and evening adhkar with tap counters
 /// (Store kidsAzkar {date: ['m','e']}); each finished session earns a star.
@@ -22,18 +22,22 @@ const _prayers = <(String, String, IconData, Color)>[
   ('Isha', 'العشاء', Icons.bedtime_rounded, Color(0xFF5468C4)),
 ];
 
-/// Stars from these habits: complete prayer days + finished adhkar sessions.
+/// Stars from these habits: complete prayer days + finished adhkar sessions + full bedtime nights
+/// (Store `kidsBedtimeDays`, kept by «قبل النوم مع نور»).
 Future<int> kidsHabitStars() async {
   final p = await Store.get<Map>('kidsPrayers', {});
   final a = await Store.get<Map>('kidsAzkar', {});
+  final nights = await Store.get<List>('kidsBedtimeDays', []);
   final full = p.values.where((v) => (v as List).length >= _prayers.length).length;
   final sessions = a.values.fold<int>(0, (n, v) => n + (v as List).length);
-  return full + sessions;
+  return full + sessions + nights.length;
 }
 
+/// Stars are counted from these logs, so they keep years of days (a few bytes each); keeping only
+/// 60 days made old stars — and levels and stickers — disappear.
 Map<String, dynamic> _trim(Map<String, dynamic> m) {
   final keys = m.keys.toList()..sort();
-  for (final k in keys.take((keys.length - 60).clamp(0, keys.length))) {
+  for (final k in keys.take((keys.length - 3650).clamp(0, keys.length))) {
     m.remove(k);
   }
   return m;

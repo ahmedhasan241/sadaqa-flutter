@@ -8,7 +8,7 @@ import 'motion.dart';
 /// Playful pieces for the children's corner (and celebrations anywhere in the app):
 /// «نور» the lantern mascot, falling confetti, and a celebration pop-up.
 
-enum NoorMood { happy, cheer, think }
+enum NoorMood { happy, cheer, think, sleepy }
 
 /// «نور»: a little brass lantern with a glowing, smiling face. It sways gently and blinks now and then.
 /// With [onTap] it becomes a toy: a tap makes it jump, spin, cheer and burst into stars.
@@ -147,7 +147,7 @@ class _NoorPainter extends CustomPainter {
     final ink = Paint()..color = const Color(0xFF3B2A1A);
     for (final sx in [-1, 1]) {
       final e = Offset(cx + sx * eyeDx, eyeY);
-      if (blink || mood == NoorMood.cheer) {
+      if (blink || mood == NoorMood.cheer || mood == NoorMood.sleepy) {
         // Closed / happy eyes: little arcs.
         final p = Path()
           ..moveTo(e.dx - eyeR, e.dy + (mood == NoorMood.cheer ? eyeR * 0.3 : 0))
@@ -171,14 +171,27 @@ class _NoorPainter extends CustomPainter {
         canvas.drawCircle(Offset(cx, mouthY + w * 0.045), w * 0.025, Paint()..color = const Color(0xFFE86A6A));
       case NoorMood.think:
         canvas.drawCircle(Offset(cx + w * 0.02, mouthY + w * 0.02), w * 0.025, ink);
+      case NoorMood.sleepy:
+        canvas.drawOval(Rect.fromCenter(center: Offset(cx, mouthY + w * 0.025), width: w * 0.05, height: w * 0.065), ink);
       case NoorMood.happy:
         final m = Path()
           ..moveTo(cx - w * 0.07, mouthY)
           ..quadraticBezierTo(cx, mouthY + w * 0.08, cx + w * 0.07, mouthY);
         canvas.drawPath(m, Paint()..color = ink.color..style = PaintingStyle.stroke..strokeWidth = w * 0.025..strokeCap = StrokeCap.round);
     }
-    // A little twinkling star beside it.
+    // A little twinkling star beside it (sleepy Noor breathes out «z»s instead).
     final tw = 0.6 + 0.4 * math.sin(t * math.pi * 4);
+    if (mood == NoorMood.sleepy) {
+      for (var k = 0; k < 3; k++) {
+        final p = (t * 2 + k / 3) % 1.0;
+        final tp = TextPainter(
+          text: TextSpan(text: 'z', style: TextStyle(color: const Color(0xFF9FB3E8).withValues(alpha: (1 - p) * 0.95), fontSize: w * (0.1 + 0.08 * p), fontWeight: FontWeight.w900)),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        tp.paint(canvas, Offset(cx + w * (0.3 + 0.14 * p), h * (0.3 - 0.26 * p)));
+      }
+      return;
+    }
     _star(canvas, Offset(cx + w * 0.42, h * 0.2), w * 0.07 * tw, const Color(0xFFF2B01E));
     if (mood == NoorMood.cheer) {
       _star(canvas, Offset(cx - w * 0.44, h * 0.34), w * 0.05 * (1.6 - tw), const Color(0xFF7BC6A8));

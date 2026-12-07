@@ -9,6 +9,7 @@ import '../util/ar.dart';
 import '../widgets/kids_ui.dart';
 import '../widgets/motion.dart';
 import '../widgets/ui.dart';
+import 'kids_bedtime.dart';
 import 'kids_certificate.dart';
 import 'kids_draw.dart';
 import 'kids_games.dart';
@@ -70,6 +71,7 @@ const _sections = [
   _Section('stickers', 'ملصقاتي', 'ألبوم الجوائز', Icons.emoji_emotions_rounded, [Color(0xFFB46CD6), Color(0xFF7E3FA6)]),
   _Section('pillars', 'أركان ديني', 'الإسلام والإيمان', Icons.mosque_rounded, [Color(0xFF4F9D9A), Color(0xFF2E6E6B)]),
   _Section('prophets', 'قصص الأنبياء', 'للكبار مع الصغار', Icons.auto_awesome_rounded, [Color(0xFF5468C4), Color(0xFF33429A)]),
+  _Section('bedtime', 'قبل النوم', 'سنن النوم مع نور', Icons.bedtime_rounded, kidsBedtimeColors),
 ];
 
 class KidsScreen extends StatefulWidget {
@@ -86,6 +88,8 @@ class _KidsScreenState extends State<KidsScreen> {
   String name = '';
   Map<String, dynamic> tasks = {};
   List<String> sunny = [];
+  int nights = 0;
+  bool bedtimeDue = false;
 
   @override
   void initState() {
@@ -103,6 +107,8 @@ class _KidsScreenState extends State<KidsScreen> {
       Store.get<String>('kidName', ''),
       Store.get<Map>('kidsTasks', {}),
       Store.get<List>('kidsSunny', []),
+      kidsBedtimeNights(),
+      kidsBedtimeDue(),
     ]);
     if (!mounted) return;
     final t = v[2] as int;
@@ -113,6 +119,8 @@ class _KidsScreenState extends State<KidsScreen> {
       name = v[4] as String;
       tasks = Map<String, dynamic>.from(v[5] as Map);
       sunny = [for (final x in v[6] as List) '$x'];
+      nights = v[7] as int;
+      bedtimeDue = v[8] as bool;
     });
     // A new level? Celebrate it once.
     final lv = _levelOf(t), was = v[3] as int;
@@ -140,6 +148,7 @@ class _KidsScreenState extends State<KidsScreen> {
       'prayers' => const KidsPrayersScreen(),
       'azkar' => const KidsAzkarScreen(),
       'draw' => const KidsDrawScreen(),
+      'bedtime' => const KidsBedtimeScreen(),
       'stickers' => KidsStickersScreen(stars: total),
       _ => KidsSectionScreen(section: s.id, title: s.title, colors: s.colors, data: d),
     };
@@ -160,6 +169,7 @@ class _KidsScreenState extends State<KidsScreen> {
       'games' => arCount(kidsGamesCount, const Noun('لعبة', 'لعبتان', 'ألعاب', 'لعبة')),
       'letters' => '${toAr(kidsLetters.length)} حرفًا',
       'stickers' => '${toAr(stickersUnlocked(total))} من ${toAr(kidsStickers.length)} 🎁',
+      'bedtime' => nights == 0 ? 'كل ليلة نجمة' : '${toAr(nights)} 🌙',
       _ => null,
     };
   }
@@ -173,6 +183,7 @@ class _KidsScreenState extends State<KidsScreen> {
     final today = duas.isEmpty ? null : duas[now.difference(DateTime(now.year)).inDays % duas.length];
     return AppPage(title: 'ركن الطفل المسلم', children: [
       _Hero(total: total, name: name, onName: _editName, onCertificate: _certificate),
+      if (bedtimeDue) FadeIn(child: KidsBedtimeNudge(onTap: () => _open(_sections.firstWhere((s) => s.id == 'bedtime')))),
       _TasksCard(done: {for (final x in (tasks[dateKey()] as List?) ?? const []) '$x'}, sunny: sunny.toSet(), onToggle: _toggleTask),
       if (today != null) _DuaOfDay(dua: today, learnt: stars.contains('dua:${today['id']}'), onLearn: () => _learn('dua:${today['id']}')),
       const SectionTitle('ماذا نتعلّم اليوم؟'),
@@ -187,7 +198,7 @@ class _KidsScreenState extends State<KidsScreen> {
           Icon(Icons.family_restroom_rounded, color: C.gold, size: 26),
           const SizedBox(width: S.sm),
           Expanded(
-            child: Text('للوالدين: ${d['intro'] ?? ''} كل دعاء أو أدب أو سورة أو حكاية يتعلّمها طفلك تمنحه نجمة، وكذلك يومه المشمس وتسبيحه بعد الصلاة، والألعاب تمنحه حتى ٣ نجوم، ومع النجوم يرتقي في المستويات ويفتح ملصقات جديدة في ألبومه.',
+            child: Text('للوالدين: ${d['intro'] ?? ''} كل دعاء أو أدب أو سورة أو حكاية يتعلّمها طفلك تمنحه نجمة، وكذلك يومه المشمس وتسبيحه بعد الصلاة وليلته التي يتمّ فيها سنن النوم، والألعاب تمنحه حتى ٣ نجوم، ومع النجوم يرتقي في المستويات ويفتح ملصقات جديدة في ألبومه.',
                 style: TextStyle(fontSize: 13.5, height: 1.75, color: C.text)),
           ),
         ]),
@@ -608,8 +619,7 @@ class _Grid extends StatelessWidget {
         IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(child: children[r]),
-            const SizedBox(width: gap),
-            Expanded(child: r + 1 < children.length ? children[r + 1] : const SizedBox()),
+            if (r + 1 < children.length) ...[const SizedBox(width: gap), Expanded(child: children[r + 1])],
           ]),
         ),
       ],

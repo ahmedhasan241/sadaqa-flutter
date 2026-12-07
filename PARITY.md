@@ -46,6 +46,17 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
 
+## New in v1.27.0 (Flutter only)
+
+- «صح ولا غلط؟» (kids game `truefalse`, lib/screens/kids_play.dart TrueFalseGame): 10 cards from 35 clear facts (prayers, pillars, surahs, manners, prophets' stories); drag a card right for «صح» or left for «غلط» (it leans, tilts and shows a stamp) or tap the buttons; then the answer with a short reason (ayat 2:185, 97:3, 21:87, 2:127, 4:86 quoted exactly). 9+ right = 3 stars.
+- «عدّ معي» (kids game `count`, same file CountGame): 8 rounds of 1–5 then up to 10 pictures (stars, crescents, fish, flowers…); tap each to number it, then pick the number (digit + word: واحد … عشرة) from three; a wrong pick shakes. Kids games: 10 → 12.
+- «قبل النوم مع نور» (/kids-bedtime, lib/screens/kids_bedtime.dart, Store kidsBedtime {night: [ids]} 14 nights, kidsBedtimeDays): a night-sky header with twinkling stars, the moon and Noor (sleepy once done), six sleep sunnahs to tick — teeth (السواك مطهرة للفم، النسائي), wudu (متفق عليه), al-Mu'awwidhat ×3 (Bukhari), Ayat al-Kursi (Bukhari), 33/33/34 tasbih (متفق عليه), sleeping on the right side with «بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا» (Bukhari) — this week's lit moons, «حكاية قبل النوم»; a full night earns a star (in kidsHabitStars). A night runs until 5 a.m. From 7 p.m. the kids hub shows «حان وقت النوم؟» until tonight's routine is done.
+- Noor has a fourth mood, `NoorMood.sleepy`: closed eyes, a small «o» mouth and floating «z».
+- The kids hub has 15 sections (bedtime added); a lone last tile spans the row.
+- «سور أحفظها» 15 → 25 (العاديات، الزلزلة، القدر، العلق، التين، الشرح، الضحى، الليل، الشمس، الأعلى), each with why it's worth learning.
+- «ملصقاتي» 24 → 36 stickers (up to 250 stars; ayat 21:87, 21:69, 55:5, 13:13 quoted exactly); «كأس البطل» stays at 120 stars.
+- Fix: prayer/adhkar logs kept only 60 days, and habit stars are counted from them, so old stars (and levels, stickers) slowly disappeared; they now keep ten years.
+
 ## New in v1.26.0 (Flutter only)
 
 - «حروفي» (/kids-letters, lib/screens/kids_letters.dart, Store kidsLettersSeen): the 28 Arabic letters as big colourful tiles; each opens a swipeable page with the letter (tap it: it bounces and bursts into stars), its name, a picture-word that starts with it, and its shapes alone / at the start / middle / end of a word (zero-width joiners; ا د ذ ر ز و have no start/middle shapes). Game «أين الحرف؟» (kids game `letters`): 8 rounds, pick the picture-word that starts with the letter.
@@ -53,7 +64,7 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 - «ارسم ولوّن» (/kids-draw, lib/screens/kids_draw.dart): finger painting with 10 crayons, three brush sizes, eraser, stamps (star, crescent, mosque, heart, flower, sun, cloud, tree), faint pictures to trace (mosque, lantern, crescent, house, flower), undo, new page, save to the gallery or share.
 - «ملصقاتي» (lib/screens/kids_stickers.dart): a 24-sticker album unlocked by stars (1 → 120); locked stickers show how many stars they need, the next one pulses; an open sticker flips in with confetti and one short true thing to learn (ayat 21:30 and 78:7 quoted exactly, otherwise well-known authentic meanings). The hub announces each new sticker once (Store kidsStickersSeen).
 - «كوّن الكلمة» (kids game `words`, kids_letters.dart WordGame): a picture, empty boxes and its word's letters shuffled; tap them in order (6 words of 2–4 letters), the joined word pops in at the end.
-- «صلواتي الخمس» (/kids-prayers, lib/screens/kids_prayers.dart, Store kidsPrayers {date: [ids]}, 60 days): five big prayer cards with today's times, tick each prayed one (burst + star), this week as dots; a day with all five earns a star. Parents' note: «مروا أولادكم بالصلاة وهم أبناء سبع سنين» (Abu Dawud).
+- «صلواتي الخمس» (/kids-prayers, lib/screens/kids_prayers.dart, Store kidsPrayers {date: [ids]}): five big prayer cards with today's times, tick each prayed one (burst + star), this week as dots; a day with all five earns a star. Parents' note: «مروا أولادكم بالصلاة وهم أبناء سبع سنين» (Abu Dawud).
 - «أذكاري الصغيرة» (/kids-azkar, same file, Store kidsAzkar {date: ['m','e']}): morning/evening switch; al-Ikhlas + al-Mu'awwidhatayn ×3, «بسم الله الذي لا يضر…» ×3, «رضيت بالله ربًا…» ×3, «اللهم بك أصبحنا/أمسينا…», «أعوذ بكلمات الله التامات…» ×3 (evening), «سبحان الله وبحمده» ×100 — each with a simple meaning and a tap counter; a finished session earns a star. Habit stars count in kidsTotalStars (kidsHabitStars).
 - «حكايات للأطفال» grows from 20 to 30 stories: آدم، هود، صالح، شعيب، أيوب، زكريا ويحيى، أصحاب البستان (القلم)، the man who gave water to a thirsty dog (Bukhari 2363, Muslim 2244), the three men in the cave (Bukhari 2272, Muslim 2743) and the Ansari host (59:9; Bukhari 3798, Muslim 2054). Every ayah field is the exact quran.json text and every ﴿…﴾ in a page is found in quran_search.json; no physical description of any prophet or Companion.
 - The kids hub now has 14 sections (letters, prayers, adhkar, tasbih, drawing and stickers added).
