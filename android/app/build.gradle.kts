@@ -60,4 +60,7 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // LateNotificationGate reads flutter_local_notifications' notification JSON with the plugin's own Gson
+    // (an `implementation` dependency of the plugin, so not on the app's compile path; the plugin ships it).
+    compileOnly("com.google.code.gson:gson:2.12.0")
 }

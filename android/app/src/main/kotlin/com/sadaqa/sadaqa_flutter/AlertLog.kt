@@ -11,7 +11,7 @@ import org.json.JSONObject
  *
  * An entry: at (planned, epoch ms), t (when it started or was handled), end (when the sound ended, if
  * it played), how (stop | snooze | flip | call | done | limit | replaced | busy | late | expired |
- * silent | refused | error | mission), kind, title, test (a «جرّب»).
+ * silent | refused | error | mission | held), kind, title, test (a «جرّب»). See [held] for `n` and `to`.
  */
 object AlertLog {
     private const val PREFS = "alert_log"
@@ -38,6 +38,42 @@ object AlertLog {
         val out = JSONArray()
         for (i in maxOf(0, arr.length() - MAX) until arr.length()) out.put(arr.get(i))
         p.edit().putString(KEY, out.toString()).apply()
+    }
+
+    /**
+     * A planned notification (salawat, dhikr, reminder…) that arrived too late and was not shown
+     * ([com.dexterous.flutterlocalnotifications.LateNotificationGate]). The ones that arrive together
+     * (the phone held them back, the clock was moved on) share one entry: kind `notes`, how `held`,
+     * `n` of them, planned from `at` to `to`, the last one handled at `t`.
+     */
+    @Synchronized
+    fun held(context: Context, at: Long, t: Long, title: String) {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val arr = try {
+            JSONArray(p.getString(KEY, null) ?: "[]")
+        } catch (_: Exception) {
+            JSONArray()
+        }
+        // The adhan's own late events (`late`) may be logged in between: look past them.
+        var prev: JSONObject? = null
+        for (i in arr.length() - 1 downTo maxOf(0, arr.length() - 20)) {
+            val o = arr.optJSONObject(i) ?: continue
+            if (t - o.optLong("t") !in 0..120_000L) break
+            if (o.optString("how") == "held") {
+                prev = o
+                break
+            }
+        }
+        if (prev != null) {
+            prev.put("n", prev.optInt("n", 1) + 1)
+                .put("t", t)
+                .put("at", minOf(prev.optLong("at"), at))
+                .put("to", maxOf(prev.optLong("to", prev.optLong("at")), at))
+                .put("title", "")
+            p.edit().putString(KEY, arr.toString()).apply()
+            return
+        }
+        add(context, JSONObject().put("kind", "notes").put("title", title), at, t, "held")
     }
 
     fun all(context: Context): String = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) ?: "[]"

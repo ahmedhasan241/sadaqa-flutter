@@ -18,10 +18,14 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
+    <!-- appComponentFactory (Android 9+): flutter_local_notifications' planned notifications pass
+         through LateNotificationGate, which keeps back the ones that arrive too late (NotifGateFactory.kt). -->
     <application
         android:label="غَرْس"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:appComponentFactory=".NotifGateFactory"
+        tools:replace="android:appComponentFactory">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -60,7 +64,9 @@
                 <action android:name="android.intent.action.MEDIA_BUTTON" />
             </intent-filter>
         </receiver>
-        <!-- flutter_local_notifications: scheduled alerts, reschedule after reboot, action buttons -->
+        <!-- flutter_local_notifications: scheduled alerts, reschedule after reboot, action buttons.
+             On Android 9+ NotifGateFactory builds LateNotificationGate for this name: a notification more
+             than 5 min late is not shown (a clock moved on, alarms held back), instead of all at once. -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
         <!-- Instead of the plugin's ScheduledNotificationBootReceiver: drops what passed while the phone was off,
              then calls it (NotifRestore.kt); it used to show all of those at once after a restart. -->

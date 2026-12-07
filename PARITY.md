@@ -46,6 +46,24 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
 
+## New in v1.36.1 (Flutter only, Android): no burst of late salawat and adhkar
+
+- **The problem.** flutter_local_notifications' `ScheduledNotificationReceiver` shows a planned notification whenever its alarm arrives, however late. When a phone holds the app's alarms back (battery saving on some phones) or the clock moves forward, every passed salawat, dhikr and reminder posted at once, up to Android's cap of 50 notifications per app. With salawat every 2 min (the default), a 7-hour jump passed about 200 of them. v1.35.0 fixed this only for a reboot (`NotifRestore.kt`).
+- **The fix: a gate in front of the plugin's receiver** (`LateNotificationGate.kt`, `NotifGateFactory.kt`). A notification that arrives more than 5 min (`AdhanAlarm.STALE_MS`) after its moment is not shown and makes no sound. A repeating one is still set for its next time (the plugin's own `scheduleNextNotification`), and a one-off leaves the plugin's list, as if it had been shown. Anything else goes to the plugin unchanged.
+  - The plugin's alarms name its class (`new Intent(context, ScheduledNotificationReceiver.class)`), so a manifest entry can't redirect them, and a subclass alone is never called. Android 9+ builds every component through the app's `android:appComponentFactory`. `NotifGateFactory` extends androidx's `CoreComponentFactory` (which the manifest replaces with `tools:replace`) and returns the gate for that one class name.
+  - The gate sits in the plugin's package (`android/app/src/main/kotlin/com/dexterous/flutterlocalnotifications/`) so it can call the plugin's package-private `buildGson`, `scheduleNextNotification` and `NOTIFICATION_DETAILS` instead of copies of them. If a plugin update renames them, the build fails rather than the gate going quiet. Gson is the plugin's `implementation` dependency, so the app declares it `compileOnly` (2.12.0, the plugin's version); the plugin ships it.
+  - The moment of a notification comes from the plugin's own JSON on the alarm: `scheduledDateTime` in `timeZoneName` (every `zonedSchedule`, all of the app's), `millisecondsSinceEpoch` (the old `schedule`), or the last tick from `calledAt` (`periodicallyShow`). Where it can't be told, the plugin shows it as before.
+  - Weighed and not chosen: moving the fillers to `AdhanAlarm`'s plan (a native port of every notification's look, channel, payload and tap, and the dated reminders would still burst) and vendoring the plugin (a copy of the whole package to keep in step for one check).
+  - Android 7–8.1 (API 24–27) has no component factory, so there the plugin shows late notifications as before.
+- **«سجل التنبيهات».** The notifications kept back together (within 2 min of each other) share one entry: kind `notes`, how `held`, `n`, planned from `at` to `to` (`AlertLog.held`). The search for that entry looks past the adhan's own `late` entries logged in between. The screen shows «N إشعارًا فات موعدها», their planned span and when they arrived.
+- **Emulator (Android 14, salawat every 2 min, dhikr every 15).**
+  - On time with the gate in place: salawat at 22:43, 22:45, 22:47 and 22:54, and a dhikr at 22:48, each posted within 0.12 s of its minute (`notification_enqueue`).
+  - The clock moved from 05:49:59 to 12:49:30: 212 notifications held (205 salawat and adhkar, morning adhkar, the Dhuhr alerts), and none posted from before 12:44:30. The three less than 5 min late (12:46, 12:48 and 12:49) posted, and 12:51 posted on its minute. Handling the 215 took 36 s, with no crash and no ANR. Before the gate, all 215 would have posted, up to the cap of 50.
+  - The clock moved from 22:48 to 05:48 (quiet hours, so few fillers): 9 held, 0 posted.
+  - The clock moved from 22:54 to 05:30, across Fajr: 4 held (salawat, the Fajr alert, «هل صلّيت الفجر؟») in one log entry, between the adhan's own `late` entries; the only post was the native iqama, 1 min late.
+  - The clock was put back, `auto_time` was set to 1, and the app was restarted so its plan is fresh (22:56).
+- **Tests.** `flutter analyze`: no issues. `flutter test`: 49 pass. The gate is native, so it is tested on the emulator only.
+
 ## New in v1.36.0 (Flutter only): home sections that change every day, «هل تعلم؟», «أوقات الفضل اليوم», 65 more advice
 
 - **Home: new sections** (`lib/widgets/daily_cards.dart`; each card loads its own data).

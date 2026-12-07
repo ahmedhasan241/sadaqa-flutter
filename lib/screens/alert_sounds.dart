@@ -588,8 +588,8 @@ class _AlertLogScreenState extends State<AlertLogScreen> {
     if (mounted) setState(() => items = x.reversed.toList());
   }
 
-  static const _kinds = {'adhan': 'أذان', 'alarm': 'منبه', 'pre': 'قبل الأذان', 'iqama': 'الإقامة', 'custom': 'تنبيه خاص'};
-  static const _icons = {'adhan': Icons.mosque_rounded, 'alarm': Icons.alarm_rounded, 'pre': Icons.hourglass_bottom_rounded, 'iqama': Icons.groups_rounded, 'custom': Icons.add_alert_rounded};
+  static const _kinds = {'adhan': 'أذان', 'alarm': 'منبه', 'pre': 'قبل الأذان', 'iqama': 'الإقامة', 'custom': 'تنبيه خاص', 'notes': 'إشعار'};
+  static const _icons = {'adhan': Icons.mosque_rounded, 'alarm': Icons.alarm_rounded, 'pre': Icons.hourglass_bottom_rounded, 'iqama': Icons.groups_rounded, 'custom': Icons.add_alert_rounded, 'notes': Icons.notifications_paused_rounded};
 
   /// How it ended, and whether it rang at all.
   static (String, bool) _how(String how) => switch (how) {
@@ -607,6 +607,8 @@ class _AlertLogScreenState extends State<AlertLogScreen> {
         'late' => ('لم يرن: فات موعده والهاتف نائم أو مغلق', false),
         'expired' => ('لم يرن: فات وقته', false),
         'refused' => ('منعه النظام، فظهر إشعارًا', false),
+        // A salawat, dhikr or reminder notification that came more than 5 minutes after its time.
+        'held' => ('لم يظهر: وصل بعد موعده بأكثر من ٥ دقائق', false),
         _ => (how, true),
       };
 
@@ -674,9 +676,16 @@ class _AlertLogScreenState extends State<AlertLogScreen> {
     final t = DateTime.fromMillisecondsSinceEpoch((e['t'] as num).toInt());
     final end = (e['end'] as num?)?.toInt();
     final kind = '${e['kind']}';
-    final (how, rang) = _how('${e['how']}');
+    var (how, rang) = _how('${e['how']}');
     final late = t.difference(at);
-    final when = !rang
+    // Late notifications that came together share one entry ([AlertLog.held]).
+    final n = (e['n'] as num?)?.toInt() ?? 1;
+    final to = DateTime.fromMillisecondsSinceEpoch(((e['to'] as num?) ?? (e['at'] as num)).toInt());
+    final held = e['how'] == 'held';
+    if (held && n > 1) how = 'لم تظهر: وصلت بعد مواعيدها بأكثر من ٥ دقائق';
+    final when = held
+        ? (n > 1 ? 'مواعيدها من ${clock(at)} إلى ${clock(to)} · وصلت ${clock(t)}' : 'موعده ${clock(at)} · وصل ${clock(t)}')
+        : !rang
         ? 'موعده ${clock(at)}'
         : late.inSeconds.abs() < 60
             ? 'رنّ ${clock(t)} في موعده'
@@ -690,7 +699,7 @@ class _AlertLogScreenState extends State<AlertLogScreen> {
         const SizedBox(width: S.md),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${e['title']}'.isEmpty ? _kinds[kind] ?? 'تنبيه' : '${e['title']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+            Text(n > 1 ? '${arCount(n, notesN)} فات ${n == 2 ? 'موعدهما' : 'موعدها'}' : '${e['title']}'.isEmpty ? _kinds[kind] ?? 'تنبيه' : '${e['title']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
             Text('${_day(at)} · ${_kinds[kind] ?? kind}${e['test'] == true ? ' · تجربة' : ''}', style: mutedStyle.copyWith(fontSize: 12)),
             const SizedBox(height: 2),
             Text(when, style: TextStyle(fontSize: 13, color: good ? C.text : C.danger)),
