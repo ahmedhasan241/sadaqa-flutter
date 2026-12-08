@@ -330,7 +330,7 @@ class _MuezzinsScreenState extends State<MuezzinsScreen> {
     final cur = _current();
     final groups = {for (final m in list) m.region};
     final chips = <(String, String)>[
-      ('all', 'الكل · ${toAr(list.length)}'),
+      ('all', 'الكل (${toAr(list.length)})'),
       ('have', 'المحمّلة'),
       ('fajr', 'معه أذان الفجر'),
       for (final (id, name) in _regions)

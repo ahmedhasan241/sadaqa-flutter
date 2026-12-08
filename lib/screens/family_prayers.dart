@@ -316,7 +316,7 @@ class _FamilyPrayersScreenState extends State<FamilyPrayersScreen> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('الأكثر محافظة هذا الأسبوع', maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle.copyWith(fontSize: 12.5)),
-                    Text('${best['name']} · ${arCount(_week(best['id']), prayersN)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                    Text('${best['name']}، ${arCount(_week(best['id']), prayersN)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                   ]),
                 ),
               ]),

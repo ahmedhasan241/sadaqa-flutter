@@ -175,7 +175,7 @@ class EpisodeRow extends StatelessWidget {
                   decoration: BoxDecoration(color: C.roseSoft, borderRadius: BorderRadius.circular(99)),
                   child: Text('فيديو', style: TextStyle(color: C.rose, fontSize: 11)),
                 ),
-              Text([formatDate(e['publishedAt']), formatDuration(e['duration'])].where((x) => x.isNotEmpty).join(' · '), style: mutedStyle.copyWith(fontSize: 11.5)),
+              Text([formatDate(e['publishedAt']), formatDuration(e['duration'])].where((x) => x.isNotEmpty).join('، '), style: mutedStyle.copyWith(fontSize: 11.5)),
             ]),
           ]),
         ),

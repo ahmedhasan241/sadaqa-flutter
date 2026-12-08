@@ -434,7 +434,7 @@ class _DoneToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = on ? 'فعلتُه · ${_dateLabel(date!)}' : 'فعلتُه';
+    final text = on ? 'فعلتُه، ${_dateLabel(date!)}' : 'فعلتُه';
     return Semantics(
       button: true,
       checked: on,
