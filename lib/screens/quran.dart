@@ -5,6 +5,7 @@ import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/ui.dart';
+import 'did_you_know.dart';
 import 'mushaf.dart';
 import 'hifz.dart';
 import 'listen.dart';
@@ -83,6 +84,7 @@ class _QuranScreenState extends State<QuranScreen> {
           Tile(colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], icon: Icons.headphones_rounded, label: 'الاستماع', onTap: () => go(context, const ListenScreen())),
           Tile(colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], icon: Icons.radio_rounded, label: 'الإذاعة', onTap: () => go(context, const RadioScreen())),
           Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.menu_book_rounded, label: 'قصص القرآن', onTap: () => go(context, routeFor('/quran-stories')!)),
+          Tile(colors: const [Color(0xFF9A7440), Color(0xFF5A3F18)], icon: Icons.auto_stories_rounded, label: 'قصص الأنبياء', onTap: () => go(context, routeFor('/prophets')!)),
           Tile(colors: const [Color(0xFF7A8F3A), Color(0xFF4B5A1F)], icon: Icons.auto_awesome_rounded, label: 'فضائل السور', onTap: () => go(context, routeFor('/surah-virtues')!)),
           Tile(colors: const [Color(0xFFC4685E), Color(0xFF8C3B33)], icon: Icons.favorite_rounded, label: 'آيات لمشاعرك', onTap: () => go(context, routeFor('/feelings')!)),
           Tile(colors: const [Color(0xFF2E6B5E), Color(0xFF173D35)], icon: Icons.record_voice_over_rounded, label: 'أحكام التجويد', onTap: () => go(context, routeFor('/tajweed')!)),
@@ -100,9 +102,14 @@ class _QuranScreenState extends State<QuranScreen> {
           Tile(colors: const [Color(0xFF8A4E6B), Color(0xFF52293D)], icon: Icons.forum_rounded, label: 'أسئلة في القرآن', onTap: () => go(context, routeFor('/asila')!)),
           Tile(colors: const [Color(0xFF2E7A7A), Color(0xFF174545)], icon: Icons.checklist_rounded, label: 'وصايا القرآن', onTap: () => go(context, routeFor('/wasaya')!)),
           Tile(colors: const [Color(0xFFB0656F), Color(0xFF6B2F38)], icon: Icons.woman_rounded, label: 'نساء في القرآن', onTap: () => go(context, routeFor('/nisaa')!)),
+          Tile(colors: const [Color(0xFF5B6CC0), Color(0xFF2D376E)], icon: Icons.cloud_rounded, label: 'الملائكة في القرآن', onTap: () => go(context, routeFor('/malaika')!)),
+          Tile(colors: const [Color(0xFF55697A), Color(0xFF2B3742)], icon: Icons.hourglass_bottom_rounded, label: 'سنن الله', onTap: () => go(context, routeFor('/sunan')!)),
+          Tile(colors: const [Color(0xFF3A9A72), Color(0xFF1C5A40)], icon: Icons.local_florist_rounded, label: 'الجنة في القرآن', onTap: () => go(context, routeFor('/jannah')!)),
+          Tile(colors: const [Color(0xFFC07A3A), Color(0xFF7A4520)], icon: Icons.tips_and_updates_rounded, label: 'هل تعلم؟', onTap: () => go(context, const DidYouKnowScreen(category: 'quran'))),
           Tile(colors: const [Color(0xFF7A5A1E), Color(0xFF45320F)], icon: Icons.quiz_rounded, label: 'اختبار شامل', onTap: () => go(context, routeFor('/ayat-quiz')!)),
           Tile(colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], icon: Icons.insights_rounded, label: 'إحصائيات القراءة', onTap: () => go(context, routeFor('/reading-stats')!)),
           Tile(colors: const [Color(0xFF3F5527), Color(0xFF26331A)], icon: Icons.volunteer_activism_rounded, label: 'أدعية القرآن', onTap: () => go(context, routeFor('/quran-duas')!)),
+          Tile(colors: const [Color(0xFF2B3A6B), Color(0xFF0B1226)], icon: Icons.healing_rounded, label: 'الرقية الشرعية', onTap: () => go(context, routeFor('/ruqyah')!)),
         ]),
         const SizedBox(height: S.md),
         TextField(

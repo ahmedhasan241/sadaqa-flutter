@@ -660,6 +660,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             const SizedBox(height: S.md),
             const WasiyyaOfDayCard(),
             const SizedBox(height: S.md),
+            const SunnahOfDayCard(),
+            const SizedBox(height: S.md),
             if (jumuah != null) ...[
               AppCard(
                 gradient: const LinearGradient(colors: jumuahColors, begin: Alignment.topRight, end: Alignment.bottomLeft),

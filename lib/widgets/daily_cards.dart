@@ -8,7 +8,7 @@ import '../services/prayer.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
-import '../screens/ayat_topics.dart' show AyatTopicScreen, topicGroups, topicItems, topicRef, wasayaBook;
+import '../screens/ayat_topics.dart' show AyatTopicScreen, AyatTopics, sunanBook, topicGroups, topicItems, topicRef, wasayaBook;
 import '../screens/blessed_times.dart';
 import '../screens/did_you_know.dart';
 import '../screens/duas.dart' show DuaLibrary, DuaShelfScreen;
@@ -18,7 +18,7 @@ import 'share_card.dart';
 import 'ui.dart';
 
 /// The cards of the home screen that change every day (v1.36): «وقت مبارك الآن», «اسم الله
-/// اليوم», «هل تعلم؟», «وصية اليوم» (v1.43), «عمل اليوم بأجر عظيم» and «دعاء اليوم». Each one loads
+/// اليوم», «هل تعلم؟», «وصية اليوم» (v1.43), «سنة من سنن الله» (v1.44), «عمل اليوم بأجر عظيم» and «دعاء اليوم». Each one loads
 /// its own data, so the home screen only places them.
 
 int _doy([DateTime? d]) {
@@ -262,19 +262,45 @@ class _NameOfDayCardState extends State<NameOfDayCard> {
   }
 }
 
-// ---------------- وصية اليوم ----------------
+// ---------------- وصية اليوم، سنة من سنن الله ----------------
 
-/// Which of [n] commandments «وصية اليوم» shows on [day]: a new one each day, all of them before any repeats.
-int wasiyyaOfDay(int n, DateTime day) => n == 0 ? 0 : (_doy(day) + day.year * 7) % n;
+/// Which of [n] items of an ayat book a daily card shows on [day]: a new one each day, all of them before any
+/// repeats. Each card has its own [step], so two cards do not move in step.
+int topicOfDay(int n, DateTime day, int step) => n == 0 ? 0 : (_doy(day) + day.year * step) % n;
+
+/// Which of [n] commandments «وصية اليوم» shows on [day].
+int wasiyyaOfDay(int n, DateTime day) => topicOfDay(n, day, 7);
+
+/// Which of [n] laws «سنة من سنن الله» shows on [day].
+int sunnahOfDay(int n, DateTime day) => topicOfDay(n, day, 11);
 
 /// One commandment of «وصايا القرآن» a day; a tap opens its page (its ayat, meaning, previous and next).
-class WasiyyaOfDayCard extends StatefulWidget {
+class WasiyyaOfDayCard extends StatelessWidget {
   const WasiyyaOfDayCard({super.key});
   @override
-  State<WasiyyaOfDayCard> createState() => _WasiyyaOfDayCardState();
+  Widget build(BuildContext context) =>
+      const TopicOfDayCard(book: wasayaBook, kicker: 'وصية اليوم من القرآن', more: 'اقرأ الوصية وآياتها', pick: wasiyyaOfDay);
 }
 
-class _WasiyyaOfDayCardState extends State<WasiyyaOfDayCard> {
+/// One law of «سنن الله في القرآن» a day; a tap opens its page.
+class SunnahOfDayCard extends StatelessWidget {
+  const SunnahOfDayCard({super.key});
+  @override
+  Widget build(BuildContext context) =>
+      const TopicOfDayCard(book: sunanBook, kicker: 'سنة من سنن الله في القرآن', more: 'اقرأ الآيات ومعناها', pick: sunnahOfDay);
+}
+
+/// A home card that shows one item of an ayat [book] a day ([pick] says which); a tap opens the item's page.
+class TopicOfDayCard extends StatefulWidget {
+  const TopicOfDayCard({super.key, required this.book, required this.kicker, required this.more, required this.pick});
+  final AyatTopics book;
+  final String kicker, more;
+  final int Function(int n, DateTime day) pick;
+  @override
+  State<TopicOfDayCard> createState() => _TopicOfDayCardState();
+}
+
+class _TopicOfDayCardState extends State<TopicOfDayCard> {
   List<Map> items = [];
   Map<String, String> groups = {};
   String sources = '';
@@ -282,7 +308,7 @@ class _WasiyyaOfDayCardState extends State<WasiyyaOfDayCard> {
   @override
   void initState() {
     super.initState();
-    Repo.load(wasayaBook.data).then((d) {
+    Repo.load(widget.book.data).then((d) {
       if (!mounted) return;
       setState(() {
         items = topicItems(d);
@@ -295,28 +321,29 @@ class _WasiyyaOfDayCardState extends State<WasiyyaOfDayCard> {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
-    final k = wasiyyaOfDay(items.length, DateTime.now());
+    final book = widget.book;
+    final k = widget.pick(items.length, DateTime.now());
     final it = items[k];
     const gold = Color(0xFFF2C46D);
     return AppCard(
-      gradient: LinearGradient(colors: wasayaBook.colors, begin: Alignment.topRight, end: Alignment.bottomLeft),
+      gradient: LinearGradient(colors: book.colors, begin: Alignment.topRight, end: Alignment.bottomLeft),
       shine: true,
-      onTap: () => go(context, AyatTopicScreen(book: wasayaBook, items: items, index: k, groups: groups, sources: sources)),
+      onTap: () => go(context, AyatTopicScreen(book: book, items: items, index: k, groups: groups, sources: sources)),
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('وصية اليوم من القرآن', style: TextStyle(color: gold, fontWeight: FontWeight.w800, fontSize: 13)),
+            Text(widget.kicker, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: gold, fontWeight: FontWeight.w800, fontSize: 13)),
             const SizedBox(height: 4),
             Text('${it['title']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18, height: 1.5)),
             Text([if (groups[it['g']] != null) groups[it['g']]!, topicRef(it)].join(' — '), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
             const SizedBox(height: 6),
             Text('${it['body']}', maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.onPrimaryMuted, fontSize: 13.5, height: 1.7)),
             const SizedBox(height: 6),
-            const Text('اقرأ الوصية وآياتها ←', style: TextStyle(color: gold, fontWeight: FontWeight.w700, fontSize: 12.5)),
+            Text('${widget.more} ←', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: gold, fontWeight: FontWeight.w700, fontSize: 12.5)),
           ]),
         ),
         const SizedBox(width: S.md),
-        Float(distance: 4, ms: 3400, child: Icon(wasayaBook.icon, color: Colors.white, size: 40)),
+        Float(distance: 4, ms: 3400, child: Icon(book.icon, color: Colors.white, size: 40)),
       ]),
     );
   }

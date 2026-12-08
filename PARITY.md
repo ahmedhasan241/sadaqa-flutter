@@ -46,6 +46,61 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
 
+## New in v1.44.0 (app and web): «الملائكة في القرآن», «سنن الله في القرآن», «الجنة في القرآن», «سنة من سنن الله» on the home screen, share as image on every ayat-book page, «هل تعلم؟» from the Quran tab, 10 more «هل تعلم؟» facts, 17 more channels, 3 more reciters and 7 more riwayat
+
+- **«الملائكة في القرآن»** (/malaika, `assets/data/malaika.json`, `malaikaBook`): 57 places in 7 groups.
+  - The groups: خلقهم وعبادتهم 11, أسماؤهم وأعمالهم 13 (جبريل وميكال، الروح الأمين، مالك، ملك الموت، الحفظة والمعقبات، رقيب عتيد، الكرام الكاتبون، خزنة النار، الملأ الأعلى), مع آدم وإبليس 4, مع الأنبياء 5 (ضيف إبراهيم، لوط، زكريا، التابوت), مع المؤمنين 7 (حملة العرش، ليلة القدر، بدر، الإمداد), مع المكذبين 7, في الآخرة 10.
+  - Banner: «الله يصطفي من الملائكة رسلا ومن الناس» (22:75). The bodies are shortened from Ibn Kathir and as-Sa'di. They cite al-Bukhari 2, 50, 555, 3207, 3210, 3218, 3220, 3232, 3235, 3236, 3995, 4596, 4800, 4819 and 7501, each checked on the hadith server.
+  - The ayat already in other books are left out: 66:6 and 33:56 (nidaa), 81:19 and the oaths of an-Nazi'at, al-Mursalat, adh-Dhariyat and as-Saffat (aqsam), 2:102 and 3:123 (amakin), 2:30 (asila), 66:4, 11:81, 19:16–19 and 3:42–45 (nisaa), 16:49–50 and 7:206 (sajdat).
+- **«سنن الله في القرآن»** (/sunan, `assets/data/sunan.json`, `sunanBook`): 61 laws in 6 groups.
+  - The groups: سنن لا تتبدل 5, الإيمان والتقوى والبركة 9, الابتلاء والتمحيص 9, النصر والنجاة 13, الجزاء من جنس العمل 14, إمهال الظالمين وأخذهم 11.
+  - Banner: «سنة الله التي قد خلت من قبل ولن تجد لسنة الله تبديلا» (48:23). The bodies are shortened from Ibn Kathir and as-Sa'di. They cite al-Bukhari 32, 1410, 1442, 3612, 4563, 4648, 4686, 4720, 4949 and 4962, each checked on the hadith server.
+  - The ayat already in other books are left out: 13:11 (malaika), 47:7, 8:29 and 5:54 (nidaa), 39:10 (nidaa_nas), 2:214 (asila), 16:97 (nisaa), 13:17 (amthal).
+- **«الجنة في القرآن»** (/jannah, `assets/data/jannah.json`, `jannahBook`): 52 places in 5 groups.
+  - The groups: صفة الجنة 12, أعظم النعيم 7 (رضوان الله، النظر إلى وجهه، الزيادة), نعيم أهلها 11, أهلها وأعمالهم 14, ما يقولون فيها 8.
+  - Banner: «قل أذلك خير أم جنة الخلد التي وعد المتقون» (25:15). The bodies are shortened from Ibn Kathir and as-Sa'di. They cite al-Bukhari 554, 2790, 3244, 3245, 3250, 3252, 3256, 3982, 4878, 4879, 6548 and 7518, each checked on the hadith server.
+- No ayah of the three new books is in any other book, and no banner ayah is one of its book's items. Tests check both. The three books are in `ayatTopicBooks` (now 14), so each has a quiz, search, read ticks and a place in «اختبار شامل».
+- **«سنة من سنن الله في القرآن»** on the home screen, under «وصية اليوم»: one law of «سنن الله» a day, all 61 before any repeats; a tap opens its page.
+  - The «وصية اليوم» card became `TopicOfDayCard` (`lib/widgets/daily_cards.dart`), which any ayat book can use.
+  - `topicOfDay(n, day, step)` uses step 7 for «وصية اليوم» and 11 for «سنن الله», so the two cards never move in step. `wasiyyaOfDay` keeps its v1.43 days.
+- **Share as image on every ayat-book page** (all 14 books): a «مشاركة كصورة» button beside «نسخ» shares the ayat (Quran font, with the reference), and one beside the meaning's heading shares the meaning (with the book's name and the reference). It opens the same card designer as the rest of the app.
+  - The web card now scales a long passage down until it fits, as the app's card already did (`FittedBox`): five long ayat fit the square card.
+- **Quran tab: 33 tiles** (11 full rows): «الملائكة في القرآن», «سنن الله», «الجنة في القرآن», «هل تعلم؟», «قصص الأنبياء» (after «قصص القرآن») and «الرقية الشرعية» (after «أدعية القرآن»).
+  - «هل تعلم؟» opens on the «القرآن الكريم» section (`DidYouKnowScreen(category: 'quran')`).
+  - «المزيد» lists the three books. The search has the three places, and «اختبار موضوعات القرآن» also matches الملائكة, السنن and الجنة.
+- **«هل تعلم؟»: 267 (+10)** (q85–q94). Every count is of whole words in `quran.json` (`scratchpad/amthal/c144.js`, `c144b.js`):
+  - جبريل by name 3 times (2:97, 2:98, 66:4); ميكال once (2:98); مالك once (43:77).
+  - «روح القدس» 4 times (2:87, 2:253, 5:110, 16:102).
+  - «أجنحة» once, in 35:1.
+  - «سنة الله» 8 times in 4 surahs; «لن تجد لسنة الله تبديلا» 3 times.
+  - «ومن يتق الله» 3 times, all in at-Talaq (65:2, 4, 5).
+  - «استغفروا ربكم» 4 times (11:3, 11:52, 11:90, 71:10).
+  - «حسبنا الله» twice (3:173, 9:59); «سنن» twice (3:137, 4:26).
+- **Channels: 307 (+17).** Each feed was fetched again before the merge (status 200, 15 videos, newest under 200 days old):
+  - العلماء والدعاة +4: أ.د. سامي الصقير، د. عبد الحكيم العجلان، أ.د. عبد المحسن المطيري، دروس الفقه الشافعي (listed under its own name: nothing shows it is the iftaa department's channel).
+  - القرّاء والتلاوات +4: أئمة المسجد الحرام، أئمة المسجد النبوي (the imams' official accounts), الشيخ عبد الله القرافي، الشيخ فارس عنتر.
+  - المؤسسات الدينية +4: دروس المسجد الحرام، دروس المسجد النبوي، إذاعة الزيتونة للقرآن الكريم، إذاعة القرآن الكريم من الشارقة.
+  - للأطفال +1: تحفيظ الأطفال مع فارس عنتر.
+  - بالإنجليزية +4: Majed Mahmoud, Saad Tasleem, Yasmin Mogahed, Dunia Shuaib.
+  - Left out: 5 that the search marked doubtful, one with a public controversy, and المقارئ القرآنية (it asks for donations). Yasmin Mogahed's own website now redirects elsewhere, so only her channel is listed and nothing links to the site.
+- **Reciters: 133 bundled (+3) and 57 attached riwayat (+2); 20,718 files** (`assets/data/extra_reciters.json`, all from the Internet Archive):
+  - New: عبد الكريم الدغوش (Morocco; not mp3quran's يوسف الدغوش) in Warsh and Hafs, 114 each; «ختمة الحرم المكي ١٤٤٧هـ» and «ختمة المسجد النبوي ١٤٤٥هـ», the imams' full Taraweeh khatmas (Hafs assumed, as in Haram prayers).
+  - More riwayat: عبدالرشيد صوفي gains Abu al-Harith and Shu'ba (attached to mp3quran 64); the bundled إبراهيم القرجاوي gains Hafs, Susi, Ruways, Ibn Wardan (113) and Ibn Jammaz, beside his Rawh.
+  - Replaced: six of يوسف بن نوح's riwayat (Qalun, Khallad, Ibn Wardan, Qunbul, Ibn Dhakwan, Abu al-Harith) now come from uploads without the spoken intro and with al-Fatiha and al-Baqara, so each has 114 surahs (Qalun's 38–41 are 320 kbps, as before). Saber Abdulhakam's Susi was mostly his Hafs (byte for byte mp3quran's Hafs from surah 23 on), so it now comes from a set tagged «برواية السوسي».
+  - Put right: محمد الكنتاوي's set is Warsh, not Hafs (the same audio as eight uploads titled Warsh). al-Karaani's 85-surah «Hafs» set was his Warsh again, so it is gone and his TvQuran Warsh stays.
+  - Every one of the 2,047 new files answered `206 audio/mpeg` with the size archive.org lists, 64–195 kbps, length within 0.6–1.6× the set's median. I fetched the first, middle and last surah of every set again (54 of 54) and played al-Fatiha by الدغوش on the web.
+  - Left out: فاتح سيفيراجيتش (a 2021 abuse investigation was reported), Nabawi 1447 (it includes صالح المغامسي), sets under 100 surahs, Turkish reciters who also perform music, nasheed singers, and political figures. The agent's report is in `scratchpad/rec7/`.
+- Tests: `test/content_v144_test.dart`.
+
+### The web (sadaqa/, v1.44.0)
+- The three books are in `AYAT_BOOKS` (`src/ayat/books.ts`), with routes `app/malaika.tsx`, `app/sunan.tsx` and `app/jannah.tsx`, item pages and quizzes. They are also in «المزيد» › «موضوعات القرآن», in `SEARCH_PLACES`, and in the per-item search.
+- `src/ayat/AyatTopicPage.tsx` has the two share buttons (`SectionHead` in `src/stories/ui.tsx` takes an optional `end` button). `src/components/ShareCard.tsx` fits long text.
+- «موضوعات القرآن» has «هل تعلم؟ عن القرآن» → `/did-you-know?c=quran`, which starts on the Quran section.
+- The home screen has `SunnahOfDayCard` after `WasiyyaOfDayCard`. Both use `TopicOfDayCard` in `src/daily/WasiyyaOfDayCard.tsx` with the app's formula, so the app and the site show the same law on the same day.
+- `public/data/extra_reciters.json` is byte-identical to the app's.
+- `src/data/channels.ts` has the same 307 channels as `assets/data/channels.json` (`scratchpad/cmpch.js`: 0 differences).
+- `APP_VERSION` is 1.44.0. `malaika.json`, `sunan.json`, `jannah.json` and `did_you_know.json` are byte-identical to `assets/data`.
+
 ## New in v1.43.0 (app and web): «أسئلة في القرآن», «وصايا القرآن», «نساء في القرآن», «وصية اليوم», 10 more reciters and 15 more riwayat, 20 more channels, 13 more «هل تعلم؟» facts
 
 - **«أسئلة في القرآن»** (/asila, `assets/data/asila.json`, `asilaBook`): 43 questions in 5 groups.

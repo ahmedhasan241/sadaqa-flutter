@@ -12,7 +12,9 @@ import '../widgets/ui.dart';
 class DidYouKnowScreen extends StatefulWidget {
   /// A fact to open right away (from the home card or the search).
   final String? open;
-  const DidYouKnowScreen({super.key, this.open});
+  /// The section to show first (a CATEGORIES id), such as 'quran' from the Quran tab.
+  final String? category;
+  const DidYouKnowScreen({super.key, this.open, this.category});
   @override
   State<DidYouKnowScreen> createState() => _DidYouKnowScreenState();
 }
@@ -20,7 +22,7 @@ class DidYouKnowScreen extends StatefulWidget {
 class _DidYouKnowScreenState extends State<DidYouKnowScreen> {
   List<Map> facts = [];
   List<Map> cats = [];
-  String? cat;
+  late String? cat = widget.category;
   String q = '';
   final rnd = math.Random();
 

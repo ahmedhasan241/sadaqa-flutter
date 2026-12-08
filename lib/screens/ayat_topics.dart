@@ -7,6 +7,7 @@ import '../routes.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
 import 'mushaf.dart';
 import 'prophets.dart' show surahName;
@@ -14,7 +15,8 @@ import 'prophets.dart' show surahName;
 /// A book of topics anchored in ayat: «أمثال القرآن» (assets/data/amthal.json), «أماكن في القرآن» (amakin.json),
 /// «نداءات المؤمنين» (nidaa.json), «نداءات للناس» (nidaa_nas.json), «سجدات التلاوة» (sajdat.json) and
 /// «حيوانات في القرآن» (hayawan.json), «نباتات وثمار في القرآن» (nabat.json), «أقسام القرآن» (aqsam.json),
-/// «أسئلة في القرآن» (asila.json), «وصايا القرآن» (wasaya.json) and «نساء في القرآن» (nisaa.json).
+/// «أسئلة في القرآن» (asila.json), «وصايا القرآن» (wasaya.json), «نساء في القرآن» (nisaa.json),
+/// «الملائكة في القرآن» (malaika.json), «سنن الله في القرآن» (sunan.json) and «الجنة في القرآن» (jannah.json).
 /// Each item names its ayat as [surah, from, to]; their text comes from the bundled
 /// mushaf, so what is shown is always the mushaf's own text.
 class AyatTopics {
@@ -147,6 +149,39 @@ const nisaaBook = AyatTopics(
   noun: Noun('موضع واحد', 'موضعان', 'مواضع', 'موضعًا'),
 );
 
+const malaikaBook = AyatTopics(
+  data: 'malaika',
+  title: 'الملائكة في القرآن',
+  search: 'ابحث في مواضع الملائكة',
+  readKey: 'malaikaRead',
+  bodyTitle: 'عن الآيات',
+  colors: [Color(0xFF5B6CC0), Color(0xFF2D376E)],
+  icon: Icons.cloud_rounded,
+  noun: Noun('موضع واحد', 'موضعان', 'مواضع', 'موضعًا'),
+);
+
+const sunanBook = AyatTopics(
+  data: 'sunan',
+  title: 'سنن الله في القرآن',
+  search: 'ابحث في السنن',
+  readKey: 'sunanRead',
+  bodyTitle: 'معنى الآيات',
+  colors: [Color(0xFF55697A), Color(0xFF2B3742)],
+  icon: Icons.hourglass_bottom_rounded,
+  noun: Noun('سنة واحدة', 'سنتان', 'سنن', 'سنة'),
+);
+
+const jannahBook = AyatTopics(
+  data: 'jannah',
+  title: 'الجنة في القرآن',
+  search: 'ابحث في صفة الجنة ونعيمها',
+  readKey: 'jannahRead',
+  bodyTitle: 'عن الآيات',
+  colors: [Color(0xFF3A9A72), Color(0xFF1C5A40)],
+  icon: Icons.local_florist_rounded,
+  noun: Noun('موضع واحد', 'موضعان', 'مواضع', 'موضعًا'),
+);
+
 const sajdatBook = AyatTopics(
   data: 'sajdat',
   title: 'سجدات التلاوة',
@@ -160,7 +195,7 @@ const sajdatBook = AyatTopics(
 );
 
 /// Every book, in the order the search lists them.
-const ayatTopicBooks = [amthalBook, amakinBook, nidaaBook, nasBook, sajdatBook, hayawanBook, nabatBook, aqsamBook, asilaBook, wasayaBook, nisaaBook];
+const ayatTopicBooks = [amthalBook, amakinBook, nidaaBook, nasBook, sajdatBook, hayawanBook, nabatBook, aqsamBook, asilaBook, wasayaBook, nisaaBook, malaikaBook, sunanBook, jannahBook];
 
 /// The quiz over every book at once («اختبار شامل»): only its title, colours and best-score key are used.
 const allTopicsBook = AyatTopics(
@@ -386,10 +421,11 @@ class _AyatTopicScreenState extends State<AyatTopicScreen> {
         builder: (_) => AyatTopicScreen(book: widget.book, items: widget.items, index: k, groups: widget.groups, sources: widget.sources, onRead: widget.onRead),
       ));
 
-  Widget _head(String t, IconData icon) => Row(children: [
+  Widget _head(String t, IconData icon, [Widget? end]) => Row(children: [
         Icon(icon, size: 20, color: C.gold),
         const SizedBox(width: S.sm),
-        Text(t, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+        Expanded(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17))),
+        ?end,
       ]);
 
   @override
@@ -430,6 +466,7 @@ class _AyatTopicScreenState extends State<AyatTopicScreen> {
               },
               icon: Icon(Icons.copy_rounded, size: 18, color: C.muted),
             ),
+            ShareCardButton(ShareContent(label: b.title, text: '﴿$ayat﴾', source: topicRef(it), font: CardFont.quran)),
             TextButton.icon(
               onPressed: () => go(context, MushafScreen(page: page)),
               icon: const Icon(Icons.menu_book_rounded, size: 18),
@@ -438,7 +475,7 @@ class _AyatTopicScreenState extends State<AyatTopicScreen> {
           ]),
         ]),
       ),
-      _head(b.bodyTitle, Icons.auto_stories_rounded),
+      _head(b.bodyTitle, Icons.auto_stories_rounded, ShareCardButton(ShareContent(label: '${it['title'] ?? ''}', text: '${it['body'] ?? ''}', source: '${b.title}، ${topicRef(it)}'))),
       AppCard(padding: const EdgeInsets.all(S.lg), child: Text('${it['body'] ?? ''}', style: bodyStyle.copyWith(fontSize: 16, height: 1.95))),
       if ('${it['lesson'] ?? ''}'.isNotEmpty) ...[
         _head(b.lessonTitle ?? 'الفائدة', Icons.lightbulb_rounded),
