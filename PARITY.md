@@ -46,6 +46,51 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
 
+## New in v1.39.0 (Flutter only): «أمثال القرآن», «أماكن في القرآن», «نداءات المؤمنين», «سجدات التلاوة», 21 more muezzins, 27 more channels, 14 more «هل تعلم؟» facts
+
+- **Four books of ayat on one screen**, `lib/screens/ayat_topics.dart`: `AyatTopicsScreen(book:)` with `amthalBook`, `amakinBook`, `nidaaBook` or `sajdatBook` (all four are in `ayatTopicBooks`, which the search walks). A book with no groups shows no chips.
+  - **«أمثال القرآن»** (/amthal) and **«أماكن في القرآن»** (/amakin), described below.
+  - **«نداءات المؤمنين»** (/nidaa, `assets/data/nidaa.json`): all 89 places that say «يا أيها الذين آمنوا». They were counted from `quran.json` and are listed in mushaf order; a test checks the list against the mushaf.
+    - 8 groups: الإيمان والطاعة 14, التقوى والتوبة 10, العبادات والذكر 12, الأموال والطيبات 12, الأخلاق والآداب 16, الأسرة والأحكام 7, الجهاد والثبات 10, الولاء والبراء 8.
+    - «ما يطلبه النداء» gives one or two sentences from Ibn Kathir and as-Sa'di. Banner: al-Anfal 24.
+  - **«سجدات التلاوة»** (/sajdat, `assets/data/sajdat.json`): the 15 ayat marked ۩ in the mushaf. Each item ends at the marked ayah; a test checks them against `quran.json`'s `sajdas`.
+    - Each has «معنى الآية». Some add a «فائدة» with a hadith checked on the hadith server:
+      - the dua «سجد وجهي للذي خلقه…»: at-Tirmidhi 580;
+      - al-Bukhari 891 (السجدة on Friday fajr), 1069 (ص), 1071 (النجم), 766 (الانشقاق).
+    - The second sajda of al-Hajj has a note on the fiqh difference.
+    - The intro cites al-Bukhari 1075 (he prostrated, and they with him) and 1077 (عمر: no sin on whoever does not).
+  - Tiles: the Quran tab has «أمثال القرآن», «أماكن في القرآن», «نداءات المؤمنين» and «سجدات التلاوة» (17 tiles). «المزيد» (القرآن الكريم) has all four. All four are in the search places.
+- **The first two books in detail:**
+  - Data: `assets/data/amthal.json` and `assets/data/amakin.json`. Each item gives its ayat as `[surah, from, to]`, so the ayat text is always taken from the bundled mushaf. `w` is the words the item is about, as the mushaf writes them. The tests check that those ayat hold those words (compared with `mutashKey`).
+  - 40 parables in 7 groups: النفاق 3, الهدى والضلال 5, التوحيد والشرك 9, الإنفاق والأعمال 7, الدنيا والآخرة 4, القرآن والعلم 4, نماذج وأخلاق 8. Each has «معنى المثل» and «الفائدة», shortened from at-Tabari, Ibn Kathir and as-Sa'di.
+  - 29 places in 5 groups: المشاعر والمساجد 7, مدن وبلدان 7, ديار الأمم 8, جبال وأودية 5, غزوات ووقائع 2. Each has «عن المكان», from Ibn Kathir, as-Sa'di and the seerah books. Where scholars differ on a place (الكهف, مجمع البحرين, أصحاب الرس), it says so.
+  - The list has a search over the title, the text and the ayat themselves, plus group chips. Read items are ticked (Store `amthalRead`, `amakinRead`, `nidaaRead`, `sajdatRead`).
+  - An item shows its ayat numbered «﴿n﴾», with copy and «في المصحف (ص N)». Prev/next replaces the page.
+  - Each item is also in the universal search, with its body and lesson.
+- **«السابق / التالي» buttons, app-wide** (`PrevNextBar` in `lib/widgets/ui.dart`). Long names used to wrap the button onto two lines, e.g. «التالي: إبراهيم وسارة والملك الجبار».
+  - Each side now shows a small «السابق» or «التالي» over the neighbour's name, on one line cut with «…», with an arrow. Both sides keep one height.
+  - Used in: stories of the prophets, sunnah and Quran (`prophets.dart`; honorifics dropped); الشمائل; أحكام التجويد (which now names the previous lesson too); الأربعون النووية and القدسية (which now name the hadith); and the four ayat books.
+- `lib/data/quran_text.dart` (`QuranText`): the ayat text, page and juz maps, loaded once. «المتشابهات» now uses it too (it was a private class there).
+- **«هل تعلم؟»:** 225 facts (+14). The 5 parables and 9 places come with their surah and ayah. Each one's wording, and every «only once in the Quran» count, was checked against `quran.json`.
+- **Muezzins: 102 (+21).**
+  - By region: gulf +6, egypt +4, maghreb +5 (Algeria, Libya, Morocco), sham +1, turkey +1, other +4 (Indonesia, India). Two of them have a fajr recording.
+  - Every link was checked on 2026-12-08: 200, `audio/mpeg`, and the size matches `bytes`.
+  - Left out:
+    - Sabah Fakhri: mainly a singer, and the licence claim is weak.
+    - Mehmet Erarabacı: from a CD, possibly with background audio.
+    - Adel al-Qudmani: 6.3 min, possibly more than the adhan.
+    - "Ustaz Fahmi": named by first name only.
+- **Channels: 239 (+27).** Every feed was checked on 2026-12-08: 200, 15 entries, and no id twice.
+  - For children +6: المجد للأطفال، عدنان معلم القرآن، أنس للقرآن، One4kids، Super Muslim Kids، Muslim Reminder Kids. All of them say they have no music.
+  - In English +9: Huda TV، SeekersGuidance، AlMaghrib، Haifaa Younis، Sajid Umar، Karim AbuZaid، Abdullah Hakim Quick، Yahya Ibrahim، Hussain Kamani.
+  - Scholars +7: أحمد القطان، مشاري الخراز، عجيل النشمي، محمد الحمود النجدي، عبد الكريم زيدان، مولود السريري، أمجد قورشة.
+  - Reciters +5: بدر التركي، عبد العزيز سحيم، أحمد خضر الطرابلسي، عبد الحميد القريو، عبد الفتاح الشعشاعي.
+  - Left out:
+    - Political profile: عبد الحي يوسف and علي الصلابي.
+    - Owner unconfirmed: Yasmin Mogahed, محمد رشاد الشريف and ونيس.
+    - No uploads since February 2025: دورات العلوم الشرعية للأطفال.
+    - Few uploads: نافع للأطفال.
+
 ## New in v1.38.0 (Flutter only): «المتشابهات اللفظية», «الشمائل المحمدية», 8 more sunnah stories, 3 more reciters, 28 more channels
 
 - **«المتشابهات اللفظية»** (/mutashabihat, `lib/screens/mutashabihat.dart`, `assets/data/mutashabihat.json`). It is in the Quran tab, «المزيد» and the search.

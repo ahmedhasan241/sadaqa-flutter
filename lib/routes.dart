@@ -75,6 +75,7 @@ import 'screens/lasting_deeds.dart';
 import 'screens/sunnah_stories.dart';
 import 'screens/tajweed.dart';
 import 'screens/mutashabihat.dart';
+import 'screens/ayat_topics.dart';
 import 'screens/shamail.dart';
 import 'util/ar.dart';
 
@@ -185,6 +186,10 @@ Widget? routeFor(String path) {
     '/surah-virtues' => const SurahVirtuesScreen(),
     '/tajweed' => const TajweedScreen(),
     '/mutashabihat' => const MutashabihatScreen(),
+    '/amthal' => const AyatTopicsScreen(book: amthalBook),
+    '/amakin' => const AyatTopicsScreen(book: amakinBook),
+    '/nidaa' => const AyatTopicsScreen(book: nidaaBook),
+    '/sajdat' => const AyatTopicsScreen(book: sajdatBook),
     '/sunnah-stories' => const SunnahStoriesScreen(),
     '/shamail' => const ShamailScreen(),
     _ => null,

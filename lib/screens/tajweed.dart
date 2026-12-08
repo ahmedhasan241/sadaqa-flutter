@@ -236,7 +236,7 @@ class _TajweedLessonScreenState extends State<TajweedLessonScreen> {
             TextButton.icon(
               onPressed: () => go(context, MushafScreen(page: page)),
               icon: const Icon(Icons.menu_book_rounded, size: 17),
-              label: Text('في المصحف · ص ${toAr(page)}'),
+              label: Text('في المصحف (ص ${toAr(page)})'),
             ),
         ]),
       ]),
@@ -298,11 +298,12 @@ class _TajweedLessonScreenState extends State<TajweedLessonScreen> {
         ),
       if (examples.isNotEmpty) head('أمثلة من المصحف', Icons.menu_book_rounded),
       for (final e in examples) _example(e),
-      Row(children: [
-        if (i > 0) Expanded(child: AppButton('السابق', outline: true, onPressed: () => _goTo(i - 1))) else const Spacer(),
-        const SizedBox(width: S.sm),
-        if (i < widget.lessons.length - 1) Expanded(child: AppButton('التالي: ${widget.lessons[i + 1]['title']}', onPressed: () => _goTo(i + 1))) else const Spacer(),
-      ]),
+      PrevNextBar(
+        prevTitle: i > 0 ? '${widget.lessons[i - 1]['title'] ?? ''}' : null,
+        onPrev: i > 0 ? () => _goTo(i - 1) : null,
+        nextTitle: i < widget.lessons.length - 1 ? '${widget.lessons[i + 1]['title'] ?? ''}' : null,
+        onNext: i < widget.lessons.length - 1 ? () => _goTo(i + 1) : null,
+      ),
       Text('التجويد يُتلقّى بالمشافهة؛ اعرض قراءتك على قارئ متقن.', textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 11.5)),
     ];
     return Scaffold(

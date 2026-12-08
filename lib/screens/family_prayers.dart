@@ -446,7 +446,7 @@ class _MemberCard extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(member['name'], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-                Text('${toAr(prayed.length)} من ٥ اليوم · ${toAr(week)} هذا الأسبوع', style: mutedStyle.copyWith(fontSize: 12.5)),
+                Text('${toAr(prayed.length)} من ٥ اليوم، و${toAr(week)} هذا الأسبوع', style: mutedStyle.copyWith(fontSize: 12.5)),
               ]),
             ),
             if (full) Pop(child: Icon(Icons.verified_rounded, color: color, size: 26)),

@@ -268,11 +268,12 @@ class _NawawiHadithScreenState extends State<NawawiHadithScreen> {
           ]),
         ),
       ],
-      Row(children: [
-        if (i > 0) Expanded(child: AppButton('السابق', outline: true, icon: Icons.arrow_back_rounded, onPressed: () => _goTo(i - 1))) else const Spacer(),
-        const SizedBox(width: S.sm),
-        if (i < widget.all.length - 1) Expanded(child: AppButton('التالي', icon: Icons.arrow_forward_rounded, iconEnd: true, onPressed: () => _goTo(i + 1))) else const Spacer(),
-      ]),
+      PrevNextBar(
+        prevTitle: i > 0 ? '${widget.all[i - 1]['title'] ?? ''}' : null,
+        onPrev: i > 0 ? () => _goTo(i - 1) : null,
+        nextTitle: i < widget.all.length - 1 ? '${widget.all[i + 1]['title'] ?? ''}' : null,
+        onNext: i < widget.all.length - 1 ? () => _goTo(i + 1) : null,
+      ),
       Text(widget.set.footer, textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 11.5)),
     ];
     return Scaffold(

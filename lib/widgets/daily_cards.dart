@@ -551,7 +551,7 @@ class _DuaOfDayCardState extends State<DuaOfDayCard> {
 // ---------------- جديد في غَرْس ----------------
 
 /// Shown once per version until closed (Store `whatsNewSeen`).
-const whatsNewVersion = '1.38.0';
+const whatsNewVersion = '1.39.0';
 
 class WhatsNewCard extends StatefulWidget {
   const WhatsNewCard({super.key});
@@ -577,11 +577,13 @@ class _WhatsNewCardState extends State<WhatsNewCard> {
   Widget build(BuildContext context) {
     if (!show) return const SizedBox.shrink();
     final items = <(IconData, String, Widget Function())>[
-      (Icons.compare_arrows_rounded, 'المتشابهات وأين الفرق؟', () => routeFor('/mutashabihat')!),
-      (Icons.light_mode_rounded, 'الشمائل المحمدية', () => routeFor('/shamail')!),
-      (Icons.history_edu_rounded, '٨ قصص جديدة من السنة', () => routeFor('/sunnah-stories')!),
-      (Icons.headphones_rounded, 'قرّاء جدد ورواية ورش', () => routeFor('/listen')!),
-      (Icons.smart_display_rounded, '٢٨ قناة جديدة', () => const LessonsScreen()),
+      (Icons.emoji_objects_rounded, 'أمثال القرآن', () => routeFor('/amthal')!),
+      (Icons.place_rounded, 'أماكن في القرآن', () => routeFor('/amakin')!),
+      (Icons.campaign_rounded, 'نداءات المؤمنين', () => routeFor('/nidaa')!),
+      (Icons.mosque_rounded, 'سجدات التلاوة', () => routeFor('/sajdat')!),
+      (Icons.volume_up_rounded, '٢١ مؤذنًا جديدًا', () => routeFor('/muezzins')!),
+      (Icons.smart_display_rounded, '٢٧ قناة جديدة', () => const LessonsScreen()),
+      (Icons.lightbulb_rounded, '١٤ معلومة في هل تعلم؟', () => routeFor('/did-you-know')!),
     ];
     return Padding(
       padding: const EdgeInsets.only(bottom: S.md),
@@ -596,7 +598,7 @@ class _WhatsNewCardState extends State<WhatsNewCard> {
             Expanded(child: Text('جديد في غَرْس $whatsNewVersion', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16))),
             IconButton(tooltip: 'إغلاق', visualDensity: VisualDensity.compact, onPressed: _close, icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 20)),
           ]),
-          const Text('راجع المتشابهات في حفظك، وتعرّف على شمائل النبي ﷺ، وقصص وقرّاء وقنوات أكثر', style: TextStyle(color: C.onPrimaryMuted, fontSize: 13)),
+          const Text('أمثال القرآن وأماكنه ونداءاته للمؤمنين وسجداته، كل منها مع آياته من المصحف، ومؤذنون وقنوات أكثر', style: TextStyle(color: C.onPrimaryMuted, fontSize: 13)),
           const SizedBox(height: S.sm),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final (icon, label, page) in items)

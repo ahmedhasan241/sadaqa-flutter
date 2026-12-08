@@ -30,6 +30,7 @@ import 'prophets.dart';
 import 'feelings.dart';
 import 'sahaba.dart';
 import 'shamail.dart';
+import 'ayat_topics.dart';
 import 'sunnah_stories.dart';
 import 'tajweed.dart';
 import 'quran_stories.dart';
@@ -280,6 +281,16 @@ class _Index {
         out.add(_Hit(SearchGroup.learn, c['title'] ?? '', where: 'الشمائل المحمدية', sub: arCount(items.length, hadithsN), body: [for (final it in items) '${it['text']} ${it['src']}'].join(' '), open: (ctx) => go(ctx, ShamailChapterScreen(chapters: chapters, index: i, sources: '${sm['sources'] ?? ''}'))));
       }
     } catch (_) {}
+    for (final book in ayatTopicBooks) {
+      try {
+        final d = await Repo.load(book.data);
+        final items = topicItems(d);
+        final groups = topicGroups(d);
+        for (final (i, it) in items.indexed) {
+          out.add(_Hit(SearchGroup.learn, '${it['title'] ?? ''}', where: [book.title, if (groups[it['g']] != null) groups[it['g']]!].join(' · '), sub: topicRef(it), body: '${it['body'] ?? ''} ${it['lesson'] ?? ''}', open: (ctx) => go(ctx, AyatTopicScreen(book: book, items: items, index: i, groups: groups, sources: '${d['sources'] ?? ''}'))));
+        }
+      } catch (_) {}
+    }
     try {
       final tj = await Repo.load('tajweed');
       final tl = (tj['lessons'] as List).cast<Map>();

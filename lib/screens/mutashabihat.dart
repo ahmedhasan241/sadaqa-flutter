@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import '../data/quran_text.dart';
 import '../data/repo.dart';
 import '../routes.dart';
 import '../services/store.dart';
@@ -128,35 +129,6 @@ List<MutashQuestion> mutashQuestions(List<List<MutashAyah>> groups, Map<String, 
   return [for (final q in cands) if (seen.add('${q.ayah.s}:${q.ayah.a}')) q].take(n).toList();
 }
 
-/// The ayat, their Mushaf pages and juz, from the bundled Quran.
-class _Quran {
-  static Map<String, String>? text;
-  static Map<String, int>? page;
-  static List<(int, int, int)> juz = const [];
-  static Future<void> load() async {
-    if (text != null) return;
-    final q = await Repo.quran();
-    final t = <String, String>{}, p = <String, int>{};
-    for (final (i, pg) in (q['pages'] as List).indexed) {
-      for (final x in pg as List) {
-        t['${x[0]}:${x[1]}'] = '${x[2]}';
-        p['${x[0]}:${x[1]}'] = i + 1;
-      }
-    }
-    juz = [for (final j in q['juz'] as List) ((j as Map)['n'] as int, j['s'] as int, j['a'] as int)];
-    text = t;
-    page = p;
-  }
-
-  static int juzOf(int s, int a) {
-    var n = 1;
-    for (final (j, js, ja) in juz) {
-      if (s > js || (s == js && a >= ja)) n = j;
-    }
-    return n;
-  }
-}
-
 const _groupsN = Noun('مجموعة واحدة', 'مجموعتان', 'مجموعات', 'مجموعة');
 
 /// «المتشابهات اللفظية»: ayat whose wording is nearly the same, which a hafiz mixes up — found from the Mushaf
@@ -182,7 +154,7 @@ class _MutashabihatScreenState extends State<MutashabihatScreen> {
   }
 
   Future<void> _load() async {
-    final v = await Future.wait([Repo.load('mutashabihat'), Store.get<List>('mutashDone', []), Store.get<int>('mutashBest', 0), _Quran.load()]);
+    final v = await Future.wait([Repo.load('mutashabihat'), Store.get<List>('mutashDone', []), Store.get<int>('mutashBest', 0), QuranText.load()]);
     if (!mounted) return;
     setState(() {
       groups = mutashGroups(v[0] as Map);
@@ -206,13 +178,13 @@ class _MutashabihatScreenState extends State<MutashabihatScreen> {
     if (all == null) return const LoadingPage(title: 'المتشابهات اللفظية');
     final perJuz = <int, int>{};
     for (final g in all) {
-      for (final j in {for (final x in g) _Quran.juzOf(x.s, x.a)}) {
+      for (final j in {for (final x in g) QuranText.juzOf(x.s, x.a)}) {
         perJuz[j] = (perJuz[j] ?? 0) + 1;
       }
     }
     final shown = [
       for (final g in all)
-        if ((juz == null || g.any((x) => _Quran.juzOf(x.s, x.a) == juz)) && (!left || !done.contains(_id(g)))) g,
+        if ((juz == null || g.any((x) => QuranText.juzOf(x.s, x.a) == juz)) && (!left || !done.contains(_id(g)))) g,
     ];
     final ayat = all.fold<int>(0, (n, g) => n + g.fold<int>(0, (m, x) => m + 1 + x.again.length));
     return AppPage(title: 'المتشابهات اللفظية', children: [
@@ -253,7 +225,7 @@ class _MutashabihatScreenState extends State<MutashabihatScreen> {
   }
 
   Widget _group(int i, List<MutashAyah> g) {
-    final text = _Quran.text!;
+    final text = QuranText.text!;
     final t = [for (final x in g) text['${x.s}:${x.a}'] ?? ''];
     // Each ayah is marked against the one of its group it shares the most words with.
     final marks = [
@@ -298,9 +270,9 @@ class _MutashabihatScreenState extends State<MutashabihatScreen> {
               ),
             ),
             TextButton.icon(
-              onPressed: () => go(context, MushafScreen(page: _Quran.page!['${g[k].s}:${g[k].a}'] ?? 1)),
+              onPressed: () => go(context, MushafScreen(page: QuranText.page!['${g[k].s}:${g[k].a}'] ?? 1)),
               icon: const Icon(Icons.menu_book_rounded, size: 18),
-              label: Text('ص ${toAr(_Quran.page!['${g[k].s}:${g[k].a}'] ?? 1)}'),
+              label: Text('ص ${toAr(QuranText.page!['${g[k].s}:${g[k].a}'] ?? 1)}'),
             ),
           ]),
           mutashAyahText(t[k], marks[k]),
@@ -350,11 +322,11 @@ class _MutashQuizScreenState extends State<MutashQuizScreen> {
   @override
   void initState() {
     super.initState();
-    _Quran.load().then((_) => mounted ? setState(_start) : null);
+    QuranText.load().then((_) => mounted ? setState(_start) : null);
   }
 
   void _start() {
-    qs = mutashQuestions(widget.groups, _Quran.text!, math.Random());
+    qs = mutashQuestions(widget.groups, QuranText.text!, math.Random());
     at = 0;
     score = 0;
     picked = null;
@@ -395,7 +367,7 @@ class _MutashQuizScreenState extends State<MutashQuizScreen> {
   }
 
   List<Widget> _question(MutashQuestion q) {
-    final text = _Quran.text!['${q.ayah.s}:${q.ayah.a}']!;
+    final text = QuranText.text!['${q.ayah.s}:${q.ayah.a}']!;
     final words = text.split(' ');
     return [
       Row(children: [

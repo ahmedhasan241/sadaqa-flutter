@@ -232,11 +232,12 @@ class _ShamailChapterScreenState extends State<ShamailChapterScreen> {
         colors: shamailColors,
       ),
       for (final it in items) ShamailHadithCard(item: it),
-      Row(children: [
-        if (i > 0) Expanded(child: AppButton('السابق: ${widget.chapters[i - 1]['title']}', outline: true, onPressed: () => _goTo(i - 1))) else const Spacer(),
-        const SizedBox(width: S.sm),
-        if (i < n - 1) Expanded(child: AppButton('التالي: ${widget.chapters[i + 1]['title']}', onPressed: () => _goTo(i + 1))) else const Spacer(),
-      ]),
+      PrevNextBar(
+        prevTitle: i > 0 ? '${widget.chapters[i - 1]['title'] ?? ''}' : null,
+        onPrev: i > 0 ? () => _goTo(i - 1) : null,
+        nextTitle: i < n - 1 ? '${widget.chapters[i + 1]['title'] ?? ''}' : null,
+        onNext: i < n - 1 ? () => _goTo(i + 1) : null,
+      ),
       if (widget.sources.isNotEmpty) Text(widget.sources, style: mutedStyle.copyWith(fontSize: 11.5), textAlign: TextAlign.center),
     ]);
   }

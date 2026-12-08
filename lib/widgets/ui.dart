@@ -652,6 +652,67 @@ class AppButton extends StatelessWidget {
   }
 }
 
+/// «السابق / التالي» under a page that has neighbours. Each side shows a small «السابق» or «التالي» over the
+/// name of the page it opens, on one line (cut with … when long), so both sides keep one height whatever the
+/// names. A side with nothing to open ([onPrev] or [onNext] null) is left empty.
+class PrevNextBar extends StatelessWidget {
+  final String? prevTitle, nextTitle;
+  final VoidCallback? onPrev, onNext;
+  final String prevLabel, nextLabel;
+  const PrevNextBar({super.key, this.prevTitle, this.onPrev, this.nextTitle, this.onNext, this.prevLabel = 'السابق', this.nextLabel = 'التالي'});
+
+  Widget _side({required bool next, required String label, String? title, required VoidCallback onTap}) {
+    final fg = next ? Colors.white : C.primary;
+    final arrow = Icon(next ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded, size: 19, color: fg);
+    final t = (title ?? '').trim();
+    return PressScale(
+      scale: 0.97,
+      child: Material(
+        color: next ? C.fill(C.primary) : C.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(R.button),
+          side: next ? BorderSide.none : BorderSide(color: C.hairline, width: 1.2),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () {
+            HapticFeedback.lightImpact();
+            onTap();
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            child: Row(children: [
+              if (!next) ...[arrow, const SizedBox(width: 8)],
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: next ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: TextStyle(fontFamily: F.ui, fontSize: 12, fontWeight: FontWeight.w600, color: next ? Colors.white70 : C.muted)),
+                    if (t.isNotEmpty)
+                      Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: F.ui, fontSize: 14.5, fontWeight: FontWeight.w800, color: fg)),
+                  ],
+                ),
+              ),
+              if (next) ...[const SizedBox(width: 8), arrow],
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(child: onPrev == null ? const SizedBox() : _side(next: false, label: prevLabel, title: prevTitle, onTap: onPrev!)),
+          const SizedBox(width: S.sm),
+          Expanded(child: onNext == null ? const SizedBox() : _side(next: true, label: nextLabel, title: nextTitle, onTap: onNext!)),
+        ]),
+      );
+}
+
 TextStyle get mutedStyle => TextStyle(color: C.muted, fontSize: 13, height: 1.6);
 const bodyStyle = TextStyle(fontSize: 15.5, height: 1.8);
 TextStyle get serifStyle => TextStyle(fontFamily: F.serif, fontSize: 21, height: 1.9, color: C.text);

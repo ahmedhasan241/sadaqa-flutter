@@ -243,17 +243,12 @@ class _ProphetScreenState extends State<ProphetScreen> {
               ),
           ]),
         ),
-      Row(children: [
-        if (i > 0)
-          Expanded(child: AppButton('السابق: ${_short(widget.all[i - 1]['name'])}', outline: true, onPressed: () => _goTo(i - 1)))
-        else
-          const Spacer(),
-        const SizedBox(width: S.sm),
-        if (i < widget.all.length - 1)
-          Expanded(child: AppButton('التالي: ${_short(widget.all[i + 1]['name'])}', onPressed: () => _goTo(i + 1)))
-        else
-          const Spacer(),
-      ]),
+      PrevNextBar(
+        prevTitle: i > 0 ? _short(widget.all[i - 1]['name']) : null,
+        onPrev: i > 0 ? () => _goTo(i - 1) : null,
+        nextTitle: i < widget.all.length - 1 ? _short(widget.all[i + 1]['name']) : null,
+        onNext: i < widget.all.length - 1 ? () => _goTo(i + 1) : null,
+      ),
       Text(widget.footer, style: mutedStyle.copyWith(fontSize: 11.5), textAlign: TextAlign.center),
     ];
     return Scaffold(
