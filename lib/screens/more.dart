@@ -142,9 +142,7 @@ class _MoreScreenState extends State<MoreScreen> {
           child: Column(children: [
             _row(Icons.notifications_active_rounded, 'الإعدادات والتنبيهات', 'الأذان، الأذكار بالصوت، المدينة، التذكيرات', () => go(context, const SettingsScreen())),
             Divider(height: 1, indent: 66, color: C.hairline),
-            _row(Icons.auto_awesome_rounded, 'الجديد في غَرْس', 'كل ما أُضيف في كل إصدار', () => go(context, routeFor('/whats-new')!)),
-            Divider(height: 1, indent: 66, color: C.hairline),
-            _row(Icons.info_rounded, 'عن التطبيق والمصادر', 'مجاني بالكامل بلا إعلانات ولا مدفوعات · المصادر والتراخيص', () => go(context, const AboutScreen()), gold: true),
+            _row(Icons.info_rounded, 'عن التطبيق', 'مجاني بالكامل بلا إعلانات ولا مدفوعات', () => go(context, const AboutScreen()), gold: true),
           ]),
         ),
         const SizedBox(height: S.lg),

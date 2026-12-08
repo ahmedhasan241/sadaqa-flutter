@@ -76,7 +76,6 @@ import 'screens/sunnah_stories.dart';
 import 'screens/tajweed.dart';
 import 'screens/mutashabihat.dart';
 import 'screens/ayat_topics.dart';
-import 'screens/changelog.dart';
 import 'screens/shamail.dart';
 import 'util/ar.dart';
 
@@ -198,7 +197,6 @@ Widget? routeFor(String path) {
     '/sajdat' => const AyatTopicsScreen(book: sajdatBook),
     '/sunnah-stories' => const SunnahStoriesScreen(),
     '/shamail' => const ShamailScreen(),
-    '/whats-new' => const ChangelogScreen(),
     _ => null,
   };
 }

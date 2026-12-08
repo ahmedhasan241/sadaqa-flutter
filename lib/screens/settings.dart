@@ -329,8 +329,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(width: S.md),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('عن التطبيق والمصادر', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-              Text('مجاني بالكامل · الخصوصية · المصادر والتراخيص', style: mutedStyle),
+              Text('عن التطبيق', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              Text('مجاني بالكامل، وخصوصيتك', style: mutedStyle),
             ]),
           ),
           Text(appVersion, style: mutedStyle),

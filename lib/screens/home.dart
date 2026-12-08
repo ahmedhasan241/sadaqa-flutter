@@ -410,7 +410,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               const SizedBox(height: S.md),
             ] else
               const SizedBox(height: S.sm),
-            const WhatsNewCard(),
             AppCard(
               shine: true,
               onTap: () async {

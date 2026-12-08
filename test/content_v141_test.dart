@@ -3,41 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sadaqa_flutter/data/quran_text.dart';
 import 'package:sadaqa_flutter/data/repo.dart';
 import 'package:sadaqa_flutter/routes.dart';
-import 'package:sadaqa_flutter/screens/about.dart' show appVersion;
 import 'package:sadaqa_flutter/screens/ayat_topics.dart';
-import 'package:sadaqa_flutter/screens/changelog.dart';
 import 'package:sadaqa_flutter/screens/mutashabihat.dart';
 import 'package:sadaqa_flutter/services/reciters.dart';
 
-/// v1.41: «الجديد في غَرْس», «حيوانات في القرآن», a quiz over every ayat book, 20 more reciters and 36 more
+/// v1.41: «حيوانات في القرآن», a quiz over every ayat book, 20 more reciters and 36 more
 /// riwayat for mp3quran reciters, more channels and facts.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  test('«الجديد في غَرْس» lists every version since 1.33.0, newest first, starting at this one', () async {
-    final versions = changelogVersions(await Repo.load('changelog'));
-    expect(versions.first['v'], appVersion, reason: 'the newest entry is the version being built');
-    expect(versions.last['v'], '1.33.0');
-    List<int> parts(Object? v) => '$v'.split('.').map(int.parse).toList();
-    for (var i = 1; i < versions.length; i++) {
-      final a = parts(versions[i - 1]['v']), b = parts(versions[i]['v']);
-      final newer = a[0] != b[0] ? a[0] > b[0] : (a[1] != b[1] ? a[1] > b[1] : a[2] > b[2]);
-      expect(newer, isTrue, reason: '${versions[i - 1]['v']} before ${versions[i]['v']}');
-      expect(versions[i - 1]['date'].compareTo(versions[i]['date']), greaterThanOrEqualTo(0));
-    }
-    for (final v in versions) {
-      expect(DateTime.tryParse('${v['date']}'), isNotNull, reason: '${v['v']}');
-      expect('${v['title']}', isNotEmpty);
-      final items = (v['items'] as List).cast<Map>();
-      expect(items, isNotEmpty, reason: '${v['v']}');
-      for (final it in items) {
-        expect('${it['text']}', isNotEmpty);
-        if (it['route'] != null) expect(routeFor('${it['route']}'), isNotNull, reason: '${v['v']}: ${it['route']}');
-      }
-    }
-    expect(changelogDate('2026-12-08'), '٨ ديسمبر ٢٠٢٦');
-    expect(routeFor('/whats-new'), isA<ChangelogScreen>());
-  });
 
   test('«حيوانات في القرآن»: every item names real ayat that hold its words', () async {
     final d = await Repo.load('hayawan');

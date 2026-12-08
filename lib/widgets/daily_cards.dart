@@ -17,7 +17,7 @@ import 'share_card.dart';
 import 'ui.dart';
 
 /// The cards of the home screen that change every day (v1.36): «وقت مبارك الآن», «اسم الله
-/// اليوم», «هل تعلم؟», «عمل اليوم بأجر عظيم», «دعاء اليوم» and «جديد في غَرْس». Each one loads
+/// اليوم», «هل تعلم؟», «عمل اليوم بأجر عظيم» and «دعاء اليوم». Each one loads
 /// its own data, so the home screen only places them.
 
 int _doy([DateTime? d]) {
@@ -543,86 +543,6 @@ class _DuaOfDayCardState extends State<DuaOfDayCard> {
         const SizedBox(height: 4),
         Text('${d['source'] ?? ''}', textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 11.5)),
       ]),
-    );
-  }
-}
-
-// ---------------- جديد في غَرْس ----------------
-
-/// Shown once per version until closed (Store `whatsNewSeen`).
-const whatsNewVersion = '1.42.0';
-
-class WhatsNewCard extends StatefulWidget {
-  const WhatsNewCard({super.key});
-  @override
-  State<WhatsNewCard> createState() => _WhatsNewCardState();
-}
-
-class _WhatsNewCardState extends State<WhatsNewCard> {
-  bool show = false;
-
-  @override
-  void initState() {
-    super.initState();
-    Store.get<String>('whatsNewSeen', '').then((v) => mounted ? setState(() => show = v != whatsNewVersion) : null);
-  }
-
-  Future<void> _close() async {
-    setState(() => show = false);
-    await Store.set('whatsNewSeen', whatsNewVersion);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!show) return const SizedBox.shrink();
-    final items = <(IconData, String, Widget Function())>[
-      (Icons.park_rounded, 'نباتات وثمار', () => routeFor('/nabat')!),
-      (Icons.verified_rounded, 'أقسام القرآن', () => routeFor('/aqsam')!),
-      (Icons.headphones_rounded, '١٨ قارئًا جديدًا', () => routeFor('/listen')!),
-      (Icons.quiz_rounded, 'اختبار شامل', () => routeFor('/ayat-quiz')!),
-      (Icons.lightbulb_rounded, '٦ معلومات في هل تعلم؟', () => routeFor('/did-you-know')!),
-      (Icons.auto_awesome_rounded, 'الجديد في غَرْس', () => routeFor('/whats-new')!),
-    ];
-    return Padding(
-      padding: const EdgeInsets.only(bottom: S.md),
-      child: AppCard(
-        gradient: const LinearGradient(colors: G.primary, begin: Alignment.topRight, end: Alignment.bottomLeft),
-        shine: true,
-        padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.sm, S.md),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            const Pulse(scale: 1.15, ms: 1200, child: Icon(Icons.auto_awesome_rounded, color: Color(0xFFF2C46D), size: 22)),
-            const SizedBox(width: 6),
-            Expanded(child: Text('جديد في غَرْس $whatsNewVersion', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16))),
-            IconButton(tooltip: 'إغلاق', visualDensity: VisualDensity.compact, onPressed: _close, icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 20)),
-          ]),
-          const Text('كتابان جديدان: «نباتات وثمار في القرآن» و«أقسام القرآن»، و١٨ قارئًا من كبار المجوّدين، ومعلومات جديدة', style: TextStyle(color: C.onPrimaryMuted, fontSize: 13)),
-          const SizedBox(height: S.sm),
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final (icon, label, page) in items)
-              ActionChip(
-                avatar: Icon(icon, size: 17, color: C.primary),
-                label: Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: C.primary, fontSize: 12.5)),
-                backgroundColor: Colors.white,
-                side: BorderSide.none,
-                shape: const StadiumBorder(),
-                visualDensity: VisualDensity.compact,
-                onPressed: () => go(context, page()),
-              ),
-          ]),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: TextButton(
-              onPressed: () => go(context, routeFor('/whats-new')!),
-              child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                Text('كل الجديد في غَرْس', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5)),
-                SizedBox(width: 4),
-                Icon(Icons.arrow_forward_rounded, size: 18, color: Colors.white),
-              ]),
-            ),
-          ),
-        ]),
-      ),
     );
   }
 }
