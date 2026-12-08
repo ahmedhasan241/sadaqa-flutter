@@ -6,6 +6,7 @@ import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/ui.dart';
+import 'hadith_reader.dart';
 
 /// «قصص الأنبياء»: the 25 prophets named in the Qur'an, in order, from assets/data/prophets.json.
 /// A tick marks the stories already read (Store `prophetsRead`).
@@ -213,6 +214,16 @@ class _ProphetScreenState extends State<ProphetScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(h['text'] ?? '', style: serifStyle.copyWith(fontSize: 18.5)),
             Text(h['source'] ?? '', style: mutedStyle.copyWith(fontSize: 12)),
+            // «قصص من السنة» name the hadith's number in al-Bukhari: open it whole in the hadith reader.
+            if ((h['ref'] as Map?)?['b'] case final int n)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton.icon(
+                  onPressed: () => go(context, HadithReaderScreen(book: 'bukhari', name: 'صحيح البخاري', number: n)),
+                  icon: const Icon(Icons.menu_book_rounded, size: 18),
+                  label: Text('الحديث كاملًا في صحيح البخاري (${toAr(n)})'),
+                ),
+              ),
           ]),
         ),
       if (lessons.isNotEmpty) head('دروس وعبر', Icons.lightbulb_rounded),

@@ -29,6 +29,8 @@ import 'podcasts.dart';
 import 'prophets.dart';
 import 'feelings.dart';
 import 'sahaba.dart';
+import 'sunnah_stories.dart';
+import 'tajweed.dart';
 import 'quran_stories.dart';
 import 'nawawi.dart';
 import 'quran_duas.dart';
@@ -262,6 +264,22 @@ class _Index {
 
   /// Prophets' stories, the seerah timeline, deeds with great rewards and the voluntary fasts.
   static Future<void> _stories(List<_Hit> out) async {
+    try {
+      final ss = ((await Repo.load('sunnah_stories'))['stories'] as List).cast<Map>();
+      for (final (i, p) in ss.indexed) {
+        final body = [for (final x in (p['sections'] as List? ?? const [])) '${x['title']} ${x['body']}', for (final h in (p['hadith'] as List? ?? const [])) '${h['text']} ${h['source']}', ...(p['lessons'] as List? ?? const [])].join(' ');
+        out.add(_Hit(SearchGroup.learn, p['name'] ?? '', where: 'قصص من السنة', sub: p['title'] ?? '', body: '${p['summary'] ?? ''} $body', open: (c) => go(c, sunnahStoryPage(ss, i))));
+      }
+    } catch (_) {}
+    try {
+      final tj = await Repo.load('tajweed');
+      final tl = (tj['lessons'] as List).cast<Map>();
+      final groups = {for (final g in tj['groups'] as List) g['id']: '${g['title']}'};
+      String gTitle(Object? id) => groups[id] ?? '';
+      for (final (i, l) in tl.indexed) {
+        out.add(_Hit(SearchGroup.learn, l['title'] ?? '', where: 'أحكام التجويد · ${gTitle(l['g'])}', sub: l['letters'] == null ? '' : 'حروفه: ${l['letters']}', body: '${l['body'] ?? ''} ${[for (final e in (l['examples'] as List? ?? const [])) e['note']].join(' ')}', open: (c) => go(c, TajweedLessonScreen(lessons: tl, index: i, groupTitle: gTitle))));
+      }
+    } catch (_) {}
     try {
       final ps = ((await Repo.load('prophets'))['prophets'] as List).cast<Map>();
       for (final (i, p) in ps.indexed) {

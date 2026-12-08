@@ -46,6 +46,46 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
 
+## New in v1.37.0 (Flutter only): «أحكام التجويد», «قصص من السنة», 22 more reciters, 25 more muezzins, more content
+
+- **«أحكام التجويد»** (/tajweed, `lib/screens/tajweed.dart`, `assets/data/tajweed.json`). It is in the Quran tab, «المزيد» and the search.
+  - 31 lessons in 9 chapters: introduction, noon sakinah and tanween, meem sakinah, ghunnah, the lams, ra, madd, two meeting letters, and stopping and starting.
+  - Each lesson has the rule, the lines of «تحفة الأطفال» or «المقدمة الجزرية» on it (50 lines, checked against Wikisource), and an ayah or hadith where one applies.
+  - Each lesson has examples from the mushaf, 97 in all. The word is marked inside its ayah, and «في المصحف · ص N» opens the mushaf at that page.
+  - Every example's word is an exact substring of its ayah in `quran.json`. The combining-mark order was fixed per word.
+  - **«اختبر نفسك»** (`TajweedQuizScreen`, `tajweedQuestions`): 10 «ما الحكم؟» questions from different examples. The three wrong choices come first from the same chapter. The best score is kept in Store `tajweedBest`, and lessons read in `tajweedRead`.
+- **«قصص من السنة النبوية»** (/sunnah-stories, `lib/screens/sunnah_stories.dart`, `assets/data/sunnah_stories.json`). It is in «المزيد» and the search.
+  - 26 stories the Prophet ﷺ told, among them أصحاب الغار، قاتل المائة، الأبرص والأقرع والأعمى، جريج، and صاحب البطاقة.
+  - Each story has its parts, the hadith with its book and number, and its lessons. It uses the shared story page (`ProphetScreen`, read ticks in `sunnahStoriesRead`).
+  - Every quoted phrase was checked against the app's hadith server. A hadith from al-Bukhari has a «الحديث كاملًا في صحيح البخاري (N)» button that opens it in the hadith reader. (The page shows it for any hadith with a `ref.b` number.)
+- **Reciters** (`assets/data/extra_reciters.json`): 40 → 62, with 22 more TvQuran sets.
+  - Riwayat: Warsh (Benmoussa, Kraini, Didi, Chahboun, Nouri) and Rawh 'an Ya'qub (Qarjawi), besides Hafs.
+  - Every file was range-checked. Excerpts were found by their duration and left out of the surah lists.
+- **Muezzins** (`assets/data/muezzins.json`): 56 → 81. All 206 recording URLs were re-checked.
+- **YouTube channels** (`assets/data/channels.json`): 148 → 184.
+  - Scholars and preachers 68 → 92, reciters 48 → 53, kids 2 → 9.
+  - The kids nasheed channels are ones whose videos say «بدون موسيقى»; the rest of the kids list is Quran-teaching channels.
+  - Every new channel's RSS feed answers with videos.
+- **More content.**
+  - «أذكار الاستيقاظ»: 1 → 4. Added: Bukhari 1154 (من تعارّ من الليل), Tirmidhi 3401, and the last ten ayat of Al Imran from the mushaf text (Bukhari 183).
+  - «هل تعلم؟»: 136 → 211, all sourced.
+    - Hadith quotes were checked on the hadith server, and ayat against `quran.json`.
+    - Quran counts were computed from `quran.json`: 6236 ayat, 604 pages, the surahs that open with «الحمد لله», «قل», «إذا» or the تسبيح, the two sajdas of al-Hajj, and the two ayat that hold every letter (3:154, 48:29).
+    - A year of `factsOfDay` still shows every fact.
+  - Ayah of the day: 267 → 366, so no day of the year repeats.
+- **Quran tab**: three more doors: «أحكام التجويد», «التسميع بالكتابة» and «ورد البقرة».
+- **«جديد في غَرْس»** card: `whatsNewVersion` is 1.37.0.
+- **Credits** («عن التطبيق»): the TvQuran line names the new reciters and riwayat, and Wikisource is credited for the poem lines.
+- **Tests**: `test/content_v137_test.dart`.
+  - Tajweed: every example is in its ayah, and the quiz always gives 10 distinct questions with 4 distinct choices.
+  - Stories are sourced, and Bukhari numbers go with al-Bukhari.
+  - Routes exist.
+  - Reciters ≥ 62, with Warsh and Rawh among them.
+  - Muezzins have https URLs and credits.
+  - Channel ids are valid and listed once.
+  - The wake adhkar are sourced.
+  - There are 211 facts and 366 daily ayat.
+
 ## New in v1.36.1 (Flutter only, Android): no burst of late salawat and adhkar
 
 - **The problem.** flutter_local_notifications' `ScheduledNotificationReceiver` shows a planned notification whenever its alarm arrives, however late. When a phone holds the app's alarms back (battery saving on some phones) or the clock moves forward, every passed salawat, dhikr and reminder posted at once, up to Android's cap of 50 notifications per app. With salawat every 2 min (the default), a 7-hour jump passed about 200 of them. v1.35.0 fixed this only for a reboot (`NotifRestore.kt`).

@@ -5,7 +5,7 @@ import '../widgets/ui.dart';
 import 'library.dart' show libraryCredit;
 
 /// Shown in «المزيد» and here; keep in step with `version:` in pubspec.yaml.
-const appVersion = '1.36.1';
+const appVersion = '1.37.0';
 
 /// Where the app's content comes from, with each source's licence where it is known.
 const _sources = <({String name, String use, String? licence, String url})>[
@@ -17,7 +17,8 @@ const _sources = <({String name, String use, String? licence, String url})>[
   (name: 'mp3quran.net', use: 'تلاوات القرّاء وإذاعات القرآن الكريم، والمصاحف الكاملة لعشرات القرّاء في قسم «القرآن والتجويد» بالبودكاست.', licence: null, url: 'https://mp3quran.net'),
   (name: 'QuranicAudio', use: 'تلاوات إضافية: تراويح الحرمين، وروايات أخرى، والتلاوات مع الترجمة.', licence: null, url: 'https://quranicaudio.com'),
   (name: 'أرشيف الإنترنت (archive.org)', use: 'تلاوات قرّاء ليسوا في المصدرين السابقين: محمد أحمد حسن، وحجاج الهنداوي، وأحمد الرزيقي، والطنطاوي، وكبار المجوّدين المصريين (مختارات)، وغيرهم — رفعها أصحابها للاستماع غير التجاري، والتسجيلات ملك أصحابها.', licence: null, url: 'https://archive.org'),
-  (name: 'تي في قرآن (tvquran.com)', use: 'تلاوة الشيخ الشحات محمد أنور كاملة، وفق شروط الموقع (لغير الأغراض التجارية).', licence: null, url: 'https://www.tvquran.com'),
+  (name: 'تي في قرآن (tvquran.com)', use: 'تلاوة الشيخ الشحات محمد أنور كاملة، وتلاوات ٢٢ قارئًا آخرين بروايتي حفص وورش ورواية روح عن يعقوب، وفق شروط الموقع (لغير الأغراض التجارية).', licence: null, url: 'https://www.tvquran.com'),
+  (name: 'ويكي مصدر (ar.wikisource.org)', use: 'قوبلت أبيات «تحفة الأطفال» للجمزوري و«المقدمة الجزرية» لابن الجزري في «أحكام التجويد» على نسختيهما هناك.', licence: null, url: 'https://ar.wikisource.org'),
   (name: 'الموقع الرسمي للقارئ محمد أحمد حسن', use: 'سور من تسجيلاته لإذاعة القرآن الكريم.', licence: null, url: 'https://alqari-mohamed-ahmed-hassan.github.io/'),
   (name: 'حصن المسلم', use: 'أذكار حصن المسلم من تأليف الشيخ سعيد بن علي بن وهف القحطاني، والتسجيلات الصوتية من موقع حصن المسلم.', licence: null, url: 'https://www.hisnmuslim.com'),
   (name: 'مكتبة adhan', use: 'حساب مواقيت الصلاة واتجاه القبلة على الهاتف.', licence: 'MIT', url: 'https://pub.dev/packages/adhan'),

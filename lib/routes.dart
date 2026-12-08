@@ -72,6 +72,8 @@ import 'screens/sadaqat_log.dart';
 import 'screens/nawawi_hifz.dart';
 import 'screens/garden.dart';
 import 'screens/lasting_deeds.dart';
+import 'screens/sunnah_stories.dart';
+import 'screens/tajweed.dart';
 import 'util/ar.dart';
 
 /// Screens reachable from a notification or a link, by the same paths the RN app uses.
@@ -179,6 +181,8 @@ Widget? routeFor(String path) {
     '/nawawi-hifz' => const NawawiHifzScreen(),
     '/qudsi' => const NawawiScreen(qudsi: true),
     '/surah-virtues' => const SurahVirtuesScreen(),
+    '/tajweed' => const TajweedScreen(),
+    '/sunnah-stories' => const SunnahStoriesScreen(),
     _ => null,
   };
 }
