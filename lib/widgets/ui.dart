@@ -632,8 +632,9 @@ class AppButton extends StatelessWidget {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.button)),
             textStyle: const TextStyle(fontFamily: F.ui, fontWeight: FontWeight.w700, fontSize: 15),
           );
+    // One line always (the user asked that no button name wraps): a long name is cut with …
     final child = icon == null
-        ? Text(title)
+        ? Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)
         : Row(mainAxisSize: MainAxisSize.min, children: [
             if (!iconEnd) ...[Icon(icon, size: 18), const SizedBox(width: 8)],
             Flexible(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)),

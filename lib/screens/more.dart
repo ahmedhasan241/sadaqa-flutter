@@ -195,6 +195,8 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFF2F5F7A), Color(0xFF17323F)], icon: Icons.public_rounded, label: 'نداءات للناس', onTap: () => go(context, routeFor('/nidaa-nas')!)),
           Tile(colors: const [Color(0xFF3F5E8C), Color(0xFF1F3354)], icon: Icons.mosque_rounded, label: 'سجدات التلاوة', onTap: () => go(context, routeFor('/sajdat')!)),
           Tile(colors: const [Color(0xFF5E7A3A), Color(0xFF2F3F1C)], icon: Icons.pets_rounded, label: 'حيوانات في القرآن', onTap: () => go(context, routeFor('/hayawan')!)),
+          Tile(colors: const [Color(0xFF4E7A2E), Color(0xFF294515)], icon: Icons.park_rounded, label: 'نباتات وثمار في القرآن', onTap: () => go(context, routeFor('/nabat')!)),
+          Tile(colors: const [Color(0xFF7A4A3A), Color(0xFF45261C)], icon: Icons.verified_rounded, label: 'أقسام القرآن', onTap: () => go(context, routeFor('/aqsam')!)),
           Tile(colors: const [Color(0xFF7A5A1E), Color(0xFF45320F)], icon: Icons.quiz_rounded, label: 'اختبار شامل', onTap: () => go(context, routeFor('/ayat-quiz')!)),
           Tile(colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], icon: Icons.edit_note_rounded, label: 'التسميع بالكتابة', onTap: () => go(context, routeFor('/recite-write')!)),
           Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.auto_stories_rounded, label: 'ورد البقرة اليومي', onTap: () => go(context, routeFor('/baqara')!)),

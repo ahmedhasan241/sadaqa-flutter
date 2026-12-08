@@ -46,6 +46,38 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
 
+## New in v1.42.0 (app and web): «نباتات وثمار في القرآن», «أقسام القرآن», 18 more reciters, 6 more «هل تعلم؟» facts; the web catches up with v1.36–v1.42
+
+- **«نباتات وثمار في القرآن»** (/nabat, `assets/data/nabat.json`, `nabatBook`): 35 places in 6 groups.
+  - The groups: أشجار وثمار بأسمائها 8, زروع وبقول وحبوب 4, آيات الإنبات 8, في القصص والسيرة 6, في الجنة والنار 6, ألفاظ وتشبيهات من النخلة 3.
+  - Banner: «فلينظر الإنسان إلى طعامه» (80:24). The bodies are shortened from Ibn Kathir and as-Sa'di. The سدرة المنتهى item quotes al-Bukhari 3207, checked on the hadith server.
+  - It leaves out the ayat already in «أمثال القرآن» (2:261, 2:265–266, 10:24, 14:24, 18:32, 18:45, 24:35, 48:29, 57:20). 22:5 is in «نداءات للناس», so «اهتزت وربت» uses 41:39.
+- **«أقسام القرآن»** (/aqsam, `assets/data/aqsam.json`, `aqsamBook`): 35 oaths in 7 groups.
+  - The groups: بالله سبحانه 7, بالقرآن 4, في شأن النبي ﷺ 5, بالملائكة والرياح 4, بالسماء والكواكب 7, بالأزمان 3, بالأماكن والنفس 5.
+  - Each says what is sworn by and what the oath affirms. The intro cites al-Bukhari 2679 (من كان حالفًا فليحلف بالله أو ليصمت), and «والطور» cites al-Bukhari 3207 (البيت المعمور). Both were checked on the hadith server.
+  - Al-'Adiyat (in «حيوانات») and at-Tin (in «نباتات») are left out, so no ayah is in two of the new books. A test checks this.
+- Both books are in `ayatTopicBooks`, so they have a quiz, search, read ticks and a place in «اختبار شامل».
+- **Quran tab: 24 tiles** (8 full rows): «نباتات وثمار», «أقسام القرآن» and «إحصائيات القراءة» were added. «المزيد» has the two books, and the search places have both.
+- **«هل تعلم؟»: 244 (+6)** (q66–q71), on plants and oaths. The counts are whole words in `quran.json`: النخل 20 times (النخل/النخيل/النخلة), الرمان 3, التين once, «لا أقسم» 8. q69 quotes Ibn Abbas on «لعمرك» (Ibn Kathir) and q70 the three ayat on swearing by the Lord about the Resurrection (Ibn Kathir on 64:7).
+- **Reciters: 120 bundled (+18, 564 files)**, all from the Internet Archive (`assets/data/extra_reciters.json`):
+  - 17 classic Egyptian mujawwad reciters as selections («مختارات», `partial`, a `files` map): علي محمود 8 surahs, عبد الفتاح الشعشاعي 42, إبراهيم الشعشاعي 27, محمد الصيفي 25, أحمد سليمان السعدني 22, عبد الرحمن الدروي 12, عبد العاطي ناصف 20, محمود البيجرمي 29, هاشم هيبة 25, السعيد عبد الصمد الزناتي 27, فرج الله الشاذلي 27, شكري البرعي 15, محمد عمران 31, حمدي الزامل 48, محمد أحمد شبيب 35, السيد سعيد 35, محمود صديق المنشاوي 22.
+  - One full murattal: the Iraqi الحافظ خليل إسماعيل, 114 surahs (Hafs assumed: no upload prints the riwaya, but every one calls it his المصحف المرتل).
+  - The agent mapped a file to a surah only when its title names exactly one surah, and dropped files over 1.3× the median length of five complete mujawwad readings (424 dropped). Every one of the 564 files answered `206 audio/mpeg` with the size archive.org lists. I range-checked the first, middle and last surah of each again, and compared the names with the live mp3quran list and the bundled ones: none is already in the app.
+  - Left out: «محمد سلامة» (the upload doesn't say which one), and sons with names like their fathers'. The agent's report, with every dropped file, is in `scratchpad/rec5/`.
+- Buttons: `AppButton` without an icon now keeps its name on one line too (cut with …), like the icon path already did. «اجعله القارئ الافتراضي» wrapped on a reciter's screen; it is now «اجعله افتراضيًا» with a star.
+- Tests: `test/content_v142_test.dart`.
+
+### The web (sadaqa/, v1.42.0 on https://sadaqa-zeta.vercel.app)
+The web was at v1.33; it now has everything added in v1.36–v1.42. Three agents ported it with separate files; I wired the shared files.
+- **Ayat books** (`src/ayat/`, one config array `AYAT_BOOKS`): أمثال، أماكن، نداءات المؤمنين، نداءات للناس، سجدات التلاوة، حيوانات، نباتات وثمار، أقسام القرآن. Each has its list (/amthal…), item pages with prev/next (`/ayat/<book>/<id>`), a quiz (`/ayat/<book>/quiz`), read ticks and the juz filter; «اختبار شامل» is /ayat-quiz. Ayah text always comes from `src/mushaf.ts`. Store keys are the Flutter ones.
+- **المتشابهات اللفظية** (/mutashabihat, quiz) and **أحكام التجويد** (/tajweed, lessons, quiz).
+- **الشمائل المحمدية** (/shamail), **قصص من السنة** (/sunnah-stories, a button to the hadith in al-Bukhari), **هل تعلم؟** (/did-you-know, 244 facts), **أوقات الفضل اليوم** (/blessed-times), **الجديد في غَرْس** (/whats-new).
+- **Home**: «جديد في غَرْس 1.42.0» (8 chips), «وقت مبارك الآن», «اكتشف اليوم» (name of the day, did you know?), «دعاء اليوم», «عمل اليوم بأجر عظيم».
+- **Data synced with the app**: channels 148 → 270, advice 134 → 199 (22 topics), ayah of the day 267 → 366, «أذكار الاستيقاظ» 1 → 4. `DATA_VERSION` 2. Every shared `public/data/*.json` is byte-identical to `assets/data`.
+- **Reciters**: the bundled 120 reciters and the 40 attached riwayat, with Flutter's merge (`src/reciters.ts`), per-surah `files`, «(مختارات)», the source line, and the default-reciter guard.
+- **Wiring**: «المزيد» has a «موضوعات القرآن» group (11 tiles) and 5 more tiles; search has 16 more places, every ayat-book item and tajweed lesson, the shamail chapters, the sunnah stories, and a «هل تعلم؟» group; About credits archive.org, TvQuran, Wikisource and Mohamed Ahmed Hassan's site; `APP_VERSION` 1.42.0. The web `Button` keeps one line as well.
+- Not ported: iqama per prayer (the web has one value), and /adhan, /muezzins and the alert screens, which are phone-only; their changelog lines don't open on the web.
+
 ## New in v1.41.0 (Flutter only): «الجديد في غَرْس», «حيوانات في القرآن», «اختبار شامل», 20 more reciters and 36 more riwayat, 31 more channels, 6 more «هل تعلم؟» facts
 
 - **«الجديد في غَرْس»** (/whats-new, `lib/screens/changelog.dart`, `assets/data/changelog.json`): every version since the app became غَرْس (v1.33.0), newest first.

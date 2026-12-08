@@ -13,7 +13,7 @@ import 'prophets.dart' show surahName;
 
 /// A book of topics anchored in ayat: «أمثال القرآن» (assets/data/amthal.json), «أماكن في القرآن» (amakin.json),
 /// «نداءات المؤمنين» (nidaa.json), «نداءات للناس» (nidaa_nas.json), «سجدات التلاوة» (sajdat.json) and
-/// «حيوانات في القرآن» (hayawan.json).
+/// «حيوانات في القرآن» (hayawan.json), «نباتات وثمار في القرآن» (nabat.json) and «أقسام القرآن» (aqsam.json).
 /// Each item names its ayat as [surah, from, to]; their text comes from the bundled
 /// mushaf, so what is shown is always the mushaf's own text.
 class AyatTopics {
@@ -91,6 +91,28 @@ const hayawanBook = AyatTopics(
   noun: Noun('موضع واحد', 'موضعان', 'مواضع', 'موضعًا'),
 );
 
+const nabatBook = AyatTopics(
+  data: 'nabat',
+  title: 'نباتات وثمار في القرآن',
+  search: 'ابحث في النباتات والثمار',
+  readKey: 'nabatRead',
+  bodyTitle: 'عن الآيات',
+  colors: [Color(0xFF4E7A2E), Color(0xFF294515)],
+  icon: Icons.park_rounded,
+  noun: Noun('موضع واحد', 'موضعان', 'مواضع', 'موضعًا'),
+);
+
+const aqsamBook = AyatTopics(
+  data: 'aqsam',
+  title: 'أقسام القرآن',
+  search: 'ابحث في الأقسام',
+  readKey: 'aqsamRead',
+  bodyTitle: 'معنى القسم',
+  colors: [Color(0xFF7A4A3A), Color(0xFF45261C)],
+  icon: Icons.verified_rounded,
+  noun: Noun('قسم واحد', 'قسمان', 'أقسام', 'قسمًا'),
+);
+
 const sajdatBook = AyatTopics(
   data: 'sajdat',
   title: 'سجدات التلاوة',
@@ -104,7 +126,7 @@ const sajdatBook = AyatTopics(
 );
 
 /// Every book, in the order the search lists them.
-const ayatTopicBooks = [amthalBook, amakinBook, nidaaBook, nasBook, sajdatBook, hayawanBook];
+const ayatTopicBooks = [amthalBook, amakinBook, nidaaBook, nasBook, sajdatBook, hayawanBook, nabatBook, aqsamBook];
 
 /// The quiz over every book at once («اختبار شامل»): only its title, colours and best-score key are used.
 const allTopicsBook = AyatTopics(

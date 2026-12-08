@@ -192,6 +192,8 @@ Widget? routeFor(String path) {
     '/nidaa' => const AyatTopicsScreen(book: nidaaBook),
     '/nidaa-nas' => const AyatTopicsScreen(book: nasBook),
     '/hayawan' => const AyatTopicsScreen(book: hayawanBook),
+    '/nabat' => const AyatTopicsScreen(book: nabatBook),
+    '/aqsam' => const AyatTopicsScreen(book: aqsamBook),
     '/ayat-quiz' => const AllTopicsQuizScreen(),
     '/sajdat' => const AyatTopicsScreen(book: sajdatBook),
     '/sunnah-stories' => const SunnahStoriesScreen(),

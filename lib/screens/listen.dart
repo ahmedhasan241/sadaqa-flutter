@@ -191,7 +191,7 @@ class _ReciterScreenState extends State<ReciterScreen> {
             Expanded(child: AppButton('تشغيل الكل', icon: Icons.play_arrow_rounded, onPressed: surahs.isEmpty ? null : () => Player.play(_tracks.first, queue: _tracks))),
             const SizedBox(width: S.sm),
             Expanded(
-              child: AppButton('اجعله القارئ الافتراضي', outline: true, onPressed: () async {
+              child: AppButton('اجعله افتراضيًا', icon: Icons.star_outline_rounded, outline: true, onPressed: () async {
                 // The mushaf plays on from surah to surah: only a whole Quran in order can be its reciter.
                 if (!moshaf.complete) {
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('هذه التلاوة ليست للمصحف كاملًا، فلا تصلح قارئًا افتراضيًا — استمع لسورها من هنا')));
