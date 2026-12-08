@@ -40,6 +40,7 @@ import 'screens/tools.dart';
 import 'screens/prayer_times.dart';
 import 'screens/mosques.dart';
 import 'screens/manasik.dart';
+import 'screens/kaffarat.dart';
 import 'screens/mawarith.dart';
 import 'screens/fasting.dart';
 import 'screens/prophets.dart';
@@ -153,6 +154,7 @@ Widget? routeFor(String path) {
     '/mosques' => const MosquesScreen(),
     '/manasik' => const ManasikScreen(),
     '/mawarith' => const MawarithScreen(),
+    '/kaffarat' => const KaffaratScreen(),
     '/fasting' => const FastingScreen(),
     '/prophets' => const ProphetsScreen(),
     '/seerah' => const SeerahScreen(),
@@ -206,6 +208,9 @@ Widget? routeFor(String path) {
     '/rasul' => const AyatTopicsScreen(book: rasulBook),
     '/qulub' => const AyatTopicsScreen(book: qulubBook),
     '/shaytan' => const AyatTopicsScreen(book: shaytanBook),
+    '/nar' => const AyatTopicsScreen(book: narBook),
+    '/tawba' => const AyatTopicsScreen(book: tawbaBook),
+    '/ilm' => const AyatTopicsScreen(book: ilmBook),
     '/ayat-quiz' => const AllTopicsQuizScreen(),
     '/quran-topics' => const AyatBooksScreen(),
     '/sajdat' => const AyatTopicsScreen(book: sajdatBook),

@@ -18,7 +18,8 @@ import 'prophets.dart' show surahName;
 /// «أسئلة في القرآن» (asila.json), «وصايا القرآن» (wasaya.json), «نساء في القرآن» (nisaa.json),
 /// «الملائكة في القرآن» (malaika.json), «سنن الله في القرآن» (sunan.json), «الجنة في القرآن» (jannah.json),
 /// «يوم القيامة في القرآن» (qiyama.json), «آيات الكون في القرآن» (kawn.json), «محمد ﷺ في القرآن» (rasul.json),
-/// «القلوب في القرآن» (qulub.json) and «الشيطان في القرآن» (shaytan.json). [AyatBooksScreen] lists them all.
+/// «القلوب في القرآن» (qulub.json), «الشيطان في القرآن» (shaytan.json), «النار في القرآن» (nar.json),
+/// «التوبة في القرآن» (tawba.json) and «العلم في القرآن» (ilm.json). [AyatBooksScreen] lists them all.
 /// Each item names its ayat as [surah, from, to]; their text comes from the bundled
 /// mushaf, so what is shown is always the mushaf's own text.
 class AyatTopics {
@@ -239,6 +240,39 @@ const shaytanBook = AyatTopics(
   noun: Noun('موضع واحد', 'موضعان', 'مواضع', 'موضعًا'),
 );
 
+const narBook = AyatTopics(
+  data: 'nar',
+  title: 'النار في القرآن',
+  search: 'ابحث في مواضع النار',
+  readKey: 'narRead',
+  bodyTitle: 'عن الآيات',
+  colors: [Color(0xFFB5452A), Color(0xFF6E2213)],
+  icon: Icons.local_fire_department_rounded,
+  noun: Noun('موضع واحد', 'موضعان', 'مواضع', 'موضعًا'),
+);
+
+const tawbaBook = AyatTopics(
+  data: 'tawba',
+  title: 'التوبة في القرآن',
+  search: 'ابحث في مواضع التوبة والاستغفار',
+  readKey: 'tawbaRead',
+  bodyTitle: 'عن الآيات',
+  colors: [Color(0xFF3D8A7E), Color(0xFF1D4A43)],
+  icon: Icons.restart_alt_rounded,
+  noun: Noun('موضع واحد', 'موضعان', 'مواضع', 'موضعًا'),
+);
+
+const ilmBook = AyatTopics(
+  data: 'ilm',
+  title: 'العلم في القرآن',
+  search: 'ابحث في مواضع العلم',
+  readKey: 'ilmRead',
+  bodyTitle: 'عن الآيات',
+  colors: [Color(0xFF3A6EA5), Color(0xFF1C3A5E)],
+  icon: Icons.history_edu_rounded,
+  noun: Noun('موضع واحد', 'موضعان', 'مواضع', 'موضعًا'),
+);
+
 const sajdatBook = AyatTopics(
   data: 'sajdat',
   title: 'سجدات التلاوة',
@@ -252,7 +286,7 @@ const sajdatBook = AyatTopics(
 );
 
 /// Every book, in the order the search lists them.
-const ayatTopicBooks = [amthalBook, amakinBook, nidaaBook, nasBook, sajdatBook, hayawanBook, nabatBook, aqsamBook, asilaBook, wasayaBook, nisaaBook, malaikaBook, sunanBook, jannahBook, qiyamaBook, kawnBook, rasulBook, qulubBook, shaytanBook];
+const ayatTopicBooks = [amthalBook, amakinBook, nidaaBook, nasBook, sajdatBook, hayawanBook, nabatBook, aqsamBook, asilaBook, wasayaBook, nisaaBook, malaikaBook, sunanBook, jannahBook, qiyamaBook, kawnBook, rasulBook, qulubBook, shaytanBook, narBook, tawbaBook, ilmBook];
 
 /// The quiz over every book at once («اختبار شامل»): only its title, colours and best-score key are used.
 const allTopicsBook = AyatTopics(

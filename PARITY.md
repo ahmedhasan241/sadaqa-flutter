@@ -46,6 +46,60 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
 
+## New in v1.47.0 (app and web): «النار في القرآن», «التوبة في القرآن», «العلم في القرآن», «الكفارات», 10 more «هل تعلم؟» facts, 12 more channels, 12 more reciters in 18 sets and 18 more muezzins
+
+- **«النار في القرآن»** (/nar, `assets/data/nar.json`, `narBook`): 59 places in 8 groups.
+  - The groups: أسماؤها ودركاتها 8, أبوابها وخزنتها 6, وقودها وشدة حرها 7, طعام أهلها وشرابها ولباسهم 8, ألوان عذابهم 8, حوار أهلها وندمهم 7, أعمال تُدخل النار 8, النجاة منها والاستعاذة بالله 7.
+  - Banner: «فأنذرتكم نارًا تلظى» (92:14). They cite al-Bukhari 1417, 3260, 3265, 4522, 4730, 4848, 6478, 6487, 6551 and 6564.
+- **«التوبة في القرآن»** (/tawba, `assets/data/tawba.json`, `tawbaBook`, about repentance and asking forgiveness): 58 places in 8 groups.
+  - The groups: دعوة الله عباده إلى التوبة 7, سعة رحمته ومغفرته 8, توبة الأنبياء واستغفارهم 8, شروط التوبة وصفات التائبين 7, ثمرات التوبة والاستغفار 7, توبة أقوام وأفراد 7, متى لا تنفع التوبة 7, أدعية الاستغفار في القرآن 7.
+  - Banner: «ومن يعمل سوءًا أو يظلم نفسه ثم يستغفر الله يجد الله غفورًا رحيمًا» (4:110). They cite al-Bukhari 526, 1145, 3470, 4141, 4418, 4635, 6306, 6307, 6309 and 7507.
+- **«العلم في القرآن»** (/ilm, `assets/data/ilm.json`, `ilmBook`): 60 places in 8 groups.
+  - The groups: فضل العلم وأهله 8, القراءة والكتابة 7, علم الله المحيط 7, ما علّمه الله أنبياءه 8, التدبر والتفكر والتعقل 7, آداب طلب العلم والسؤال 8, القول على الله بغير علم 7, العمل بالعلم وثمرته 8.
+  - Banner: «وقل رب زدني علمًا» (20:114). They cite al-Bukhari 3, 71, 73, 79, 100, 122, 3461, 4937, 5027 and 5060.
+  - The famous ayat on knowledge were already in other books (96:1–5 in rasul, 68:1 in aqsam, 39:9 in asila, 58:11 in nidaa, 35:28 in kawn, 2:31–33 in malaika), so this book keeps to the ones that were left.
+- The bodies of all three are shortened from Ibn Kathir and as-Sa'di. Every al-Bukhari number was fetched from the hadith server and each quoted phrase found in its text, and I read all 177 items.
+- No ayah of the three new books is in any other book, and no banner ayah is one of its book's items. A test checks both, and that every hadith cited in them is al-Bukhari's with its number. All three are in `ayatTopicBooks` (now 22, 1,122 items), so each has a quiz, search, read ticks and a place in «موضوعات القرآن» and «اختبار شامل».
+- **«الكفارات»** (/kaffarat, `assets/data/kaffarat.json`, `lib/screens/kaffarat.dart`): كفارة اليمين، كفارة النذر، كفارة الجماع في رمضان، كفارة الظهار، كفارة القتل الخطأ، فدية الأذى في الإحرام، فدية العاجز عن الصيام.
+  - Each card shows a one-line summary. Opened, it shows when the expiation is due, its steps in order (or which ones you choose between), the ayah from the bundled mushaf with «في المصحف», the hadith with its number (al-Bukhari 6622, 6696, 1936, 1814, 1816, 4505; Muslim 1645), and notes on the well-known differences.
+  - «حاسبة الإطعام» works out how many poor people to feed (10, 10, 60, 60, 6, or one a day) times a count, and, when given the cost of one meal, the rough total. It says that money instead of food is the Hanafi view only. Its choices stay on the device (`kaffarat`).
+  - It is in «المزيد» › «أدوات» after «حاسبة المواريث», and in the search.
+- **Quran tab: 42 tiles** (14 full rows): the three books after «الشيطان في القرآن». «المزيد» › «القرآن» has the same three, and the search has all four places. «اختبار شامل» also matches النار، التوبة and العلم.
+- **«هل تعلم؟»: 297 (+10)** (q115–q124). Every count is of whole words in `quran.json` (`scratchpad/dyk/c147.js`), and a test counts them again:
+  - «جهنم» 77 times in 39 surahs.
+  - «سقر» 4 times in 2 surahs, «الحطمة» twice, «لظى» once, «هاوية» once.
+  - Seven gates (15:44), and «ادخلوا أبواب جهنم» in 3 surahs.
+  - «عليها تسعة عشر» (74:30–31).
+  - «التوّاب» 11 times in 6 surahs, 9 of them with «الرحيم»; «التوّابين» once.
+  - «توبوا إلى الله» to the believers twice (24:31, 66:8).
+  - «العلماء» twice (35:28, 26:197).
+  - «رب زدني علمًا» once, with Ibn Hajar's remark in Fath al-Bari.
+  - «أكثر الناس لا يعلمون» 11 times in 7 surahs, «أكثرهم لا يعلمون» 15 times in 12 surahs.
+- **Channels: 349 (+12).** I fetched each new feed again before the merge: status 200, 15 videos each, the newest at most 129 days old.
+  - العلماء والدعاة +5: أ.د. عبد الرحمن السند، د. وليد المنيسي، د. أحمد عبد المنعم (هدى للناس)، الشيخ عبد الله الكندري، د. عبد الله العنقري (his own accounts link the channel).
+  - القرّاء والتلاوات +2: محمد الغزالي، محمد ديبيروف.
+  - المؤسسات الدينية +1: أزهر بودكاست (featured on al-Azhar's official channel).
+  - للأطفال +1: جيل قدوة (lives of the Sahaba for older children; no music).
+  - بالإنجليزية +3: Ibrahim Khan, Islamic Center of Irvine, Institute of Knowledge.
+  - I left out six of the agent's 18: مؤسسة طابة (academic forums), الوليد الشعبان (run by a student), مصطفى حسين (standing unknown), مزامير هجر (a collection), عالم الأطفال (a sectarian lean and clickbait titles), and Ali Albarghouthi (not shown to be official). The agent's report and its list of rejected channels are in `scratchpad/ch9/`.
+- **Reciters: 159 bundled (+12) and 61 attached riwayat; 27,411 files** (`assets/data/extra_reciters.json`, from dhikr365's Internet Archive uploads that mirror eTilawa, with each identity from Midad's scholar pages):
+  - هاني رضوان (Hafs, al-Duri from al-Kisa'i, al-Bazzi), أحمد نصر الله (Hafs, al-Duri from al-Kisa'i), إسلام عاطف (Ibn Wardan), السعيد حسن غانم (al-Duri from Abu Amr; Ruways and Rawh read together), كمال المروش المغربي (Khallad), محمد عقبة الأزهري (Khalaf), إسماعيل بن إبراهيم الزكي (Hafs, Warsh from al-Asbahani), عبد العزيز محمد سويلم (Warsh), حمزة محمد الحبشي (Qalun), أبو بكر علي أحمد الظبي (Hafs, Warsh), أحمد الهادي العالم (Qalun), أبو بكر عطية عبد المتعال حجاجي (al-Bazzi).
+  - All 2,038 new files answered `206 audio/mpeg` with the size archive.org lists, at 65–187 kbps, each 0.6–1.6× its set's median length, with no silent tail over 3.5 s. No set matches a QuranicAudio, mp3quran or bundled set. I fetched a random surah of each of the 18 sets again: 18 of 18.
+  - Left out: محمد الأطرش (a Taraweeh set, and a "Hafs" that conflicts with Midad), محمد إرشاد مربعي (long silent tails), and the 32 kbps or incomplete sets of the new reciters. The old 208 entries are unchanged.
+- **Muezzins: 128 (+18), 51 with a Fajr adhan** (`assets/data/muezzins.json`, app only; the web has no adhan):
+  - الحرمان +8: عمر سنبل، محمد العمري، تركي الحسني، عبد الله الحنيني، أسامة الأخضر، أحمد عفيفي، محمد ماجد حكيم، أحمد بصنوي.
+  - مصر +6: طه الفشني، عبد الفتاح الشعشاعي، راغب مصطفى غلوش (low bitrate, marked `low`)، الشحات محمد أنور، محمود عبد الحكم، إبراهيم جبر أبو رحيق.
+  - المسجد الأقصى: بلال أبو الضبعات. السعودية: حسن صلاح بعلول. تركيا: أنور دومان. كولومبيا: محمد حمود.
+  - Every recording and Fajr file answered `206 audio/mpeg` with its listed size when I fetched it again (archive.org gave a few passing 502s). On the emulator, عبد الله الحنيني's preview played. Left out: a 63-second narrow-band recording (عبد الله الغريري), and أسامة الأخضر's Fajr file (the first Fajr adhan, saved through a video downloader).
+- Tests: `test/content_v147_test.dart`.
+
+### The web (sadaqa/, v1.47.0)
+- The three books are in `AYAT_BOOKS` (`src/ayat/books.ts`), with routes `app/nar.tsx`, `app/tawba.tsx` and `app/ilm.tsx`, item pages and quizzes. They are also in «المزيد» › «موضوعات القرآن» and in `SEARCH_PLACES`.
+- «الكفارات» is `app/kaffarat.tsx`, the same screen with the same data file, in «المزيد» after «حاسبة المواريث» and in `SEARCH_PLACES`.
+- `nar.json`, `tawba.json`, `ilm.json`, `kaffarat.json` and `did_you_know.json` are byte-identical to `assets/data`. `DATA_VERSION` is 4, so phones that kept the old copies fetch them again.
+- `src/data/channels.ts` has the same 349 channels as `assets/data/channels.json` (cmpch.js: 0 differences), and `public/data/extra_reciters.json` is byte-identical to the app's.
+- `APP_VERSION` is 1.47.0.
+
 ## New in v1.46.0 (app and web): «محمد ﷺ في القرآن», «القلوب في القرآن», «الشيطان في القرآن», «حاسبة المواريث», 10 more «هل تعلم؟» facts, 14 more channels and 9 more reciters in 24 riwayat
 
 - **«محمد ﷺ في القرآن»** (/rasul, `assets/data/rasul.json`, `rasulBook`): 59 places in 8 groups.
