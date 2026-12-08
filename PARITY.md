@@ -46,6 +46,62 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
 
+## New in v1.45.0 (app and web): «يوم القيامة في القرآن», «آيات الكون في القرآن», «موضوعات القرآن» (every ayat book in one list), 10 more «هل تعلم؟» facts, 17 more channels (one taken out), 6 more reciters and 6 more riwayat (three duplicate sets taken out)
+
+- **«يوم القيامة في القرآن»** (/qiyama, `assets/data/qiyama.json`, `qiyamaBook`): 90 places in 8 groups.
+  - The groups: أسماؤه وقربه 11 (القارعة، الحاقة، الطامة الكبرى، الغاشية، الواقعة، الآزفة…), أهواله وتبدّل الكون 14, النفخ والبعث والحشر 12, الحساب والميزان والصحف 16, أحوال الناس يومئذ 14, ما يقولون يومئذ 8, العدل والشفاعة 6, الاستعداد له 9.
+  - Banner: «وأن الساعة آتية لا ريب فيها وأن الله يبعث من في القبور» (22:7). The bodies are shortened from Ibn Kathir and as-Sa'di. They cite al-Bukhari 660, 4712, 4740, 4812, 4935, 4938, 5050, 6406 and 6505, each checked on the hadith server.
+  - The ayat already in other books are left out, among them 101:4, 79:40–44, 88:6–7, 7:187, 33:63, 81:8–9, 84:6–8, 99:7–8, 22:1–2, 20:105–107, 75:22–23, 69:17, 69:20–24, 57:12 and 3:185.
+- **«آيات الكون في القرآن»** (/kawn, `assets/data/kawn.json`, `kawnBook`): 62 places in 8 groups.
+  - The groups: السماء وبناؤها 10, الشمس والقمر والنجوم 8, الليل والنهار 7, الأرض والجبال 8, الماء والبحار 8, الرياح والسحاب والمطر 8, الإنسان آية 8, دعوة إلى التفكر 5.
+  - Banner: «سنريهم آياتنا في الآفاق وفي أنفسهم حتى يتبين لهم أنه الحق» (41:53). The bodies are shortened from Ibn Kathir and as-Sa'di. They cite al-Bukhari 1032, 1038, 1042, 3205, 3208, 4569, 4802 and 4829, each checked on the hadith server.
+  - The bodies give the ayat's meaning as the tafsir books do; nothing claims a scientific discovery for an ayah.
+  - The ayat already in other books are left out, among them 13:4, 50:9–11, 88:17–20, 36:39, 6:95, 6:99, 16:10–11, 37:6–10, 55:6, 41:37, 67:19, 2:22, 24:40, 16:66–69 and 30:21.
+- No ayah of the two new books is in any other book, and neither banner ayah is one of its book's items. Tests check both. Both books are in `ayatTopicBooks` (now 16), so each has a quiz, search, read ticks and a place in «اختبار شامل».
+- **«موضوعات القرآن»** (/quran-topics, `AyatBooksScreen` in `lib/screens/ayat_topics.dart`): every ayat book in one list. Each row shows the book's icon, how many items it has, how many are read (with a bar), and the quiz's best score; a book whose items are all read shows a tick. The banner counts the books (16), their items (771) and the items read, and opens «اختبار شامل» with its best score. Coming back from a book or the quiz reloads the counts.
+- **Quran tab: 36 tiles** (12 full rows): «موضوعات القرآن» before «أمثال القرآن», then «يوم القيامة» and «آيات الكون» after «الجنة في القرآن». «المزيد» has the same three. The search has the three places, and «اختبار موضوعات القرآن» also matches القيامة and الكون.
+- **«هل تعلم؟»: 277 (+10)** (q95–q104). Every count is of whole words in `quran.json` (`scratchpad/amthal/c145.js`, `c145b.js`, `c145c.js`), and a test counts them again:
+  - «يوم القيامة» 70 times in 30 surahs; «يومئذ» 70 times in 38 surahs.
+  - «يوم الدين» 13 times in 11 surahs (three in al-Infitar).
+  - «الساعة» (the Hour) 40 times in 23 surahs.
+  - «الصور» 10 times in 10 surahs, each time with blowing in it.
+  - «موازينه» 6 times in 3 surahs: three «ثقلت» and three «خفت».
+  - The seven heavens: «سبع سماوات» 5 times and «السماوات السبع» twice.
+  - The sun 33 times in 28 surahs and the moon 27 times in 23 surahs.
+  - «برزخ» 3 times (twice between the two seas, once between death and the raising).
+  - «لقوم يتفكرون» ends 7 ayat in 6 surahs.
+- **Channels: 323 (+17, −1).** Each new feed was fetched again before the merge (status 200, 15 videos, newest under 160 days old):
+  - المؤسسات الدينية +7: إذاعة القرآن الكريم من الدوحة، دائرة الشؤون الإسلامية بالشارقة، المسجد الكبير بالكويت، الجمعية الفقهية السعودية (its handle matches its domain)، شبكة السنة النبوية وعلومها، دروس الأوقاف السنية بالبحرين (only the lessons channel: the main one has a donations video)، وزارة الأوقاف القطرية.
+  - بالإنجليزية +6: Wahaj Tarin, Abdul Wahab Saleem, Suleiman Hani, Mufti Sulaiman Moola, Fatima Barkatulla, Hatem al-Haj.
+  - العلماء والدعاة +2: د. أسامة خياط، الشيخ عبد الرحمن العجلان (an archive of his lessons).
+  - القرّاء والتلاوات +1: القارئ حمزة بوديب.
+  - للأطفال +1 −1: «أطفالنا - القارئ الصغير» is in. «زاد الحروف» is out: its own video descriptions say its cartoons include music, and it now posts story cartoons, not letters and Quran.
+  - Left out: four institutions whose montages nobody listened to (جامع الجزائر، الشؤون الإسلامية بدبي، وزارة الأوقاف الأردنية، كلية أصول الدين); Prophetic Living and Lamppost (qasida links or paid courses, and a contested guest); شعبان عطية (not shown to be his); محمد الفقيه (the weakest pick). The agent's report is in `scratchpad/ch7/`.
+- **Reciters: 138 bundled (+6, −1) and 61 attached riwayat (+6, −2); 22,645 files** (`assets/data/extra_reciters.json`, all from the Internet Archive):
+  - New: حمزة الجزائري (Warsh), خليل الصغير (Hafs; 110 surahs, because 93, 94, 95 and 97 are the wrong length in every upload), أبو يوسف الخرخاشي (Qalun), نبيل حتيم (Hafs, Shu'ba, Qalun, Hisham, al-Bazzi), طارق محمد المصري (Qalun, Warsh from al-Asbahani, Susi), شايع التميمي (Hafs, Shu'ba, Qalun).
+  - More riwayat: مفتاح السلطني gains Hisham, Ibn Wardan and Ibn Jammaz (mp3quran 129). الحسيني العزازي gains a Hafs murattal (mp3quran 11 has only his teaching mushaf; Hafs assumed). حسن صالح gains Warsh from al-Azraq and Susi (mp3quran 286, tied to him through islamweb's catalogue).
+  - Replaced: four of يوسف بن نوح's riwayat now have all 114 surahs. Rawh had no 1 and 2. In Susi and al-Duri from Abu Amr, surah 78 was the wrong audio. In al-Duri from al-Kisa'i, surah 3 was cut short; it now comes from the upload of his own site's files.
+  - Removed because QuranicAudio already gives the app the same audio: «ختمة الحرم المكي ١٤٤٧هـ» (QA 179), and عبدالرشيد صوفي's Abu al-Harith and Shu'ba (QA 110, 112). All three were added in v1.44.
+  - Every one of the 3,059 files the agent checked answered `206 audio/mpeg` with the size archive.org lists. No new set matched a QuranicAudio, mp3quran or bundled set. I fetched the first, middle and last surah of every new or replaced set again: 72 of 72.
+  - Left out:
+    - أحمد محمد طاهر السوداني: his riwaya rests on one listing, and al-Duri is widely read in Sudan.
+    - طارق المصري's Hafs and Shu'ba: 32 kbps.
+    - al-Muzaffar's «Warsh»: the same audio as his bundled Qalun.
+    - يوسف بن نوح's Idris: mostly his Ishaq.
+    - Sufi's Warsh uploads: mixed or partial.
+    - Sets that name no riwaya.
+    - The agent's report is in `scratchpad/rec8/`.
+- Tests: `test/content_v145_test.dart`. `test/content_v144_test.dart` now asks for at least 14 books, not exactly 14, and no longer expects the three sets taken out.
+- The hub rows join their facts with «، », because this font draws «·» like the digit «٠».
+
+### The web (sadaqa/, v1.45.0)
+- The two books are in `AYAT_BOOKS` (`src/ayat/books.ts`), with routes `app/qiyama.tsx` and `app/kawn.tsx`, item pages and quizzes. They are also in «المزيد» › «موضوعات القرآن», in `SEARCH_PLACES`, and in the per-item search.
+- «موضوعات القرآن» is `app/quran-topics.tsx` → `src/ayat/AyatBooksHub.tsx` (the same list, counts and bars as the app; it reloads on focus). «المزيد» › «موضوعات القرآن» starts with «كل الموضوعات», and the Quran tab's second row of shortcuts has «الموضوعات».
+- `qiyama.json`, `kawn.json` and `did_you_know.json` are byte-identical to `assets/data`.
+- `src/data/channels.ts` has the same 323 channels as `assets/data/channels.json` (`scratchpad/cmpch.js`: 0 differences).
+- `public/data/extra_reciters.json` is byte-identical to the app's.
+- `APP_VERSION` is 1.45.0.
+
 ## New in v1.44.0 (app and web): «الملائكة في القرآن», «سنن الله في القرآن», «الجنة في القرآن», «سنة من سنن الله» on the home screen, share as image on every ayat-book page, «هل تعلم؟» from the Quran tab, 10 more «هل تعلم؟» facts, 17 more channels, 3 more reciters and 7 more riwayat
 
 - **«الملائكة في القرآن»** (/malaika, `assets/data/malaika.json`, `malaikaBook`): 57 places in 7 groups.

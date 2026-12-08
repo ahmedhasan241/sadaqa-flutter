@@ -16,7 +16,8 @@ import 'prophets.dart' show surahName;
 /// «نداءات المؤمنين» (nidaa.json), «نداءات للناس» (nidaa_nas.json), «سجدات التلاوة» (sajdat.json) and
 /// «حيوانات في القرآن» (hayawan.json), «نباتات وثمار في القرآن» (nabat.json), «أقسام القرآن» (aqsam.json),
 /// «أسئلة في القرآن» (asila.json), «وصايا القرآن» (wasaya.json), «نساء في القرآن» (nisaa.json),
-/// «الملائكة في القرآن» (malaika.json), «سنن الله في القرآن» (sunan.json) and «الجنة في القرآن» (jannah.json).
+/// «الملائكة في القرآن» (malaika.json), «سنن الله في القرآن» (sunan.json), «الجنة في القرآن» (jannah.json),
+/// «يوم القيامة في القرآن» (qiyama.json) and «آيات الكون في القرآن» (kawn.json). [AyatBooksScreen] lists them all.
 /// Each item names its ayat as [surah, from, to]; their text comes from the bundled
 /// mushaf, so what is shown is always the mushaf's own text.
 class AyatTopics {
@@ -182,6 +183,28 @@ const jannahBook = AyatTopics(
   noun: Noun('موضع واحد', 'موضعان', 'مواضع', 'موضعًا'),
 );
 
+const qiyamaBook = AyatTopics(
+  data: 'qiyama',
+  title: 'يوم القيامة في القرآن',
+  search: 'ابحث في مشاهد يوم القيامة',
+  readKey: 'qiyamaRead',
+  bodyTitle: 'عن الآيات',
+  colors: [Color(0xFF7A4A8C), Color(0xFF3E2450)],
+  icon: Icons.balance_rounded,
+  noun: Noun('موضع واحد', 'موضعان', 'مواضع', 'موضعًا'),
+);
+
+const kawnBook = AyatTopics(
+  data: 'kawn',
+  title: 'آيات الكون في القرآن',
+  search: 'ابحث في آيات الكون',
+  readKey: 'kawnRead',
+  bodyTitle: 'عن الآيات',
+  colors: [Color(0xFF1E5F9E), Color(0xFF0D2F52)],
+  icon: Icons.wb_sunny_rounded,
+  noun: Noun('موضع واحد', 'موضعان', 'مواضع', 'موضعًا'),
+);
+
 const sajdatBook = AyatTopics(
   data: 'sajdat',
   title: 'سجدات التلاوة',
@@ -195,7 +218,7 @@ const sajdatBook = AyatTopics(
 );
 
 /// Every book, in the order the search lists them.
-const ayatTopicBooks = [amthalBook, amakinBook, nidaaBook, nasBook, sajdatBook, hayawanBook, nabatBook, aqsamBook, asilaBook, wasayaBook, nisaaBook, malaikaBook, sunanBook, jannahBook];
+const ayatTopicBooks = [amthalBook, amakinBook, nidaaBook, nasBook, sajdatBook, hayawanBook, nabatBook, aqsamBook, asilaBook, wasayaBook, nisaaBook, malaikaBook, sunanBook, jannahBook, qiyamaBook, kawnBook];
 
 /// The quiz over every book at once («اختبار شامل»): only its title, colours and best-score key are used.
 const allTopicsBook = AyatTopics(
@@ -235,6 +258,101 @@ class _AllTopicsQuizScreenState extends State<AllTopicsQuizScreen> {
   @override
   Widget build(BuildContext context) =>
       items == null ? const LoadingPage(title: 'اختبار موضوعات القرآن') : AyatQuizScreen(book: allTopicsBook, items: items!);
+}
+
+/// «موضوعات القرآن»: every book in one list, each with how many of its items are read and its quiz's best score,
+/// and «اختبار شامل» over them all. Coming back from a book or the quiz reloads the counts.
+class AyatBooksScreen extends StatefulWidget {
+  const AyatBooksScreen({super.key});
+  @override
+  State<AyatBooksScreen> createState() => _AyatBooksScreenState();
+}
+
+class _AyatBooksScreenState extends State<AyatBooksScreen> {
+  /// Per book, in [ayatTopicBooks] order: (items, read, best quiz score).
+  List<(int, int, int)>? stats;
+  int allBest = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final v = await Future.wait([
+      for (final b in ayatTopicBooks)
+        Future.wait([Repo.load(b.data), Store.get<List>(b.readKey, []), Store.get<int>('${b.readKey}QuizBest', 0)]).then((x) {
+          final ids = {for (final it in topicItems(x[0] as Map)) '${it['id']}'};
+          return (ids.length, {for (final r in x[1] as List) '$r'}.where(ids.contains).length, x[2] as int);
+        }),
+    ]);
+    final best = await Store.get<int>('${allTopicsBook.readKey}QuizBest', 0);
+    if (!mounted) return;
+    setState(() {
+      stats = v;
+      allBest = best;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = stats;
+    if (s == null) return const LoadingPage(title: 'موضوعات القرآن');
+    return AppPage(title: 'موضوعات القرآن', children: [
+      HeroBanner(
+        title: 'موضوعات القرآن',
+        subtitle: 'كتب صغيرة يجمع كل منها آيات القرآن في موضوع واحد: لكل موضع آياته من المصحف ومعناه باختصار، ولكل كتاب اختبار.',
+        icon: Icons.collections_bookmark_rounded,
+        colors: const [Color(0xFF4E6B3A), Color(0xFF27391B)],
+        stats: [(ayatTopicBooks.length, 'كتابًا'), (s.fold(0, (a, e) => a + e.$1), 'موضعًا'), (s.fold(0, (a, e) => a + e.$2), 'قرأتها')],
+        child: AppButton(
+          allBest > 0 ? 'اختبار شامل (أفضل نتيجة ${toAr(allBest)}/${toAr(10)})' : 'اختبار شامل',
+          icon: Icons.quiz_rounded,
+          color: C.gold,
+          onPressed: () async {
+            await go(context, const AllTopicsQuizScreen());
+            _load();
+          },
+        ),
+      ),
+      for (var i = 0; i < ayatTopicBooks.length; i++) _row(ayatTopicBooks[i], s[i]),
+    ]);
+  }
+
+  Widget _row(AyatTopics b, (int, int, int) st) {
+    final (n, read, best) = st;
+    return AppCard(
+      padding: const EdgeInsets.all(S.md),
+      onTap: () async {
+        await go(context, AyatTopicsScreen(book: b));
+        _load();
+      },
+      child: Row(children: [
+        Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: n > 0 && read == n ? G.primary : b.colors)),
+          child: Icon(n > 0 && read == n ? Icons.check_rounded : b.icon, color: Colors.white),
+        ),
+        const SizedBox(width: S.md),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(b.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            Text(
+              [arCount(n, b.noun), if (read > 0) 'قرأت ${toAr(read)}', if (best > 0) 'أفضل نتيجة ${toAr(best)}/${toAr(math.min(10, n))}'].join('، '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 12.5),
+            ),
+            const SizedBox(height: 6),
+            LinearProgressIndicator(value: n == 0 ? 0 : read / n, color: b.colors.first, backgroundColor: C.border, minHeight: 5, borderRadius: BorderRadius.circular(99)),
+          ]),
+        ),
+        Icon(Icons.chevron_right_rounded, color: C.muted),
+      ]),
+    );
+  }
 }
 
 List<Map> topicItems(Map d) => ((d['items'] as List?) ?? const []).cast<Map>();

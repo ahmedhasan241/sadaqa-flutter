@@ -81,7 +81,7 @@ void main() {
     expect(all.any((it) => '${it['g']}'.startsWith('sunan:')), isTrue);
     expect(all.any((it) => '${it['g']}'.startsWith('jannah:')), isTrue);
     expect(topicQuestions(all, math.Random(11)).length, 10);
-    expect(ayatTopicBooks.length, 14);
+    expect(ayatTopicBooks.length, greaterThanOrEqualTo(14));
     expect(ayatTopicBooks.map((b) => b.readKey).toSet().length, ayatTopicBooks.length);
     expect(ayatTopicBooks.map((b) => b.data).toSet().length, ayatTopicBooks.length);
   });
@@ -140,7 +140,8 @@ void main() {
     final daghoush = reciters.firstWhere((r) => r.name == 'عبد الكريم الدغوش');
     expect(daghoush.moshaf.map((m) => m.name.split(' - ').first), containsAll(['ورش عن نافع', 'حفص عن عاصم']));
     expect(daghoush.moshaf.every((m) => m.surahs.length == 114), isTrue);
-    for (final n in ['ختمة الحرم المكي ١٤٤٧هـ (أئمة الحرم)', 'ختمة المسجد النبوي ١٤٤٥هـ (أئمة المسجد النبوي)']) {
+    // The Haram khatma 1447 left in v1.45: QuranicAudio already gives the same audio.
+    for (final n in ['ختمة المسجد النبوي ١٤٤٥هـ (أئمة المسجد النبوي)']) {
       expect(reciters.firstWhere((r) => r.name == n).moshaf.single.surahs.length, 114, reason: n);
     }
     expect(reciters.where((r) => r.name.contains('سيفيراجيتش')), isEmpty);
@@ -154,7 +155,8 @@ void main() {
     final attached = await attachedRecitations();
     expect(attached.length, greaterThanOrEqualTo(57));
     final sufi = attached.where((a) => a.$1 == '64').map((a) => a.$3.name.split(' - ').first).toSet();
-    expect(sufi, containsAll(['الدوري عن الكسائي', 'أبو الحارث عن الكسائي', 'شعبة عن عاصم']));
+    // Abu al-Harith and Shu'ba left in v1.45: QuranicAudio already gives the same audio.
+    expect(sufi, contains('الدوري عن الكسائي'));
     final yousef = attached.where((a) => a.$1 == '193').toList();
     expect(yousef.map((a) => a.$3.name).toSet().length, yousef.length);
     for (final r in ['قالون', 'خلاد', 'ابن وردان', 'قنبل', 'ابن ذكوان', 'أبو الحارث']) {
