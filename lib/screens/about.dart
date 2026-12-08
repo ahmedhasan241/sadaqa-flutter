@@ -1,9 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
 
 /// Shown in «المزيد» and here; keep in step with `version:` in pubspec.yaml.
 const appVersion = '1.47.0';
+
+/// The full policy, also linked from the App Store listing.
+const privacyUrl = 'https://sadaqa-zeta.vercel.app/privacy';
 
 /// «عن التطبيق»: free for the sake of Allah, and what is (and isn't) sent anywhere. Sources are credited on
 /// the screens that use them (library, mosques, hadith, each recitation), not listed here.
@@ -80,6 +84,14 @@ class AboutScreen extends StatelessWidget {
                   Expanded(child: Text(t, style: const TextStyle(fontSize: 14, height: 1.8))),
                 ]),
               ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () => launchUrl(Uri.parse(privacyUrl), mode: LaunchMode.externalApplication),
+                icon: const Icon(Icons.policy_rounded),
+                label: const Text('سياسة الخصوصية كاملة'),
+              ),
+            ),
           ]),
         ),
         AppButton(

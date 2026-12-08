@@ -1,0 +1,126 @@
+# «غَرْس» على App Store
+
+نسخة آيفون بتتبني على Mac من GitHub (`.github/workflows/ios.yml`)، لأن مفيش Mac هنا.
+- Bundle ID: `com.sadaqa.ghars`
+- آيفون بس (مش آيباد)، ومن iOS 15 وطالع.
+- رابط الخصوصية: https://sadaqa-zeta.vercel.app/privacy
+
+## ١. خطوات على موقع Apple (صاحب الحساب بس اللي يعملها)
+
+1. **سجّل الـ Bundle ID.** من developer.apple.com/account افتح Certificates, Identifiers & Profiles › Identifiers، ودوس **+** واختار App IDs ثم App.
+   - Description: `Ghars`
+   - Bundle ID: Explicit = `com.sadaqa.ghars`
+   - مفيش Capabilities محتاجة. دوس Continue ثم Register.
+2. **اعمل التطبيق في App Store Connect.** من appstoreconnect.apple.com افتح Apps، ودوس **+** ثم New App.
+   - Platform: iOS
+   - Name: `غَرْس` (لو الاسم محجوز جرّب `غَرْس - Ghars`)
+   - Primary Language: Arabic
+   - Bundle ID: `com.sadaqa.ghars`
+   - SKU: `ghars-ios`
+   - User Access: Full Access
+3. **اعمل مفتاح API للبناء.** من Users and Access › Integrations › App Store Connect API › Team Keys دوس **Generate API Key**.
+   - الاسم: `GitHub build`
+   - Access: **Admin**، عشان البناء يعمل شهادة التوقيع لوحده.
+   - نزّل ملف `AuthKey_XXXX.p8`. بيتنزل **مرة واحدة بس**، فاحفظه.
+   - انسخ **Key ID** و**Issuer ID** اللي فوق الجدول.
+4. **هات الـ Team ID.** من developer.apple.com/account افتح Membership details، وهتلاقي Team ID من ١٠ حروف.
+5. **حط الأسرار في GitHub.** من github.com/ahmedhasan241/sadaqa-flutter افتح Settings › Secrets and variables › Actions، ودوس **New repository secret** أربع مرات:
+
+   | Name | القيمة |
+   |---|---|
+   | `APPLE_TEAM_ID` | الـ Team ID |
+   | `ASC_KEY_ID` | الـ Key ID |
+   | `ASC_ISSUER_ID` | الـ Issuer ID |
+   | `ASC_KEY_P8` | افتح ملف `.p8` بالـ Notepad وانسخ النص كله، ومعاه سطري BEGIN وEND |
+
+6. **ارفع البناء.** من Actions › iOS › Run workflow علّم على **upload** ودوس Run.
+   - البناء بيظهر في App Store Connect › TestFlight بعد ١٥–٣٠ دقيقة.
+   - بعدها تقدر تجربه على آيفونك من تطبيق TestFlight.
+7. **إرسال للمراجعة.** املأ الصفحة باللي تحت، واختار البناء، ثم **Add for Review** و**Submit**. الخطوة دي إنت اللي تعملها.
+
+## ٢. صفحة التطبيق (جاهزة للنسخ)
+
+**Name** (٣٠ حرف كحد أقصى): `غَرْس`
+
+**Subtitle** (٣٠): `القرآن والأذكار ومواقيت الصلاة`
+
+**Promotional Text** (١٧٠):
+مجاني بالكامل لوجه الله: مصحف وتفسير، وأكثر من ١٥٠ قارئًا، ومواقيت الصلاة والأذان، والأذكار وحصن المسلم، وكتب الحديث، وركن للأطفال. بلا إعلانات ولا حساب.
+
+**Keywords** (١٠٠):
+`قرآن,مصحف,أذكار,أذان,مواقيت الصلاة,قبلة,دعاء,حصن المسلم,تفسير,حديث,تسبيح,رمضان,ختمة,إسلامي`
+
+**Description:**
+
+غَرْس — ازرع اليوم ما تحصده غدًا
+
+تطبيق إسلامي شامل، مجاني بالكامل لوجه الله تعالى: بلا إعلانات، ولا اشتراكات، ولا تبرعات، ولا حساب.
+
+القرآن الكريم
+• المصحف كاملًا، مع التفسير والبحث في كل آية
+• الاستماع لأكثر من ١٥٠ قارئًا بروايات متعددة
+• الختمة والورد اليومي وإحصاءات القراءة والتسميع بالكتابة
+• موضوعات القرآن: ٢٢ كتابًا، منها الجنة والنار والتوبة والعلم وقصص الأنبياء، ومع كلٍّ اختبار
+
+الصلاة
+• مواقيت الصلاة حسب موقعك وطريقة الحساب التي تختارها، وإمساكية رمضان
+• تنبيه الأذان وتنبيه قبل الصلاة وقبل الإقامة
+• اتجاه القبلة والمساجد القريبة
+
+الأذكار والأدعية
+• أذكار الصباح والمساء والنوم، وحصن المسلم كاملًا
+• موسوعة الأدعية من القرآن والسنة، ودعواتك الخاصة
+• المسبحة، والتذكير بالصلاة على النبي ﷺ
+
+العلم النافع
+• كتب الحديث مع البحث، والمكتبة الإسلامية
+• قصص الأنبياء والصحابة والسيرة، وهل تعلم؟
+• دروس من قنوات العلماء والقرّاء
+
+أحبابنا
+• أدعية للمتوفين، وأضف أسماء من فقدتهم ليدعو لهم المسلمون
+
+أدوات
+• حاسبة الزكاة، وحاسبة المواريث، والكفارات، ومحوّل التاريخ الهجري، ودليل العمرة والحج
+
+ركن الأطفال
+• حروف وقصص وألعاب وأذكار للصغار
+
+الخصوصية: لا نطلب حسابًا ولا نتتبعك، وبياناتك تبقى على جهازك.
+
+**Category:** Primary: Lifestyle. Secondary: Education.
+
+**Privacy Policy URL:** https://sadaqa-zeta.vercel.app/privacy
+
+**Support URL:** محتاج صفحة فيها وسيلة تواصل، زي بريد للدعم. (لسه ما اتحددش.)
+
+## ٣. أسئلة App Store Connect
+
+**App Privacy** (Data Collection: Yes):
+
+| النوع | الاستخدام | Linked to user | Tracking |
+|---|---|---|---|
+| User Content › Other User Content (الأسماء المنشورة في «ادع للجميع») | App Functionality | No | No |
+| Identifiers › Device ID (معرّف عشوائي) | App Functionality | No | No |
+| Diagnostics › Crash Data | App Functionality | No | No |
+| Location › Precise Location (لاسم المدينة والمساجد القريبة) | App Functionality | No | No |
+
+**باقي الأسئلة:**
+- **Age Rating:** مفيش عنف ولا محتوى للكبار. User-generated content: Yes، والمحتوى أسماء متوفين بس، ومعاها زر إبلاغ.
+- **Content Rights:** التطبيق بيعرض محتوى من أطراف تانية: تلاوات من Internet Archive وmp3quran، وقنوات YouTube في مشغل YouTube نفسه، والمصادر مذكورة في الشاشات.
+- **Encryption:** متجاوَب عليه في Info.plist (`ITSAppUsesNonExemptEncryption = NO`)، فمش هيتسأل.
+- **الاتحاد الأوروبي (DSA):** لو هتنزّله في أوروبا، اختار إنك non-trader، لأن التطبيق مجاني ومفيهوش أي تجارة.
+
+**App Review Information › Notes** (بالإنجليزي للمراجِع):
+
+> Ghars is a free Islamic app (Quran, prayer times, adhkar, hadith). No login is required, and every feature works without an account.
+> - Location is optional: it is used for prayer times, the qibla and nearby mosques. Without it, the user picks a city by name.
+> - User-generated content: the only thing users can publish is the name of a departed relative in «ادع للجميع» (the أحبابنا tab), so other users pray for them. Every published name has a report button (⋮ › «إبلاغ عن اسم غير لائق أو مكرر»); reported names are reviewed and removed in our admin dashboard.
+> - Notifications: the adhan alert plays the first 30 seconds of the call to prayer.
+> - Recitations stream from the Internet Archive and mp3quran.net; lessons are YouTube channels shown in YouTube's own player.
+
+## ٤. الفرق بين آيفون وأندرويد
+- **الأذان:** آيفون بيسمح بصوت تنبيه ٣٠ ثانية بس. فالأذان بيبقى أول نص دقيقة، وبيتجهز أسبوع قدّام، وكل ما تفتح التطبيق بيتجدد.
+- **التنبيهات المنتظرة:** آيفون بيحتفظ بـ ٦٤ بس. علشان كده الأذان واخد الأولوية، والتذكيرات التانية بتملا الباقي.
+- **«صلّي على محمد ﷺ»:** تنبيه واحد بيتكرر، ومبيقفش بالليل. توقّفه من الإعدادات أو من وضع التركيز في آيفون.
+- **مش موجود على آيفون:** منبهات الصلاة اللي بترن لحد ما توقفها، واختيار المؤذن، و«تنبيهاتي الخاصة»، وفحص وسجل التنبيهات، والتذكيرات المتنوعة كل كام دقيقة، وويدجت الشاشة الرئيسية. دول كلهم مبنيين على خدمات أندرويد.
