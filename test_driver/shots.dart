@@ -20,7 +20,7 @@ Future<void> main() async {
   await Player.init();
   Player.wire();
   await Appearance.load();
-  await Store.set('lastPage', 293); // the end of al-Isra and the start of al-Kahf: a full page with a surah title
+  await Store.set('lastPage', 562); // al-Mulk, its title at the top of the page
   await Prayer.setCity(const City('مكة المكرمة', 'SA', 21.4225, 39.8262));
   await loadRecentTiles();
   runApp(const SadaqaApp());
