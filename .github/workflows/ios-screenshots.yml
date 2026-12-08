@@ -1,0 +1,54 @@
+# The App Store screenshots of «غَرْس», taken on a 6.9-inch iPhone simulator on a GitHub Mac.
+# Run by hand (Actions › iOS screenshots › Run workflow); the pictures (1320×2868) are in the run's
+# "screenshots" artifact. The screens are listed in test_driver/shots_test.dart.
+name: iOS screenshots
+
+on:
+  workflow_dispatch:
+
+jobs:
+  shots:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+
+      - run: flutter pub get --enforce-lockfile
+
+      - name: Start a 6.9-inch iPhone
+        run: |
+          set -euo pipefail
+          RUNTIME=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and x["platform"]=="iOS"]; print(r[-1]["identifier"])')
+          echo "Runtime $RUNTIME"
+          UDID=""
+          for t in iPhone-17-Pro-Max iPhone-16-Pro-Max; do
+            UDID=$(xcrun simctl create shots "com.apple.CoreSimulator.SimDeviceType.$t" "$RUNTIME" 2>/dev/null) && { echo "Device $t"; break; }
+          done
+          [ -n "$UDID" ] || { echo "::error::No 6.9-inch iPhone simulator"; xcrun simctl list devicetypes; exit 1; }
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+
+      - name: Take the screenshots
+        env:
+          SHOTS_DIR: ${{ github.workspace }}/screenshots
+        run: flutter drive --target=test_driver/shots.dart --driver=test_driver/shots_test.dart -d "$SIM_UDID"
+
+      - name: Sizes
+        if: always()
+        run: sips -g pixelWidth -g pixelHeight -g hasAlpha screenshots/*.png || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots/
+          if-no-files-found: warn
