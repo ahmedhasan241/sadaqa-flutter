@@ -46,6 +46,29 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
 
+## New in v1.40.0 (Flutter only): «نداءات للناس», a quiz in every ayat book, 17 more reciters, ad-Duri for four mp3quran reciters, 8 more muezzins, 7 more «هل تعلم؟» facts
+
+- **«نداءات للناس»** (/nidaa-nas, `assets/data/nidaa_nas.json`, `nasBook`): 44 calls in 5 groups, counted as whole words from `quran.json`.
+  - The groups: «يا أيها الناس» 20, «يا بني آدم» 5, «يا أيها الإنسان» 2, «يا أهل الكتاب» 12, «يا عبادي/يا عباد» 5.
+  - Each group is in mushaf order, and a test re-counts every group from the mushaf. Whole words matter: «أمانيّ أهل الكتاب» (4:123) is not a call.
+  - «معنى النداء» is shortened from Ibn Kathir and as-Sa'di. It says when the call is the Prophet's ﷺ («قل يا أيها الناس») or Sulayman's (27:16). Banner: Saba 28.
+  - Tiles: the Quran tab (18 tiles) and «المزيد». It is also in the search places and the universal search (via `ayatTopicBooks`).
+- **«اختبر نفسك» in every ayat book** (`AyatQuizScreen`, `topicQuestions` in `ayat_topics.dart`): a gold button in the banner, with the best score (Store `<readKey>QuizBest`).
+  - Ten questions on ten different items. Each one asks either for the surah of the ayat shown, or for the title that fits the meaning shown.
+  - Wrong surahs come from the book's other surahs first. Wrong titles come from the same group first, so they look alike.
+  - Each choice stays on one line (scaled down, never wrapped). After an answer, the item's title and reference show.
+- **Reciters:**
+  - `extra_reciters.json` has 82 reciters (+17) and 103 recitations. Among them, محمد كريم راجح and أحمد الحداد each have 9 riwayat.
+  - Three surahs of every recitation answered 200. فضل حسن عباس was left out because his identity rests on an assumption.
+  - **ad-Duri 'an Abi 'Amr** for four reciters mp3quran has only in Hafs: الجهني (62), يوسف بن نوح (193), موسى بلال (161) and أحمد خليل شاهين (256). The files are on the Internet Archive.
+    - They are listed under `attach` in the same file and read by `attachedRecitations()`.
+    - `attachRecitations` adds each one to its mp3quran reciter by id, or by name if the id changed. It skips a riwaya the reciter already has, and when offline it shows the recitation as a reciter of its own.
+- **Muezzins: 110 (+8)**, from Algeria, Yemen, Qatar, Hail and Saudi Arabia. Every file answered 200 audio/mpeg at its expected size.
+  - Left out: سلمان العتيبي (his only label is a file name in a mixed upload) and محمد طه الجنيد (his country is a guess).
+- **«هل تعلم؟»: 232 (+7)**, on the calls and the sajdas. Each count was checked against `quran.json`.
+- The «السؤال التالي» arrow in the «المتشابهات» and «التجويد» quizzes pointed back; it now points forward (`arrow_forward_rounded`), like the other quizzes.
+- Tests: `test/content_v140_test.dart`.
+
 ## New in v1.39.0 (Flutter only): «أمثال القرآن», «أماكن في القرآن», «نداءات المؤمنين», «سجدات التلاوة», 21 more muezzins, 27 more channels, 14 more «هل تعلم؟» facts
 
 - **Four books of ayat on one screen**, `lib/screens/ayat_topics.dart`: `AyatTopicsScreen(book:)` with `amthalBook`, `amakinBook`, `nidaaBook` or `sajdatBook` (all four are in `ayatTopicBooks`, which the search walks). A book with no groups shows no chips.

@@ -412,7 +412,7 @@ class _MutashQuizScreenState extends State<MutashQuizScreen> {
         ),
       if (picked != null) ...[
         const SizedBox(height: S.sm),
-        AppButton(at == qs.length - 1 ? 'النتيجة' : 'السؤال التالي', icon: Icons.arrow_back_rounded, iconEnd: true, onPressed: () => setState(() {
+        AppButton(at == qs.length - 1 ? 'النتيجة' : 'السؤال التالي', icon: Icons.arrow_forward_rounded, iconEnd: true, onPressed: () => setState(() {
               at++;
               picked = null;
             })),

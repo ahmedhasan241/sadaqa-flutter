@@ -116,6 +116,34 @@ Future<List<Reciter>> extraReciters() async {
   ];
 }
 
+/// Recitations in another riwaya by reciters mp3quran already has (al-Juhani, Yusuf bin Nuh… in ad-Duri
+/// 'an Abi 'Amr), from `attach` in `assets/data/extra_reciters.json`: `to` is the reciter's mp3quran id.
+Future<List<(String to, String name, Moshaf moshaf)>> attachedRecitations() async {
+  final j = jsonDecode(await rootBundle.loadString('assets/data/extra_reciters.json')) as Map;
+  var id = 850000;
+  return [
+    for (final a in (j['attach'] as List? ?? const []))
+      (
+        '${a['to']}',
+        '${a['name']}',
+        Moshaf(id++, '${a['moshaf']['name']}', '${a['moshaf']['server']}', (a['moshaf']['surahs'] as List).join(','), source: '${a['moshaf']['src']}'),
+      ),
+  ];
+}
+
+/// Adds each [attachedRecitations] entry to its mp3quran reciter (by id, else by name), unless that reciter
+/// already has the riwaya; one whose reciter isn't in [list] (offline) shows as a reciter of its own.
+void attachRecitations(List<Reciter> list, List<(String, String, Moshaf)> attached) {
+  for (final (to, name, m) in attached) {
+    final r = list.where((r) => r.id == to).firstOrNull ?? list.where((r) => _plainName(r.name) == _plainName(name)).firstOrNull;
+    if (r == null) {
+      list.add(Reciter('x-attach-${m.id}', name, m.source ?? 'archive', [m]));
+    } else if (!r.moshaf.any((x) => riwayaOf(x) == riwayaOf(m) && styleOf(x) == styleOf(m))) {
+      r.moshaf.add(m);
+    }
+  }
+}
+
 class Reciters {
   static List<Reciter>? _all;
 
@@ -162,6 +190,7 @@ class Reciters {
     }
     final known2 = {...known, for (final r in extra) _plainName(r.name)};
     final own = [for (final r in await extraReciters()) if (!known2.contains(_plainName(r.name))) r];
+    attachRecitations(mp3.isEmpty ? own : mp3, await attachedRecitations());
     // Arabic names first (plain compareTo puts Latin letters before Arabic, so the few QuranicAudio
     // reciters without an Arabic name used to head the list).
     int latin(Reciter r) => RegExp(r'^[؀-ۿ]').hasMatch(r.name) ? 0 : 1;

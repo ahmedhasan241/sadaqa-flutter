@@ -657,6 +657,84 @@
    "licence": ""
   },
   {
+   "id": "mansour-al-salimi",
+   "nameAr": "منصور السالمي",
+   "nameEn": "Mansour al-Salimi",
+   "place": "السعودية",
+   "region": "gulf",
+   "url": "https://archive.org/download/adhan_202303/mansur-alsaalmaa.mp3",
+   "bytes": 2453260,
+   "seconds": 153,
+   "source": "Internet Archive",
+   "sourcePage": "https://archive.org/details/adhan_202303",
+   "licence": ""
+  },
+  {
+   "id": "yasser-al-hawri",
+   "nameAr": "ياسر عبد الله الحوري",
+   "nameEn": "Yasser Abdullah al-Hawri",
+   "place": "قطر",
+   "region": "gulf",
+   "url": "https://media.assabile.com/assabile/adhan_3435370/1e21d991e100.mp3",
+   "bytes": 3882513,
+   "seconds": 162,
+   "source": "Assabile",
+   "sourcePage": "https://www.assabile.com/adhan-call-prayer/qatar",
+   "licence": ""
+  },
+  {
+   "id": "hassan-khalfan",
+   "nameAr": "حسن خلفان",
+   "nameEn": "Hassan Khalfan",
+   "place": "قطر (جامع الإمام محمد بن عبد الوهاب)",
+   "region": "gulf",
+   "url": "https://media.assabile.com/assabile/adhan_3435370/ebdaa88540dd.mp3",
+   "bytes": 2867044,
+   "seconds": 179,
+   "source": "Assabile",
+   "sourcePage": "https://www.assabile.com/adhan-call-prayer/qatar",
+   "licence": ""
+  },
+  {
+   "id": "ali-hassan-abdulkhaliq",
+   "nameAr": "علي حسن عبد الخالق",
+   "nameEn": "Ali Hassan Abdulkhaliq",
+   "place": "قطر (جامع الإمام محمد بن عبد الوهاب)",
+   "region": "gulf",
+   "url": "https://media.assabile.com/assabile/adhan_3435370/27662a08c410.mp3",
+   "bytes": 5379519,
+   "seconds": 134,
+   "source": "Assabile",
+   "sourcePage": "https://www.assabile.com/adhan-call-prayer/qatar",
+   "licence": ""
+  },
+  {
+   "id": "nasser-al-abduljabbar",
+   "nameAr": "ناصر العبد الجبار",
+   "nameEn": "Nasser al-Abduljabbar",
+   "place": "قطر (جامع الإمام محمد بن عبد الوهاب)",
+   "region": "gulf",
+   "url": "https://media.assabile.com/assabile/adhan_3435370/f0c25ce57633.mp3",
+   "bytes": 6865607,
+   "seconds": 172,
+   "source": "Assabile",
+   "sourcePage": "https://www.assabile.com/adhan-call-prayer/qatar",
+   "licence": ""
+  },
+  {
+   "id": "muhammad-al-damardash",
+   "nameAr": "محمد الدمرداش",
+   "nameEn": "Muhammad al-Damardash",
+   "place": "حائل (جامع الملك فهد)",
+   "region": "gulf",
+   "url": "https://archive.org/download/Athan_Mawsoa_mp3/054-2.mp3",
+   "bytes": 2818908,
+   "seconds": 176,
+   "source": "Internet Archive",
+   "sourcePage": "https://archive.org/details/Athan_Mawsoa_mp3",
+   "licence": ""
+  },
+  {
    "id": "abdul-basit-abdus-samad",
    "nameAr": "عبد الباسط عبد الصمد",
    "nameEn": "Abdul Basit Abdus Samad",
@@ -1268,6 +1346,19 @@
    "low": true
   },
   {
+   "id": "abubakr-moumni",
+   "nameAr": "أبو بكر مومني",
+   "nameEn": "Abubakr Moumni",
+   "place": "الجزائر",
+   "region": "maghreb",
+   "url": "https://archive.org/download/collo16/%D8%A3%D8%AC%D9%85%D9%84%20%D8%A3%D8%B0%D8%A7%D9%86%20%D8%B3%D9%85%D8%B9%D8%AA%D9%87%20%D9%81%D9%8A%20%D8%AD%D9%8A%D8%A7%D8%AA%D9%8A%20%D9%85%D9%86%20%D8%A7%D9%84%D8%AC%D8%B2%D8%A7%D8%A6%D8%B1%20%D8%A8%D8%B5%D9%88%D8%AA%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D8%A7%D8%A8%D9%88%D8%A8%D9%83%D8%B1%20%D9%85%D9%88%D9%85%D9%86%D9%8A%2028%2011%202017.mp3",
+   "bytes": 4541684,
+   "seconds": 113,
+   "source": "Internet Archive",
+   "sourcePage": "https://archive.org/details/collo16",
+   "licence": ""
+  },
+  {
    "id": "yaseen-al-assaf",
    "nameAr": "ياسين العساف",
    "nameEn": "Yaseen al-Assaf",
@@ -1388,6 +1479,19 @@
    "source": "Internet Archive",
    "sourcePage": "https://archive.org/details/IshaAzanByMoazzambegMirza07092013",
    "licence": "https://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  {
+   "id": "wadi-hamadi-al-yamani",
+   "nameAr": "وديع حمادي اليمني",
+   "nameEn": "Wadi Hamadi al-Yamani",
+   "place": "اليمن",
+   "region": "other",
+   "url": "https://media.assabile.com/assabile/adhan_3435370/091fa01b11f4.mp3",
+   "bytes": 3206036,
+   "seconds": 200,
+   "source": "Assabile",
+   "sourcePage": "https://www.assabile.com/adhan-call-prayer",
+   "licence": ""
   }
  ]
 }

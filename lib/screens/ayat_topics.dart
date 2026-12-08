@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/quran_text.dart';
@@ -11,7 +12,7 @@ import 'mushaf.dart';
 import 'prophets.dart' show surahName;
 
 /// A book of topics anchored in ayat: «أمثال القرآن» (assets/data/amthal.json), «أماكن في القرآن» (amakin.json),
-/// «نداءات المؤمنين» (nidaa.json) and «سجدات التلاوة» (sajdat.json).
+/// «نداءات المؤمنين» (nidaa.json), «نداءات للناس» (nidaa_nas.json) and «سجدات التلاوة» (sajdat.json).
 /// Each item names its ayat as [surah, from, to]; their text comes from the bundled
 /// mushaf, so what is shown is always the mushaf's own text.
 class AyatTopics {
@@ -67,6 +68,17 @@ const nidaaBook = AyatTopics(
   noun: Noun('نداء واحد', 'نداءان', 'نداءات', 'نداءً'),
 );
 
+const nasBook = AyatTopics(
+  data: 'nidaa_nas',
+  title: 'نداءات للناس',
+  search: 'ابحث في النداءات',
+  readKey: 'nasRead',
+  bodyTitle: 'معنى النداء',
+  colors: [Color(0xFF2F5F7A), Color(0xFF17323F)],
+  icon: Icons.public_rounded,
+  noun: Noun('نداء واحد', 'نداءان', 'نداءات', 'نداءً'),
+);
+
 const sajdatBook = AyatTopics(
   data: 'sajdat',
   title: 'سجدات التلاوة',
@@ -80,7 +92,7 @@ const sajdatBook = AyatTopics(
 );
 
 /// Every book, in the order the search lists them.
-const ayatTopicBooks = [amthalBook, amakinBook, nidaaBook, sajdatBook];
+const ayatTopicBooks = [amthalBook, amakinBook, nidaaBook, nasBook, sajdatBook];
 
 List<Map> topicItems(Map d) => ((d['items'] as List?) ?? const []).cast<Map>();
 Map<String, String> topicGroups(Map d) => {for (final g in (d['groups'] as List?) ?? const []) '${g['id']}': '${g['title']}'};
@@ -89,6 +101,39 @@ Map<String, String> topicGroups(Map d) => {for (final g in (d['groups'] as List?
 String topicAyatText(Map item, Map<String, String> text) {
   final r = (item['ayat'] as List).cast<int>();
   return [for (var a = r[1]; a <= r[2]; a++) '${text['${r[0]}:$a'] ?? ''} ﴿${toAr(a)}﴾'].join(' ');
+}
+
+/// A question of a book's quiz: name the surah of an item's ayat ([bySurah]), or the title of what an item means.
+class TopicQuestion {
+  final Map item;
+  final bool bySurah;
+  final List<String> options;
+  final String answer;
+  const TopicQuestion(this.item, this.bySurah, this.options, this.answer);
+}
+
+/// [count] questions on different items, each with four different choices: the wrong surahs are other surahs of
+/// the book (then any), the wrong titles come from the item's group first, so they look alike.
+List<TopicQuestion> topicQuestions(List<Map> items, math.Random rnd, {int count = 10}) {
+  final titles = {for (final it in items) '${it['title']}'}.toList();
+  final bookSurahs = {for (final it in items) (it['ayat'] as List)[0] as int};
+  return [
+    for (final it in ([...items]..shuffle(rnd)).take(count))
+      () {
+        final s = (it['ayat'] as List)[0] as int;
+        final bySurah = rnd.nextBool();
+        if (bySurah) {
+          final near = [for (final k in bookSurahs) if (k != s) k]..shuffle(rnd);
+          final far = [for (var k = 1; k <= 114; k++) if (k != s && !bookSurahs.contains(k)) k]..shuffle(rnd);
+          final answer = surahName(s);
+          return TopicQuestion(it, true, [answer, for (final k in [...near, ...far].take(3)) surahName(k)]..shuffle(rnd), answer);
+        }
+        final answer = '${it['title']}';
+        final same = [for (final x in items) if (x['g'] == it['g'] && '${x['title']}' != answer) '${x['title']}']..shuffle(rnd);
+        final rest = [for (final t in titles) if (t != answer && !same.contains(t)) t]..shuffle(rnd);
+        return TopicQuestion(it, false, [answer, ...[...same, ...rest].take(3)]..shuffle(rnd), answer);
+      }(),
+  ];
 }
 
 /// «[البقرة: ١٧–١٨]».
@@ -107,6 +152,7 @@ class AyatTopicsScreen extends StatefulWidget {
 class _AyatTopicsScreenState extends State<AyatTopicsScreen> {
   Map? data;
   Set<String> read = {};
+  int best = 0;
   String q = '';
   String group = '';
 
@@ -117,11 +163,12 @@ class _AyatTopicsScreenState extends State<AyatTopicsScreen> {
   }
 
   Future<void> _load() async {
-    final v = await Future.wait([Repo.load(widget.book.data), Store.get<List>(widget.book.readKey, []), QuranText.load()]);
+    final v = await Future.wait([Repo.load(widget.book.data), Store.get<List>(widget.book.readKey, []), QuranText.load(), Store.get<int>('${widget.book.readKey}QuizBest', 0)]);
     if (!mounted) return;
     setState(() {
       data = v[0] as Map;
       read = {for (final x in v[1] as List) '$x'};
+      best = v[3] as int;
     });
   }
 
@@ -148,6 +195,15 @@ class _AyatTopicsScreenState extends State<AyatTopicsScreen> {
         icon: b.icon,
         colors: b.colors,
         stats: [(items.length, b.noun.many), (read.length, 'قرأتها')],
+        child: AppButton(
+          best > 0 ? 'اختبر نفسك (أفضل نتيجة ${toAr(best)}/${toAr(math.min(10, items.length))})' : 'اختبر نفسك',
+          icon: Icons.quiz_rounded,
+          color: C.gold,
+          onPressed: () async {
+            await go(context, AyatQuizScreen(book: b, items: items));
+            _load();
+          },
+        ),
       ),
       TextField(
         decoration: InputDecoration(hintText: b.search, prefixIcon: const Icon(Icons.search_rounded)),
@@ -288,5 +344,133 @@ class _AyatTopicScreenState extends State<AyatTopicScreen> {
       ),
       if (widget.sources.isNotEmpty) Text(widget.sources, style: mutedStyle.copyWith(fontSize: 11.5), textAlign: TextAlign.center),
     ]);
+  }
+}
+
+/// «اختبر نفسك»: ten questions on a book: which surah holds these ayat, or which title goes with this meaning.
+/// The best score is kept per book.
+class AyatQuizScreen extends StatefulWidget {
+  final AyatTopics book;
+  final List<Map> items;
+  const AyatQuizScreen({super.key, required this.book, required this.items});
+  @override
+  State<AyatQuizScreen> createState() => _AyatQuizScreenState();
+}
+
+class _AyatQuizScreenState extends State<AyatQuizScreen> {
+  List<TopicQuestion> qs = const [];
+  int at = 0, score = 0;
+  String? picked;
+
+  @override
+  void initState() {
+    super.initState();
+    QuranText.load().then((_) => mounted ? setState(_start) : null);
+  }
+
+  void _start() {
+    qs = topicQuestions(widget.items, math.Random());
+    at = 0;
+    score = 0;
+    picked = null;
+  }
+
+  Future<void> _pick(String a) async {
+    if (picked != null) return;
+    final right = a == qs[at].answer;
+    right ? HapticFeedback.lightImpact() : HapticFeedback.mediumImpact();
+    setState(() {
+      picked = a;
+      if (right) score++;
+    });
+    final key = '${widget.book.readKey}QuizBest';
+    if (at == qs.length - 1 && score > await Store.get<int>(key, 0)) await Store.set(key, score);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final b = widget.book;
+    if (qs.isEmpty) return LoadingPage(title: 'اختبار ${b.title}');
+    final done = at >= qs.length;
+    return Scaffold(
+      appBar: AppBar(title: Text('اختبار ${b.title}')),
+      body: ListView(padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 48), children: [
+        if (done) ...[
+          HeroBanner(
+            kicker: 'النتيجة',
+            title: '${toAr(score)} من ${toAr(qs.length)}',
+            subtitle: score >= qs.length * 0.8 ? 'ما شاء الله! واصل القراءة والتدبر.' : 'اقرأ ما أخطأت فيه من القائمة، ثم أعد المحاولة.',
+            icon: Icons.emoji_events_rounded,
+            colors: b.colors,
+          ),
+          const SizedBox(height: S.md),
+          AppButton('اختبار جديد', icon: Icons.refresh_rounded, onPressed: () => setState(_start)),
+        ] else
+          ..._question(qs[at]),
+      ]),
+    );
+  }
+
+  List<Widget> _question(TopicQuestion q) {
+    final it = q.item;
+    return [
+      Row(children: [
+        Text('السؤال ${toAr(at + 1)} من ${toAr(qs.length)}', style: mutedStyle),
+        const Spacer(),
+        Text('صحيح: ${toAr(score)}', style: TextStyle(color: C.primary, fontWeight: FontWeight.w800)),
+      ]),
+      const SizedBox(height: S.sm),
+      LinearProgressIndicator(value: (at + (picked == null ? 0 : 1)) / qs.length, minHeight: 6, borderRadius: BorderRadius.circular(9)),
+      const SizedBox(height: S.md),
+      Container(
+        padding: const EdgeInsets.all(S.md),
+        decoration: BoxDecoration(color: C.paper, borderRadius: BorderRadius.circular(R.lg), border: Border.all(color: C.border)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(q.bySurah ? 'في أي سورة هذه الآيات؟' : 'ما العنوان الذي يناسب هذا المعنى؟', textAlign: TextAlign.center, style: TextStyle(color: C.muted, fontWeight: FontWeight.w700)),
+          const SizedBox(height: S.sm),
+          q.bySurah
+              ? Text(topicAyatText(it, QuranText.text!), textAlign: TextAlign.center, style: quranStyle.copyWith(fontSize: 20))
+              : Text('${it['body'] ?? ''}', style: bodyStyle.copyWith(fontSize: 15.5, height: 1.9)),
+          if (picked != null) ...[
+            const SizedBox(height: S.sm),
+            Text('${it['title'] ?? ''} ${topicRef(it)}', textAlign: TextAlign.center, style: TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 13)),
+          ],
+        ]),
+      ),
+      const SizedBox(height: S.md),
+      for (final o in q.options)
+        Padding(
+          padding: const EdgeInsets.only(bottom: S.sm),
+          child: AppCard(
+            onTap: picked == null ? () => _pick(o) : null,
+            color: picked == null
+                ? null
+                : o == q.answer
+                    ? C.primarySoft
+                    : o == picked
+                        ? C.roseSoft
+                        : null,
+            padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.md),
+            child: Row(children: [
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(o, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                ),
+              ),
+              if (picked != null && o == q.answer) Icon(Icons.check_circle_rounded, color: C.primary),
+              if (picked == o && o != q.answer) Icon(Icons.cancel_rounded, color: C.danger),
+            ]),
+          ),
+        ),
+      if (picked != null) ...[
+        const SizedBox(height: S.sm),
+        AppButton(at == qs.length - 1 ? 'النتيجة' : 'السؤال التالي', icon: Icons.arrow_forward_rounded, iconEnd: true, onPressed: () => setState(() {
+              at++;
+              picked = null;
+            })),
+      ],
+    ];
   }
 }

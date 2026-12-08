@@ -189,6 +189,7 @@ Widget? routeFor(String path) {
     '/amthal' => const AyatTopicsScreen(book: amthalBook),
     '/amakin' => const AyatTopicsScreen(book: amakinBook),
     '/nidaa' => const AyatTopicsScreen(book: nidaaBook),
+    '/nidaa-nas' => const AyatTopicsScreen(book: nasBook),
     '/sajdat' => const AyatTopicsScreen(book: sajdatBook),
     '/sunnah-stories' => const SunnahStoriesScreen(),
     '/shamail' => const ShamailScreen(),
