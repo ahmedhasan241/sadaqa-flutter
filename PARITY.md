@@ -46,6 +46,69 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
 
+## New in v1.46.0 (app and web): «محمد ﷺ في القرآن», «القلوب في القرآن», «الشيطان في القرآن», «حاسبة المواريث», 10 more «هل تعلم؟» facts, 14 more channels and 9 more reciters in 24 riwayat
+
+- **«محمد ﷺ في القرآن»** (/rasul, `assets/data/rasul.json`, `rasulBook`): 59 places in 8 groups.
+  - The groups: اسمه وصفاته 8, رسالته وعمومها 7, نداء الله له 6, مواساته وتثبيته 8, من سيرته في القرآن 10, حقوقه على أمته 9, خصائصه وفضله 7, أزواجه وبيته 4.
+  - Banner: «وما أرسلناك إلا رحمة للعالمين» (21:107). They cite al-Bukhari 15, 335, 614, 1241, 3532, 3535, 3653, 4612, 4837 and 4964.
+- **«القلوب في القرآن»** (/qulub, `assets/data/qulub.json`, `qulubBook`): 60 places in 8 groups.
+  - The groups: القلب السليم ومكانته 6, الذكر وطمأنينة القلوب 6, أمراض القلوب 9, الختم والطبع والأقفال 8, هداية القلب وثباته 8, الأخوة وسلامة الصدور 7, أعمال القلوب 8, القلوب بين يدي الله 8.
+  - Banner: «إن في ذلك لذكرى لمن كان له قلب أو ألقى السمع وهو شهيد» (50:37). They cite al-Bukhari 1, 16, 33, 52, 4547, 4889, 5269, 6065, 6407 and 7391.
+- **«الشيطان في القرآن»** (/shaytan, `assets/data/shaytan.json`, `shaytanBook`): 55 places in 7 groups.
+  - The groups: عداوته وقسمه على الإغواء 9, خطواته ومداخله 9, تزيين الباطل وإلقاء الشبهات 6, أولياؤه وقرناؤه 7, مع آدم وفي القصص 10, الحصن منه 8, تبرّؤه وعاقبة أتباعه 6.
+  - Banner: «ولا يصدنكم الشيطان إنه لكم عدو مبين» (43:62). They cite al-Bukhari 3210, 3271, 3276, 3292, 3293, 5017, 6115, 6290 and 7072.
+- The bodies of all three are shortened from Ibn Kathir and as-Sa'di. Every al-Bukhari number was checked on the hadith server, and I read all 174 items.
+- No ayah of the three new books is in any other book, and no banner ayah is one of its book's items. Tests check both. All three are in `ayatTopicBooks` (now 19, 945 items), so each has a quiz, search, read ticks and a place in «موضوعات القرآن» and «اختبار شامل».
+- **«حاسبة المواريث»** (/mawarith, `lib/util/mawarith.dart` for the rules, `lib/screens/mawarith.dart` for the screen):
+  - Who died (a man or a woman), the estate, the spouse, then counters for the heirs: children and grandchildren (through sons), parents and grandparents, and behind «الإخوة والأعمام» full, paternal and maternal siblings, nephews, uncles and cousins (through the father's line). 23 kinds of heir in all.
+  - It works in exact fractions and follows the majority view: الحجب، الفروض، التعصيب (sisters become residuaries with daughters), العمريتان، المشتركة (the Maliki and Shafi'i view, with a note that the Hanafis and Hanbalis give the full brothers nothing), العول، and الرد (never to a spouse).
+  - It shows أصل المسألة, what it rose to after العول, what it ends at (تصح من), each heir's share with the reason, its sahm, percentage and amount, who is blocked and by whom, what is left with no heir, and notes. The share can be sent as text, and «آيات المواريث» opens the Mushaf at an-Nisa' 11.
+  - A grandfather with full or paternal siblings is not computed, because the scholars differ there; it says so and points to a scholar. So do a husband and a wife together.
+  - The banner hadith is «ألحقوا الفرائض بأهلها، فما بقي فهو لأولى رجل ذكر» (al-Bukhari 6732). It always ends with: the estate is divided after the burial costs, the debts, and a will of up to a third to a non-heir.
+  - `test/mawarith_test.dart` holds 22 textbook cases: al-Minbariyya (24 rising to 27), the two Umariyyas, Ibn Mas'ud's case (al-Bukhari 6736), radd in quarters and fifths, al-Mushtaraka, the blocking chain, the grandmothers, and every result summing to one.
+  - It is in «المزيد» › «أدوات» after «حاسبة الزكاة», and in the search. «قضاء الفوائت» moved from «عبادات» to «أدوات».
+- **Quran tab: 39 tiles** (13 full rows): the three books after «آيات الكون». «المزيد» › «القرآن» has the same three, and the search has all four places. «اختبار شامل» also matches النبي، القلوب and الشيطان.
+- **«هل تعلم؟»: 287 (+10)** (q105–q114). Every count is of whole words in `quran.json` (`scratchpad/dyk/c146.js`), and a test counts them again:
+  - «محمد» 4 times and «أحمد» once.
+  - «يا أيها النبي» 13 times in 6 surahs, «يا أيها الرسول» twice in al-Ma'ida; he is never called by his name.
+  - «سراجًا» 4 times: three for the sun, once for the Prophet ﷺ.
+  - The heart (قلب، قلبين، قلوب with their endings) 132 times in 43 surahs; «قلوبهم» 65 of them.
+  - «بقلب سليم» twice.
+  - «عليم بذات الصدور» 12 times in 11 surahs.
+  - «إبليس» 11 times in 9 surahs.
+  - «الشيطان» 70 times and «الشياطين» 18 times.
+  - «خطوات الشيطان» 5 times in 3 surahs.
+  - «وسوس» and «الوسواس» 5 times in 4 surahs.
+- **Channels: 337 (+14).** I fetched each new feed again before the merge: status 200, 15 videos, newest at most 37 days old.
+  - العلماء والدعاة +4: أ.د. غازي العتيبي، الشيخ عبد الله القصير، الشيخ صالح اللحيدان، الشيخ عبد الله الغديان. The last two are Kibar al-Ulama project channels, like the app's Ibn Baz and العباد.
+  - القرّاء والتلاوات +6: عبد العزيز العسيري، طه الفشني، عبد القادر العثمان، محمد عبد الحكيم العبد الله (Warsh and Shu'ba)، عمر الدريويز، عبد العزيز الأحمد.
+  - المؤسسات الدينية +3: إذاعة نداء الإسلام، قناة المجد للقرآن الكريم، شبكة الألوكة.
+  - بالإنجليزية +1: EPIC Masjid.
+  - I left out five of the agent's 19:
+    - مصطفى الشريف, الفريح and الهندي: weak or unshown ties.
+    - Al-Maqasid: sung poetry.
+    - روضة للأطفال: its songs could not be checked, and it has had no upload for 166 days.
+  - The agent's report is in `scratchpad/ch8/`.
+- **Reciters: 147 bundled (+9) and 61 attached riwayat; 25,373 files** (`assets/data/extra_reciters.json`, all from the Internet Archive, mirroring eTilawa, with identities from Midad's scholar pages):
+  - عدين شهزاد رحمن (Shu'ba, Warsh from al-Azraq, al-Bazzi, al-Duri from Abu Amr, Khalaf, Khallad), محمد بن عمر الجنايني (Hafs, Qalun, Warsh, al-Duri), عبد الله بن صالح العبيد (Warsh, Khalaf), عثمان الصديقي (Hafs, Susi), حازم خليل غريب (al-Bazzi, Qunbul), ياسر العتبي (Susi, Ruways), أحمد بن مهيوب المجيدي (Hafs, Qalun), محمد بن يحيى الطاهر (Qalun, Ibn Dhakwan), رياض عدنان الصعب (Qalun, al-Bazzi).
+  - All 2,728 new files answered `206 audio/mpeg` with the size archive.org lists, at 66–192 kbps. Files cut short were left out: 7 surahs across 4 sets. No set matches a QuranicAudio, mp3quran or bundled set. I fetched the first, middle and last surah of all 24 sets again: 72 of 72.
+  - Left out:
+    - أحمد عيسى الحبيب: files that end on whole minutes, with long silences.
+    - الطاهر's Hafs and al-Duri from al-Kisa'i: the two share the same files.
+    - المجيدي's Khalaf: its labels conflict.
+    - هتلان الهتلان: 32 kbps.
+    - The agent's report is in `scratchpad/rec9/`.
+- Tests: `test/content_v146_test.dart` and `test/mawarith_test.dart`. `test/content_v145_test.dart` now asks for at least 16 books, not exactly 16.
+
+### The web (sadaqa/, v1.46.0)
+- The three books are in `AYAT_BOOKS` (`src/ayat/books.ts`), with routes `app/rasul.tsx`, `app/qulub.tsx` and `app/shaytan.tsx`, item pages and quizzes. They are also in «المزيد» › «موضوعات القرآن», in `SEARCH_PLACES`, and in «موضوعات القرآن».
+- «حاسبة المواريث» is `app/mawarith.tsx` with the rules in `src/mawarith.ts`, a port of the Dart rules. `npx tsx scripts/mawarith-check.ts` runs the same textbook cases. It is in «المزيد» after «حاسبة الزكاة» and in `SEARCH_PLACES`.
+- Both screens say «نصيبه، نصيبها، نصيبهما، نصيبهم، نصيبهن» and «لكل واحد / واحدة» to agree with the heir.
+- `rasul.json`, `qulub.json`, `shaytan.json` and `did_you_know.json` are byte-identical to `assets/data`. `DATA_VERSION` is 3, so phones that kept the old copies fetch them again.
+- `src/data/channels.ts` has the same 337 channels as `assets/data/channels.json` (`scratchpad/cmpch.js`: 0 differences).
+- `public/data/extra_reciters.json` is byte-identical to the app's.
+- `APP_VERSION` is 1.46.0.
+
 ## New in v1.45.0 (app and web): «يوم القيامة في القرآن», «آيات الكون في القرآن», «موضوعات القرآن» (every ayat book in one list), 10 more «هل تعلم؟» facts, 17 more channels (one taken out), 6 more reciters and 6 more riwayat (three duplicate sets taken out)
 
 - **«يوم القيامة في القرآن»** (/qiyama, `assets/data/qiyama.json`, `qiyamaBook`): 90 places in 8 groups.

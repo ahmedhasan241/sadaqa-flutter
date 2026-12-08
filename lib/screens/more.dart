@@ -204,6 +204,9 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFF3A9A72), Color(0xFF1C5A40)], icon: Icons.local_florist_rounded, label: 'الجنة في القرآن', onTap: () => go(context, routeFor('/jannah')!)),
           Tile(colors: const [Color(0xFF7A4A8C), Color(0xFF3E2450)], icon: Icons.balance_rounded, label: 'يوم القيامة في القرآن', onTap: () => go(context, routeFor('/qiyama')!)),
           Tile(colors: const [Color(0xFF1E5F9E), Color(0xFF0D2F52)], icon: Icons.wb_sunny_rounded, label: 'آيات الكون في القرآن', onTap: () => go(context, routeFor('/kawn')!)),
+          Tile(colors: const [Color(0xFF2E7D5B), Color(0xFF16402E)], icon: Icons.light_rounded, label: 'محمد ﷺ في القرآن', onTap: () => go(context, routeFor('/rasul')!)),
+          Tile(colors: const [Color(0xFFB04A5A), Color(0xFF6B2531)], icon: Icons.favorite_rounded, label: 'القلوب في القرآن', onTap: () => go(context, routeFor('/qulub')!)),
+          Tile(colors: const [Color(0xFF4A4F6B), Color(0xFF23263A)], icon: Icons.shield_rounded, label: 'الشيطان في القرآن', onTap: () => go(context, routeFor('/shaytan')!)),
           Tile(colors: const [Color(0xFF7A5A1E), Color(0xFF45320F)], icon: Icons.quiz_rounded, label: 'اختبار شامل', onTap: () => go(context, routeFor('/ayat-quiz')!)),
           Tile(colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], icon: Icons.edit_note_rounded, label: 'التسميع بالكتابة', onTap: () => go(context, routeFor('/recite-write')!)),
           Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.auto_stories_rounded, label: 'ورد البقرة اليومي', onTap: () => go(context, routeFor('/baqara')!)),
@@ -237,7 +240,6 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFF2B3A6B), Color(0xFF0B1226)], icon: Icons.healing_rounded, label: 'الرقية الشرعية', onTap: () => go(context, const RuqyahScreen())),
           Tile(colors: const [Color(0xFF3F5527), Color(0xFF26331A)], icon: Icons.volunteer_activism_rounded, label: 'أدعية القرآن', onTap: () => go(context, const QuranDuasScreen())),
           Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.workspace_premium_rounded, label: 'أعمال بأجور عظيمة', onTap: () => go(context, const DeedsScreen())),
-          Tile(colors: const [Color(0xFF3F5527), Color(0xFF26331A)], icon: Icons.history_rounded, label: 'قضاء الفوائت', onTap: () => go(context, const QadaScreen())),
         ]),
         ('أدوات ومحفوظات', null, null, [
           Tile(colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], icon: Icons.manage_search_rounded, label: 'البحث الشامل', onTap: () => go(context, const UniversalSearchScreen())),
@@ -245,6 +247,8 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], icon: Icons.event_repeat_rounded, label: 'محوّل التاريخ', onTap: () => go(context, const DateConverterScreen())),
           Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.card_giftcard_rounded, label: 'بطاقات التهنئة', onTap: () => go(context, routeFor('/greetings')!)),
           Tile(colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], icon: Icons.calculate_rounded, label: 'حاسبة الزكاة', onTap: () => go(context, const ZakatScreen())),
+          Tile(colors: const [Color(0xFF4A5D23), Color(0xFF2F3C17)], icon: Icons.account_balance_rounded, label: 'حاسبة المواريث', onTap: () => go(context, routeFor('/mawarith')!)),
+          Tile(colors: const [Color(0xFF3F5527), Color(0xFF26331A)], icon: Icons.history_rounded, label: 'قضاء الفوائت', onTap: () => go(context, const QadaScreen())),
           Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.explore_rounded, label: 'القبلة', onTap: () => go(context, const QiblaScreen())),
         ]),
         ('العلم والمعرفة', 'more-knowledge', 6, [

@@ -3,7 +3,7 @@ import '../theme.dart';
 import '../widgets/ui.dart';
 
 /// Shown in «المزيد» and here; keep in step with `version:` in pubspec.yaml.
-const appVersion = '1.45.0';
+const appVersion = '1.46.0';
 
 /// «عن التطبيق»: free for the sake of Allah, and what is (and isn't) sent anywhere. Sources are credited on
 /// the screens that use them (library, mosques, hadith, each recitation), not listed here.

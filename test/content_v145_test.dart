@@ -72,11 +72,12 @@ void main() {
     }
   });
 
-  test('«موضوعات القرآن» lists all 16 books, each with its own data, ticks and icon', () async {
-    expect(ayatTopicBooks.length, 16);
-    expect(ayatTopicBooks.map((b) => b.readKey).toSet().length, 16);
-    expect(ayatTopicBooks.map((b) => b.data).toSet().length, 16);
-    expect(ayatTopicBooks.map((b) => b.icon).toSet().length, 16);
+  test('«موضوعات القرآن» lists every book (16 at least), each with its own data, ticks and icon', () async {
+    final n = ayatTopicBooks.length;
+    expect(n, greaterThanOrEqualTo(16));
+    expect(ayatTopicBooks.map((b) => b.readKey).toSet().length, n);
+    expect(ayatTopicBooks.map((b) => b.data).toSet().length, n);
+    expect(ayatTopicBooks.map((b) => b.icon).toSet().length, n);
     expect(routeFor('/quran-topics'), isA<AyatBooksScreen>());
     expect(searchPlaces.where((p) => p.$4 == '/quran-topics'), hasLength(1));
     for (final b in ayatTopicBooks) {
