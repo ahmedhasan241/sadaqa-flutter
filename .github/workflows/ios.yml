@@ -1,0 +1,87 @@
+# The iPhone build of «غَرْس», on a GitHub Mac (there is no Mac here).
+#
+# - Run by hand (Actions › iOS › Run workflow) with "upload" off: builds the app without signing,
+#   to check that it compiles for iOS.
+# - With "upload" on: signs with an App Store Connect API key and sends the build to App Store
+#   Connect, where it shows in TestFlight. Needs these repository secrets:
+#     APPLE_TEAM_ID   the 10-character Team ID (developer.apple.com › Membership details)
+#     ASC_KEY_ID      the API key's Key ID
+#     ASC_ISSUER_ID   the Issuer ID shown above the keys
+#     ASC_KEY_P8      the whole text of the AuthKey_XXXX.p8 file
+#   The key needs the Admin role, so Xcode can make the distribution certificate and profile itself.
+# The build number is the one in pubspec.yaml followed by this run's number (58.7, 58.8 …), so every
+# upload of the same version is newer than the last.
+name: iOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Sign and upload to App Store Connect (TestFlight)
+        type: boolean
+        default: false
+  push:
+    branches: [master]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+
+      - name: Versions
+        run: |
+          xcodebuild -version
+          flutter --version
+
+      - run: flutter pub get --enforce-lockfile
+
+      - name: Build without signing
+        if: ${{ !inputs.upload }}
+        run: flutter build ios --release --no-codesign
+
+      - name: Sign and upload
+        if: ${{ inputs.upload }}
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          for v in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            if [ -z "${!v}" ]; then echo "::error::The repository secret $v is missing"; exit 1; fi
+          done
+          KEY="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          BUILD="$(sed -n 's/^version: .*+\([0-9]*\)$/\1/p' pubspec.yaml).${{ github.run_number }}"
+          echo "Build number $BUILD"
+          flutter build ios --release --config-only --build-number "$BUILD"
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic "${AUTH[@]}" archive
+          cat > "$RUNNER_TEMP/export.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
+          rm -f "$KEY"
+          echo "### Uploaded build $BUILD to App Store Connect" >> "$GITHUB_STEP_SUMMARY"

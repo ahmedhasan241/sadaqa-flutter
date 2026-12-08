@@ -9,6 +9,7 @@ import '../services/settings.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../util/platform.dart';
 import '../widgets/ui.dart';
 import '../routes.dart';
 import 'about.dart';
@@ -86,7 +87,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           if (msg != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(msg!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white))),
         ]),
       ),
-      if (!exact)
+      if (!exact && androidAlerts)
         AppCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const Text('⏰ الأذان في وقته بالضبط', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
@@ -185,6 +186,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ]),
       ),
       const SectionTitle('الصلاة'),
+      if (androidAlerts) ...[
       AppCard(
         padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: S.sm),
         child: Column(children: [
@@ -232,10 +234,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Icon(Icons.chevron_right_rounded, color: C.muted),
         ]),
       ),
+      ],
       AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SwitchRow(label: 'تنبيه عند دخول وقت كل صلاة', sub: 'الفجر، الظهر (الجمعة يوم الجمعة)، العصر، المغرب، العشاء', value: v.prayers, onChanged: (x) => _update((s) => s.prayers = x)),
           if (v.prayers) ...[
+            if (androidAlerts) ...[
             gap,
             SwitchRow(
               label: 'التنبيه يبقى حتى تصلي',
@@ -243,21 +247,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
               value: v.prayerSticky,
               onChanged: (x) => _update((s) => s.prayerSticky = x),
             ),
+            ],
             gap,
             _choice<int>('إن لم تسجّل الصلاة ذكّرني بعد', v.prayerNag, const [(0, 'بدون'), (10, '١٠ د'), (15, '١٥ د'), (20, '٢٠ د'), (30, '٣٠ د')], (x) => _update((s) => s.prayerNag = x)),
             if (v.prayerNag > 0) Text('تذكيران بعد الأذان — «هل صلّيت؟» ثم «لا تؤخّر صلاتك» — ويتوقفان فور تسجيل الصلاة.', style: mutedStyle),
             gap,
             _choice<String>('صوت تنبيه الصلاة', v.prayerSound, [('adhan', '🕌 الأذان'), ..._sounds], (x) => _update((s) => s.prayerSound = x)),
+            if (onIOS && v.prayerSound == 'adhan') Text('على آيفون يُسمَع أول نصف دقيقة من الأذان مع التنبيه، وهذا أقصى ما يسمح به النظام.', style: mutedStyle),
             gap,
             _choice<int>('تنبيه قبل الأذان', v.preReminder, const [(0, 'بدون'), (5, '٥ د'), (10, '١٠ د'), (15, '١٥ د'), (30, '٣٠ د')], (x) => _update((s) => s.preReminder = x)),
             gap,
             _choice<int>('الإقامة بعد الأذان', v.iqama, const [(5, '٥ د'), (10, '١٠ د'), (15, '١٥ د'), (20, '٢٠ د'), (25, '٢٥ د'), (30, '٣٠ د')], (x) => _update((s) => s.iqama = x)),
             SwitchRow(label: 'تنبيه قبل الإقامة', sub: 'قبل الإقامة بدقيقتين، والعدّاد يظهر في الرئيسية', value: v.iqamaAlert, onChanged: (x) => _update((s) => s.iqamaAlert = x)),
             gap,
-            AppButton('جرّب تنبيه الصلاة (بالأزرار)', outline: true, icon: Icons.notifications_active_rounded, onPressed: () => _test('prayer')),
+            AppButton(androidAlerts ? 'جرّب تنبيه الصلاة (بالأزرار)' : 'جرّب تنبيه الصلاة', outline: true, icon: Icons.notifications_active_rounded, onPressed: () => _test('prayer')),
           ],
         ]),
       ),
+      if (androidAlerts) ...[
       const SectionTitle('تذكيرات متنوعة طوال اليوم'),
       AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -274,6 +281,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ]),
       ),
+      ],
       const SectionTitle('الصلاة على النبي ﷺ'),
       AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

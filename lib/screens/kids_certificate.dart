@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../util/platform.dart';
 import '../widgets/kids_ui.dart';
 import '../widgets/motion.dart';
 import '../widgets/share_card.dart' show appLink;
@@ -52,8 +53,8 @@ class _KidsCertificateScreenState extends State<KidsCertificateScreen> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final f = await _render();
-      if (!await Gal.hasPermission(toAlbum: true)) await Gal.requestPermission(toAlbum: true);
-      await Gal.putImage(f.path, album: 'Sadaqa');
+      if (!await Gal.hasPermission(toAlbum: !onIOS)) await Gal.requestPermission(toAlbum: !onIOS);
+      await Gal.putImage(f.path, album: onIOS ? null : 'Sadaqa');
       messenger.showSnackBar(const SnackBar(content: Text('حُفظت الشهادة في المعرض ✓')));
     } catch (_) {
       messenger.showSnackBar(const SnackBar(content: Text('تعذّر الحفظ — اسمح للتطبيق بالوصول إلى الصور')));

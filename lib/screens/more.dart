@@ -3,6 +3,7 @@ import '../routes.dart';
 import '../services/tracker.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../util/platform.dart';
 import '../widgets/motion.dart';
 import '../widgets/ui.dart';
 import 'azkar.dart';
@@ -226,7 +227,7 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.accessibility_new_rounded, label: 'دليل الصلاة', onTap: () => go(context, const PrayerGuideScreen())),
           Tile(colors: const [Color(0xFF3F5527), Color(0xFF26331A)], icon: Icons.fingerprint_rounded, label: 'المسبحة', onTap: () => go(context, const TasbihScreen())),
           Tile(colors: const [Color(0xFF3F5527), Color(0xFF26331A)], icon: Icons.local_library_rounded, label: 'موسوعة الأدعية', onTap: () => go(context, const DuaLibraryScreen())),
-          Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.alarm_rounded, label: 'منبهات الصلاة', onTap: () => go(context, routeFor('/alarms')!)),
+          if (androidAlerts) Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.alarm_rounded, label: 'منبهات الصلاة', onTap: () => go(context, routeFor('/alarms')!)),
           Tile(colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], icon: Icons.mosque_rounded, label: 'المساجد القريبة', onTap: () => go(context, routeFor('/mosques')!)),
           Tile(colors: const [Color(0xFF7BA05B), Color(0xFF4E7034)], icon: Icons.flight_takeoff_rounded, label: 'دليل العمرة والحج', onTap: () => go(context, routeFor('/manasik')!)),
           Tile(colors: const [Color(0xFF24486B), Color(0xFF12273D)], icon: Icons.nights_stay_rounded, label: 'صيام التطوع', onTap: () => go(context, routeFor('/fasting')!)),

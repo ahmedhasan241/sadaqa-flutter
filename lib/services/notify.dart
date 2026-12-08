@@ -76,7 +76,11 @@ class Notify {
       tz.setLocalLocation(tz.getLocation('Africa/Cairo'));
     }
     await _plugin.initialize(
-      settings: const InitializationSettings(android: AndroidInitializationSettings(_icon)),
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings(_icon),
+        // iPhone: permission is asked when reminders are turned on (sync(ask: true)), not at launch.
+        iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
+      ),
       onDidReceiveNotificationResponse: (r) async {
         if (await _handleAction(r)) return;
         final p = r.payload ?? '';
@@ -109,8 +113,14 @@ class Notify {
   static AndroidFlutterLocalNotificationsPlugin? get _android =>
       _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
 
+  static IOSFlutterLocalNotificationsPlugin? get _ios =>
+      _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+
   /// Asks for notification permission (Android 13+) — channels are created first so the prompt shows.
+  /// On iPhone the system asks once; after that this only says whether it was allowed.
   static Future<bool> ensurePermission() async {
+    final i = _ios;
+    if (i != null) return await i.requestPermissions(alert: true, sound: true) ?? false;
     final a = _android;
     if (a == null) return false;
     await _ensureChannels(await NotifySettings.load());
@@ -327,15 +337,18 @@ class Notify {
 
   static Future<int>? _running, _again;
 
+  static const _salawat = {'title': 'صلّي على محمد ﷺ', 'text': 'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ'};
+
   /// Replaces every scheduled reminder with a fresh plan. Returns how many were scheduled.
   /// A call that comes while a plan is being written (a setting changed again, the app came back)
   /// is not dropped any more: one more plan follows with the newest settings. Before v1.35 such a
   /// change was lost until the next plan, often half an hour later, so alarms rang at their old times.
   static Future<int> sync({bool ask = false}) {
-    if (defaultTargetPlatform != TargetPlatform.android) return Future.value(0);
+    final ios = defaultTargetPlatform == TargetPlatform.iOS;
+    if (!ios && defaultTargetPlatform != TargetPlatform.android) return Future.value(0);
     final running = _running;
     if (running == null) {
-      final f = _syncOnce(ask: ask);
+      final f = ios ? _syncIos(ask: ask) : _syncOnce(ask: ask);
       _running = f;
       f.whenComplete(() {
         if (identical(_running, f)) _running = null;
@@ -374,7 +387,6 @@ class Notify {
       }
 
       final days = await Prayer.days(_daysAhead);
-      final act = await Tracker.activity();
       // Varied reminders: spoken adhkar interleaved with ayat, hadith and duas.
       final hourly = (await Repo.load('hourly')) as Map;
       final pool = (hourly['HOURLY'] as List).cast<Map>();
@@ -383,16 +395,7 @@ class Notify {
         if (i < voiced.length) varied.add({...voiced[i] as Map, 'route': '/tasbih'});
         if (i < pool.length) varied.add(pool[i]);
       }
-      final chList = await Repo.challenges();
-      final chStore = await Challenges.store();
-      final tracker = await Tracker.all();
-      final active = chList.where((c) => chStore[c['id']] != null).toList();
-      final pending = active.where((c) {
-        final p = Challenges.progress(c, chStore[c['id']], tracker);
-        return !p.finished && p.todayCounts && !p.todayDone;
-      }).map((c) => c['title'] as String).toList();
-      var plan = buildSchedule(s, days, DateTime.now(), Ctx(prayedToday: await Tracker.prayedOn(dateKey()), streak: s.streak ? act.$1 : 0, activeToday: act.$2, challengesActive: active.length, challengesPendingToday: pending),
-          reminders: await Repo.reminders(), nasiha: await Repo.nasiha());
+      var plan = await _dated(s, days);
       if (plan.length > _datedMax) plan = plan.sublist(0, _datedMax);
       final exact = await canExact();
       final mode = exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
@@ -477,7 +480,7 @@ class Notify {
       }
       // Salawat («صلّي على محمد ﷺ», spoken by the sheikh) and the varied adhkar, each on its own free minute.
       // Each one leaves the tray by itself before the next, so they don't pile up.
-      const f = {'title': 'صلّي على محمد ﷺ', 'text': 'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ'};
+      const f = _salawat;
       final salCh = s.dhikrSound == 'silent' ? 'dhikr_silent' : _salawatChannel;
       for (var i = 0; i < filler.length; i++) {
         final sl = filler[i];
@@ -498,6 +501,106 @@ class Notify {
     }
   }
 
+  /// The dated plan for [days]: the prayers and the alerts around them, the adhkar and the reminders.
+  static Future<List<Planned>> _dated(NotifySettings s, List<PrayerDay> days) async {
+    final act = await Tracker.activity();
+    final chList = await Repo.challenges();
+    final chStore = await Challenges.store();
+    final tracker = await Tracker.all();
+    final active = chList.where((c) => chStore[c['id']] != null).toList();
+    final pending = active.where((c) {
+      final p = Challenges.progress(c, chStore[c['id']], tracker);
+      return !p.finished && p.todayCounts && !p.todayDone;
+    }).map((c) => c['title'] as String).toList();
+    return buildSchedule(s, days, DateTime.now(), Ctx(prayedToday: await Tracker.prayedOn(dateKey()), streak: s.streak ? act.$1 : 0, activeToday: act.$2, challengesActive: active.length, challengesPendingToday: pending),
+        reminders: await Repo.reminders(), nasiha: await Repo.nasiha());
+  }
+
+  /// iPhone keeps at most 64 waiting notifications and plays at most 30 seconds of a notification's sound.
+  /// So [_iosAdhan] adhans (a week) come first, the rest of the plan fills what is left in time order, and
+  /// «صلّي على محمد ﷺ» is one notification that repeats. Alarms, the varied adhkar and «تنبيهاتي الخاصة»
+  /// are Android only (`androidAlerts`). The plan is written again on every open, as on Android.
+  static const _iosMax = 60, _iosAdhan = 35, _iosDays = 8;
+
+  static Future<int> _syncIos({bool ask = false}) async {
+    try {
+      await init();
+      final i = _ios;
+      if (i == null) return 0;
+      final s = await NotifySettings.load();
+      await Repo.preload();
+      final allowed = ask ? (await i.requestPermissions(alert: true, sound: true) ?? false) : ((await i.checkPermissions())?.isEnabled ?? false);
+      // The repeating salawat is kept when nothing about it changed: written again, its clock would
+      // start over on every open and an hourly reminder might never come.
+      final sal = s.salawatEvery > 0 && allowed ? s.salawatEvery : 0;
+      final keepSal = sal > 0 && await Store.get<int>('iosSalawatEvery', 0) == sal;
+      for (final r in await _plugin.pendingNotificationRequests()) {
+        if (!(keepSal && r.id == salawatIdBase)) await _plugin.cancel(id: r.id);
+      }
+      if (!allowed) return 0;
+
+      final now = DateTime.now();
+      final plan = (await _dated(s, await Prayer.days(_iosDays))).where((p) => p.channel != Ch.alarm && p.at.isAfter(now.add(const Duration(seconds: 5)))).toList()
+        ..sort((a, b) => a.at.compareTo(b.at));
+      bool isAdhan(Planned p) => p.prayerKey != null && p.channel == Ch.prayer;
+      final adhans = plan.where(isAdhan).take(_iosAdhan).toSet();
+      final room = _iosMax - (sal > 0 ? 1 : 0) - adhans.length;
+      final keep = {...adhans, ...plan.where((p) => !adhans.contains(p)).take(room < 0 ? 0 : room)};
+      var other = 2000000, count = 0;
+      for (final p in plan) {
+        if (!keep.contains(p)) continue;
+        try {
+          await _plugin.zonedSchedule(
+            id: p.id ?? other++,
+            scheduledDate: tz.TZDateTime.from(p.at, tz.local),
+            notificationDetails: NotificationDetails(iOS: _darwin(_iosSound(p, s), thread: p.prayerKey != null ? 'prayer' : 'reminders')),
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            title: p.title,
+            body: p.body,
+            payload: p.prayerKey != null ? 'prayer|${p.prayerDay}|${p.prayerKey}' : 'route|${p.route ?? '/'}',
+          );
+          count++;
+        } catch (e) {
+          debugPrint('notify: skipped ${p.id} at ${p.at}: $e');
+        }
+      }
+      if (sal > 0 && !keepSal) {
+        await _plugin.periodicallyShowWithDuration(
+          id: salawatIdBase,
+          repeatDurationInterval: Duration(minutes: sal),
+          notificationDetails: NotificationDetails(iOS: _darwin(s.dhikrSound == 'silent' ? 'silent' : 'salawat', thread: 'salawat')),
+          title: _salawat['title'],
+          body: _salawat['text'],
+          payload: 'route|/salawat',
+        );
+      }
+      await Store.set('iosSalawatEvery', sal);
+      await Store.set('notifySyncedAt', DateTime.now().toIso8601String());
+      return count + (sal > 0 ? 1 : 0);
+    } catch (e) {
+      debugPrint('notify ios sync failed: $e');
+      return 0;
+    }
+  }
+
+  /// The sound a planned alert has on iPhone, chosen the same way as its Android channel.
+  static String _iosSound(Planned p, NotifySettings s) => switch (p.channel) {
+        Ch.prayer => p.prayerKey != null ? s.prayerSound : (s.prayerSound == 'adhan' ? 'chime' : s.prayerSound),
+        Ch.nudge => s.reminderSound == 'silent' ? 'default' : s.reminderSound,
+        _ => s.reminderSound,
+      };
+
+  /// adhan | chime | salawat play a file bundled in the app (`ios/Runner/*.caf`, 30 s at most);
+  /// silent plays nothing; anything else is the phone's own notification sound.
+  static DarwinNotificationDetails _darwin(String sound, {String? thread}) => DarwinNotificationDetails(
+        presentAlert: true,
+        presentBanner: true,
+        presentList: true,
+        presentSound: sound != 'silent',
+        sound: switch (sound) { 'adhan' => 'adhan.caf', 'chime' => 'chime.caf', 'salawat' => 'salawat.caf', _ => null },
+        threadIdentifier: thread,
+      );
+
   /// Re-plans only if the last plan is older than [minutes] (cheap to call on every app resume).
   static Future<void> syncIfStale({int minutes = 30}) async {
     final at = DateTime.tryParse(await Store.get<String>('notifySyncedAt', '') );
@@ -512,6 +615,15 @@ class Notify {
     if (!await ensurePermission()) return false;
     final s = await NotifySettings.load();
     final when = tz.TZDateTime.now(tz.local).add(const Duration(seconds: 5));
+    if (_ios != null) {
+      final (title, body, sound, payload) = switch (kind) {
+        'salawat' => (_salawat['title']!, _salawat['text']!, s.dhikrSound == 'silent' ? 'silent' : 'salawat', 'route|/salawat'),
+        'prayer' => ('🕌 تجربة: حان موعد الصلاة', 'هكذا سيصلك تنبيه الصلاة', s.prayerSound, 'prayer|${dateKey()}|Sample'),
+        _ => ('🔔 تجربة التنبيهات', 'سبحان الله وبحمده، سبحان الله العظيم', s.reminderSound, 'route|/settings'),
+      };
+      await _plugin.zonedSchedule(id: 4000000, scheduledDate: when, notificationDetails: NotificationDetails(iOS: _darwin(sound)), androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle, title: title, body: body, payload: payload);
+      return true;
+    }
     final mode = await canExact() ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
     if (kind == 'salawat') {
       await _ensureChannels(s, voiced: await Repo.voicedDhikr());

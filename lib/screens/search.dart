@@ -9,6 +9,7 @@ import '../services/reciters.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../util/platform.dart';
 import '../util/search_match.dart';
 import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
@@ -143,6 +144,7 @@ class _Index {
   /// App sections, plans, seasons, the du'a collections and the small offline lists.
   static Future<void> _basics(List<_Hit> out) async {
     for (final (title, kw, icon, href) in searchPlaces) {
+      if (!androidAlerts && androidOnlyRoutes.contains(href)) continue;
       out.add(_Hit(SearchGroup.places, title, where: 'قسم في التطبيق', look: _Look.place, icon: icon, extra: kw, dedupe: 'p$title', open: (c) => _path(c, href)));
     }
     for (final p in await loadPlans()) {

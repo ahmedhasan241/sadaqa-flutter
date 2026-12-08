@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../theme.dart';
+import '../util/platform.dart';
 import '../widgets/motion.dart';
 
 /// «ارسم ولوّن»: a finger-painting page — crayons, brush sizes, an eraser, stamps (stars, moons,
@@ -77,8 +78,8 @@ class _KidsDrawScreenState extends State<KidsDrawScreen> {
     final m = ScaffoldMessenger.of(context);
     try {
       final f = await _render();
-      if (!await Gal.hasPermission(toAlbum: true)) await Gal.requestPermission(toAlbum: true);
-      await Gal.putImage(f.path, album: 'Sadaqa');
+      if (!await Gal.hasPermission(toAlbum: !onIOS)) await Gal.requestPermission(toAlbum: !onIOS);
+      await Gal.putImage(f.path, album: onIOS ? null : 'Sadaqa');
       m.showSnackBar(const SnackBar(content: Text('حُفظت لوحتك في المعرض 🎨')));
     } catch (_) {
       m.showSnackBar(const SnackBar(content: Text('تعذّر الحفظ — اسمح للتطبيق بالوصول إلى الصور')));

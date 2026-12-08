@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../theme.dart';
+import '../util/platform.dart';
 
 /// Where people can get the app — printed on every shared image.
 const appLink = 'sadaqa-zeta.vercel.app';
@@ -113,8 +114,8 @@ class _ShareSheetState extends State<_ShareSheet> {
     setState(() => busy = true);
     try {
       final f = await _render();
-      if (!await Gal.hasPermission(toAlbum: true)) await Gal.requestPermission(toAlbum: true);
-      await Gal.putImage(f.path, album: 'Sadaqa');
+      if (!await Gal.hasPermission(toAlbum: !onIOS)) await Gal.requestPermission(toAlbum: !onIOS);
+      await Gal.putImage(f.path, album: onIOS ? null : 'Sadaqa');
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('حُفظت الصورة في المعرض ✓')));
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّر الحفظ — اسمح للتطبيق بالوصول إلى الصور')));

@@ -14,6 +14,7 @@ import '../services/store.dart';
 import '../services/tracker.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../util/platform.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import '../widgets/motion.dart';
 import '../widgets/prayer_hero.dart';
@@ -537,6 +538,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ]),
               ),
             ],
+            if (androidAlerts) ...[
             const SizedBox(height: S.md),
             AppCard(
               onTap: () async {
@@ -556,6 +558,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 Icon(Icons.chevron_right_rounded, color: C.muted),
               ]),
             ),
+            ],
             if (fast case final f?) ...[
               const SizedBox(height: S.md),
               AppCard(
@@ -625,7 +628,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               Tile(icon: Icons.search_rounded, colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], label: 'بحث شامل', onTap: () => go(context, routeFor('/search')!)),
               Tile(icon: Icons.nightlight_round, colors: const [Color(0xFF24486B), Color(0xFF12273D)], label: 'أدعية الميت', onTap: () => go(context, routeFor('/duas/deceased')!)),
               Tile(icon: Icons.wb_twilight_rounded, colors: const [Color(0xFF3F5527), Color(0xFF26331A)], label: 'السنن اليومية', onTap: () => go(context, routeFor('/sunnah-daily')!)),
-              Tile(icon: Icons.alarm_rounded, colors: const [Color(0xFF2B3A6B), Color(0xFF0B1226)], label: 'منبهات الصلاة', onTap: () => go(context, routeFor('/alarms')!)),
+              if (androidAlerts) Tile(icon: Icons.alarm_rounded, colors: const [Color(0xFF2B3A6B), Color(0xFF0B1226)], label: 'منبهات الصلاة', onTap: () => go(context, routeFor('/alarms')!)),
               Tile(icon: Icons.back_hand_rounded, colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], label: 'دعواتي', onTap: () => go(context, routeFor('/my-duas')!)),
               Tile(icon: Icons.star_rounded, colors: const [Color(0xFF7BA05B), Color(0xFF4E7536)], label: 'أسماء الله الحسنى', onTap: () => go(context, routeFor('/names')!)),
               Tile(icon: Icons.auto_stories_rounded, colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], label: 'ورد البقرة', onTap: () => go(context, routeFor('/baqara')!)),
