@@ -88,6 +88,7 @@ class _QuranScreenState extends State<QuranScreen> {
           Tile(colors: const [Color(0xFF2E6B5E), Color(0xFF173D35)], icon: Icons.record_voice_over_rounded, label: 'أحكام التجويد', onTap: () => go(context, routeFor('/tajweed')!)),
           Tile(colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], icon: Icons.edit_note_rounded, label: 'التسميع بالكتابة', onTap: () => go(context, routeFor('/recite-write')!)),
           Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.auto_stories_rounded, label: 'ورد البقرة', onTap: () => go(context, routeFor('/baqara')!)),
+          Tile(colors: const [Color(0xFF35577A), Color(0xFF1B2F44)], icon: Icons.compare_arrows_rounded, label: 'المتشابهات', onTap: () => go(context, routeFor('/mutashabihat')!)),
         ]),
         const SizedBox(height: S.md),
         TextField(

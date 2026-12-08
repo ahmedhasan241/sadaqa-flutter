@@ -29,6 +29,7 @@ import 'podcasts.dart';
 import 'prophets.dart';
 import 'feelings.dart';
 import 'sahaba.dart';
+import 'shamail.dart';
 import 'sunnah_stories.dart';
 import 'tajweed.dart';
 import 'quran_stories.dart';
@@ -269,6 +270,14 @@ class _Index {
       for (final (i, p) in ss.indexed) {
         final body = [for (final x in (p['sections'] as List? ?? const [])) '${x['title']} ${x['body']}', for (final h in (p['hadith'] as List? ?? const [])) '${h['text']} ${h['source']}', ...(p['lessons'] as List? ?? const [])].join(' ');
         out.add(_Hit(SearchGroup.learn, p['name'] ?? '', where: 'قصص من السنة', sub: p['title'] ?? '', body: '${p['summary'] ?? ''} $body', open: (c) => go(c, sunnahStoryPage(ss, i))));
+      }
+    } catch (_) {}
+    try {
+      final sm = await Repo.load('shamail');
+      final chapters = shamailChapters(sm);
+      for (final (i, c) in chapters.indexed) {
+        final items = shamailItems(c);
+        out.add(_Hit(SearchGroup.learn, c['title'] ?? '', where: 'الشمائل المحمدية', sub: arCount(items.length, hadithsN), body: [for (final it in items) '${it['text']} ${it['src']}'].join(' '), open: (ctx) => go(ctx, ShamailChapterScreen(chapters: chapters, index: i, sources: '${sm['sources'] ?? ''}'))));
       }
     } catch (_) {}
     try {

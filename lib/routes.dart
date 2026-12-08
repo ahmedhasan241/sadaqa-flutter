@@ -74,6 +74,8 @@ import 'screens/garden.dart';
 import 'screens/lasting_deeds.dart';
 import 'screens/sunnah_stories.dart';
 import 'screens/tajweed.dart';
+import 'screens/mutashabihat.dart';
+import 'screens/shamail.dart';
 import 'util/ar.dart';
 
 /// Screens reachable from a notification or a link, by the same paths the RN app uses.
@@ -182,7 +184,9 @@ Widget? routeFor(String path) {
     '/qudsi' => const NawawiScreen(qudsi: true),
     '/surah-virtues' => const SurahVirtuesScreen(),
     '/tajweed' => const TajweedScreen(),
+    '/mutashabihat' => const MutashabihatScreen(),
     '/sunnah-stories' => const SunnahStoriesScreen(),
+    '/shamail' => const ShamailScreen(),
     _ => null,
   };
 }

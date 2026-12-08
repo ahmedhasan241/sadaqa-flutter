@@ -11,7 +11,9 @@ class Moshaf {
   final Map<int, String>? files;
   /// Selections (mostly recorded at gatherings): a file may hold only part of its surah.
   final bool partial;
-  Moshaf(this.id, this.name, this.server, this.surahList, {this.qa, this.files, this.partial = false});
+  /// Where this recitation comes from when it differs from its reciter's (extra reciters gathered from several places).
+  final String? source;
+  Moshaf(this.id, this.name, this.server, this.surahList, {this.qa, this.files, this.partial = false, this.source});
   Map<String, dynamic> toJson() => {'id': id, 'name': name, 'server': server, 'surah_list': surahList, if (qa != null) 'qa': qa};
   static Moshaf fromJson(Map j) => Moshaf(j['id'], j['name'], j['server'], j['surah_list'] ?? '', qa: j['qa']);
   List<int> get surahs => surahList.split(',').map((x) => int.tryParse(x) ?? 0).where((x) => x > 0).toList();
@@ -108,7 +110,8 @@ Future<List<Reciter>> extraReciters() async {
         for (final m in r['moshaf'] as List)
           Moshaf(id++, '${m['name']}', '${m['server'] ?? ''}', (m['surahs'] as List).join(','),
               files: m['files'] == null ? null : {for (final e in (m['files'] as Map).entries) int.parse('${e.key}'): '${e.value}'},
-              partial: m['partial'] == true),
+              partial: m['partial'] == true,
+              source: m['src'] == null ? null : '${m['src']}'),
       ]),
   ];
 }

@@ -46,6 +46,33 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
 
+## New in v1.38.0 (Flutter only): «المتشابهات اللفظية», «الشمائل المحمدية», 8 more sunnah stories, 3 more reciters, 28 more channels
+
+- **«المتشابهات اللفظية»** (/mutashabihat, `lib/screens/mutashabihat.dart`, `assets/data/mutashabihat.json`). It is in the Quran tab, «المزيد» and the search.
+  - 182 groups (440 ayat) of ayat with near-identical wording. They were found from `quran.json` by word-level edit distance on the text without tashkeel: 1 word for ayat up to 5 words, 2 up to 8, 3 up to 14, 4 beyond. The pairs were joined into groups and reviewed by hand.
+  - A refrain repeated word for word inside one surah is folded into its first ayah: `[s, a, [again…]]`, shown as «وبلفظها في الآيات …».
+  - Each ayah is shown with the words that differ from its closest look-alike marked (LCS over words, `mutashMarks`). It has a mushaf-page button and a «راجعتها» tick (Store `mutashDone`). The list filters by juz and by «لم أراجعها».
+  - **«أين الفرق؟»** (`MutashQuizScreen`, `mutashQuestions`): 10 questions on different ayat. One word is hidden; the choices are that word and the words its look-alikes have in its place. After answering, each choice shows where it comes from. The best score is kept in `mutashBest`.
+- **«الشمائل المحمدية»** (/shamail, `lib/screens/shamail.dart`, `assets/data/shamail.json`). It is in «المزيد» (العلم والمعرفة) and the search, which indexes each chapter with its hadiths.
+  - 68 hadiths in 14 chapters: his looks; his hair; his speech, laugh and walk; food; clothes; sleep; prayer; fasting; humility; mercy; generosity and zuhd; courage and modesty; children; and signs of prophethood.
+  - Every quote was checked word for word on the hadith server. The 53 al-Bukhari hadiths were checked by number; the 10 from Muslim and 5 from Abu Dawud and at-Tirmidhi by search, with al-Albani's grading.
+  - Muslim numbers are Abdul-Baqi's. Each al-Bukhari hadith opens whole in the reader.
+  - «من شمائله ﷺ اليوم» shows a different hadith each day (`shamailOfDay`). Prev/next replaces the chapter page, so it opens at the top. Read chapters are ticked (Store `shamailRead`).
+- **8 more sunnah stories (34 in all):**
+  - الغلام والساحر والراهب (Muslim 3005)
+  - حديث الجساسة (Muslim 2942)
+  - أم إسماعيل وماء زمزم (al-Bukhari 3364, with Ibrahim 37)
+  - إبراهيم وسارة والملك الجبار (3358)
+  - موسى وملك الموت (3407)
+  - موسى والحجر الذي فرّ بثوبه (3404, with al-Ahzab 69)
+  - سليمان وقول «إن شاء الله» (3424)
+  - نبيٌّ ضربه قومه (3477 and 3231)
+
+  The two long Muslim hadiths were checked against their full text on the server (`/api/hadith/muslim/:n`, which uses the server's own numbering), not against the search snippet.
+- **Reciters (65 extra):** سعيد القاضي, أحمد الشافعي and حمدي الطاهر from TvQuran, and a Warsh recitation for عبد العزيز الكرعاني. A recitation can now name its own source (`Moshaf.source`, `src` in `extra_reciters.json`), and the listen screen shows it.
+- **Channels (212 in all):** 21 more scholars and preachers and 7 more reciters. Every feed returned 15 entries on 2026-12-08. Left out on purpose: stale unofficial archives, one channel whose official status could not be confirmed, and channels with political or sectarian content.
+- Tests: `test/content_v138_test.dart`.
+
 ## New in v1.37.0 (Flutter only): «أحكام التجويد», «قصص من السنة», 22 more reciters, 25 more muezzins, more content
 
 - **«أحكام التجويد»** (/tajweed, `lib/screens/tajweed.dart`, `assets/data/tajweed.json`). It is in the Quran tab, «المزيد» and the search.

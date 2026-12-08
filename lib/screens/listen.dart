@@ -204,7 +204,7 @@ class _ReciterScreenState extends State<ReciterScreen> {
           ]),
           const SizedBox(height: S.sm),
           Text('${riwayaOf(moshaf)}، ${arCount(surahs.length, _surahN)}${moshaf.partial ? ' — مختارات، قد يكون بعضها جزءًا من السورة' : ''}', style: mutedStyle),
-          if (sourceName(r.source) != null) Text('المصدر: ${sourceName(r.source)}', style: mutedStyle.copyWith(fontSize: 12)),
+          if (sourceName(moshaf.source ?? r.source) != null) Text('المصدر: ${sourceName(moshaf.source ?? r.source)}', style: mutedStyle.copyWith(fontSize: 12)),
           const SizedBox(height: S.sm),
           for (final t in _tracks) ...[
             AppCard(

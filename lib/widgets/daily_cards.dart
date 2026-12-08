@@ -12,6 +12,7 @@ import '../screens/blessed_times.dart';
 import '../screens/did_you_know.dart';
 import '../screens/duas.dart' show DuaLibrary, DuaShelfScreen;
 import '../screens/misc.dart' show NamesScreen;
+import '../screens/watch.dart' show LessonsScreen;
 import 'motion.dart';
 import 'share_card.dart';
 import 'ui.dart';
@@ -550,7 +551,7 @@ class _DuaOfDayCardState extends State<DuaOfDayCard> {
 // ---------------- جديد في غَرْس ----------------
 
 /// Shown once per version until closed (Store `whatsNewSeen`).
-const whatsNewVersion = '1.37.0';
+const whatsNewVersion = '1.38.0';
 
 class WhatsNewCard extends StatefulWidget {
   const WhatsNewCard({super.key});
@@ -576,11 +577,11 @@ class _WhatsNewCardState extends State<WhatsNewCard> {
   Widget build(BuildContext context) {
     if (!show) return const SizedBox.shrink();
     final items = <(IconData, String, Widget Function())>[
-      (Icons.spellcheck_rounded, 'أحكام التجويد واختبارها', () => routeFor('/tajweed')!),
-      (Icons.history_edu_rounded, 'قصص من السنة', () => routeFor('/sunnah-stories')!),
-      (Icons.headphones_rounded, '٢٢ قارئًا جديدًا', () => routeFor('/listen')!),
-      (Icons.mosque_rounded, '٢٥ مؤذنًا جديدًا', () => routeFor('/muezzins')!),
-      (Icons.tips_and_updates_rounded, 'هل تعلم؟ ٢١١ فائدة', () => const DidYouKnowScreen()),
+      (Icons.compare_arrows_rounded, 'المتشابهات وأين الفرق؟', () => routeFor('/mutashabihat')!),
+      (Icons.light_mode_rounded, 'الشمائل المحمدية', () => routeFor('/shamail')!),
+      (Icons.history_edu_rounded, '٨ قصص جديدة من السنة', () => routeFor('/sunnah-stories')!),
+      (Icons.headphones_rounded, 'قرّاء جدد ورواية ورش', () => routeFor('/listen')!),
+      (Icons.smart_display_rounded, '٢٨ قناة جديدة', () => const LessonsScreen()),
     ];
     return Padding(
       padding: const EdgeInsets.only(bottom: S.md),
@@ -595,7 +596,7 @@ class _WhatsNewCardState extends State<WhatsNewCard> {
             Expanded(child: Text('جديد في غَرْس $whatsNewVersion', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16))),
             IconButton(tooltip: 'إغلاق', visualDensity: VisualDensity.compact, onPressed: _close, icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 20)),
           ]),
-          const Text('تعلّم التجويد، وقصص حكاها النبي ﷺ، وقرّاء ومؤذنون وقنوات أكثر', style: TextStyle(color: C.onPrimaryMuted, fontSize: 13)),
+          const Text('راجع المتشابهات في حفظك، وتعرّف على شمائل النبي ﷺ، وقصص وقرّاء وقنوات أكثر', style: TextStyle(color: C.onPrimaryMuted, fontSize: 13)),
           const SizedBox(height: S.sm),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final (icon, label, page) in items)
