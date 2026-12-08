@@ -550,7 +550,7 @@ class _DuaOfDayCardState extends State<DuaOfDayCard> {
 // ---------------- جديد في غَرْس ----------------
 
 /// Shown once per version until closed (Store `whatsNewSeen`).
-const whatsNewVersion = '1.40.0';
+const whatsNewVersion = '1.41.0';
 
 class WhatsNewCard extends StatefulWidget {
   const WhatsNewCard({super.key});
@@ -576,12 +576,12 @@ class _WhatsNewCardState extends State<WhatsNewCard> {
   Widget build(BuildContext context) {
     if (!show) return const SizedBox.shrink();
     final items = <(IconData, String, Widget Function())>[
-      (Icons.public_rounded, 'نداءات للناس', () => routeFor('/nidaa-nas')!),
-      (Icons.quiz_rounded, 'اختبر نفسك في الأمثال', () => routeFor('/amthal')!),
-      (Icons.headphones_rounded, '١٧ قارئًا جديدًا', () => routeFor('/listen')!),
-      (Icons.library_music_rounded, 'رواية الدوري لأربعة قراء', () => routeFor('/listen')!),
-      (Icons.volume_up_rounded, '٨ مؤذنين جدد', () => routeFor('/muezzins')!),
-      (Icons.lightbulb_rounded, '٧ معلومات في هل تعلم؟', () => routeFor('/did-you-know')!),
+      (Icons.auto_awesome_rounded, 'الجديد في غَرْس', () => routeFor('/whats-new')!),
+      (Icons.pets_rounded, 'حيوانات في القرآن', () => routeFor('/hayawan')!),
+      (Icons.quiz_rounded, 'اختبار شامل', () => routeFor('/ayat-quiz')!),
+      (Icons.headphones_rounded, 'قرّاء وروايات جديدة', () => routeFor('/listen')!),
+      (Icons.smart_display_rounded, '٣١ قناة جديدة', () => routeFor('/lessons')!),
+      (Icons.lightbulb_rounded, '٦ معلومات في هل تعلم؟', () => routeFor('/did-you-know')!),
     ];
     return Padding(
       padding: const EdgeInsets.only(bottom: S.md),
@@ -596,7 +596,7 @@ class _WhatsNewCardState extends State<WhatsNewCard> {
             Expanded(child: Text('جديد في غَرْس $whatsNewVersion', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16))),
             IconButton(tooltip: 'إغلاق', visualDensity: VisualDensity.compact, onPressed: _close, icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 20)),
           ]),
-          const Text('نداءات القرآن للناس، واختبار في كل قسم من أقسام الآيات، وقراء جدد بروايات كثيرة، ومؤذنون ومعلومات أكثر', style: TextStyle(color: C.onPrimaryMuted, fontSize: 13)),
+          const Text('قسم يجمع كل ما أُضيف إلى غَرْس، و«حيوانات في القرآن»، واختبار شامل، و٢٠ قارئًا و٣٦ رواية جديدة', style: TextStyle(color: C.onPrimaryMuted, fontSize: 13)),
           const SizedBox(height: S.sm),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final (icon, label, page) in items)
@@ -610,6 +610,17 @@ class _WhatsNewCardState extends State<WhatsNewCard> {
                 onPressed: () => go(context, page()),
               ),
           ]),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+              onPressed: () => go(context, routeFor('/whats-new')!),
+              child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                Text('كل الجديد في غَرْس', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5)),
+                SizedBox(width: 4),
+                Icon(Icons.arrow_forward_rounded, size: 18, color: Colors.white),
+              ]),
+            ),
+          ),
         ]),
       ),
     );

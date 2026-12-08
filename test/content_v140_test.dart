@@ -32,9 +32,12 @@ void main() {
   });
 
   test('ad-Duri recitations join their mp3quran reciters', () async {
-    final att = await attachedRecitations();
-    expect(att.length, greaterThanOrEqualTo(4));
-    expect({for (final a in att) a.$1}, containsAll(['62', '193', '161', '256']));
+    // v1.41 added other riwayat to `attach`; this test is about the first four ad-Duri ones
+    final att = [
+      for (final a in await attachedRecitations())
+        if ({'62', '193', '161', '256'}.contains(a.$1) && riwayaOf(a.$3) == 'الدوري عن أبي عمرو') a,
+    ];
+    expect({for (final a in att) a.$1}, {'62', '193', '161', '256'});
     for (final (_, name, m) in att) {
       expect(riwayaOf(m), 'الدوري عن أبي عمرو', reason: name);
       expect(m.server, allOf(startsWith('https://archive.org/download/'), endsWith('/')), reason: name);

@@ -98,6 +98,12 @@ String? sourceName(String src) => switch (src) {
       _ => null,
     };
 
+/// A recitation as `assets/data/extra_reciters.json` holds it: a server with `NNN.mp3` files, or a file per surah.
+Moshaf _bundled(Map m, int id) => Moshaf(id, '${m['name']}', '${m['server'] ?? ''}', (m['surahs'] as List).join(','),
+    files: m['files'] == null ? null : {for (final e in (m['files'] as Map).entries) int.parse('${e.key}'): '${e.value}'},
+    partial: m['partial'] == true,
+    source: m['src'] == null ? null : '${m['src']}');
+
 /// Reciters neither mp3quran nor QuranicAudio has (Mohamed Ahmed Hassan, al-Shahat Anwar, the Egyptian
 /// radio sheikhs…), bundled with the app: `assets/data/extra_reciters.json` (Internet Archive, TvQuran and
 /// the reciter's own site; only the surahs whose files were checked).
@@ -106,13 +112,7 @@ Future<List<Reciter>> extraReciters() async {
   var id = 800000;
   return [
     for (final r in j['reciters'] as List)
-      Reciter('${r['id']}', '${r['name']}', '${(r['moshaf'] as List).first['src']}', [
-        for (final m in r['moshaf'] as List)
-          Moshaf(id++, '${m['name']}', '${m['server'] ?? ''}', (m['surahs'] as List).join(','),
-              files: m['files'] == null ? null : {for (final e in (m['files'] as Map).entries) int.parse('${e.key}'): '${e.value}'},
-              partial: m['partial'] == true,
-              source: m['src'] == null ? null : '${m['src']}'),
-      ]),
+      Reciter('${r['id']}', '${r['name']}', '${(r['moshaf'] as List).first['src']}', [for (final m in r['moshaf'] as List) _bundled(m as Map, id++)]),
   ];
 }
 
@@ -126,7 +126,7 @@ Future<List<(String to, String name, Moshaf moshaf)>> attachedRecitations() asyn
       (
         '${a['to']}',
         '${a['name']}',
-        Moshaf(id++, '${a['moshaf']['name']}', '${a['moshaf']['server']}', (a['moshaf']['surahs'] as List).join(','), source: '${a['moshaf']['src']}'),
+        _bundled(a['moshaf'] as Map, id++),
       ),
   ];
 }

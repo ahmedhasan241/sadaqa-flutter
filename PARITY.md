@@ -46,6 +46,39 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
 
+## New in v1.41.0 (Flutter only): «الجديد في غَرْس», «حيوانات في القرآن», «اختبار شامل», 20 more reciters and 36 more riwayat, 31 more channels, 6 more «هل تعلم؟» facts
+
+- **«الجديد في غَرْس»** (/whats-new, `lib/screens/changelog.dart`, `assets/data/changelog.json`): every version since the app became غَرْس (v1.33.0), newest first.
+  - Each version shows its title, number, date («٨ ديسمبر ٢٠٢٦») and number of additions. The current one is marked «الحالي» and open; older ones fold.
+  - A line with a `route` opens that place (`routeFor`).
+  - Reached from a «كل الجديد في غَرْس» link on the WhatsNew card, a row in «المزيد» (next to the settings and «عن التطبيق»), a button in «عن التطبيق», and the search places.
+  - **Each release adds its entry at the top.** A test checks that the first entry is `appVersion`, the order, the dates, and that every route opens.
+- **«حيوانات في القرآن»** (/hayawan, `assets/data/hayawan.json`, `hayawanBook`): 33 places in 4 groups.
+  - Groups: سور بأسماء حيوانات 6 (البقرة, الأنعام, النحل, النمل, العنكبوت, الفيل), في قصص الأنبياء 15, أمثال وتشبيهات 6, آيات ونِعَم 6.
+  - Same engine and checks as the other ayat books: `w` is checked against the mushaf with `mutashKey`. Meanings are shortened from Ibn Kathir and as-Sa'di. Where the tafsir differs (العاديات, قسورة), the text says so. Banner: al-Jathiya 4.
+- **«اختبار شامل»** (/ayat-quiz, `AllTopicsQuizScreen`): the book quiz over all six books at once (`allTopicItems`).
+  - A group keeps its book in its id, so look-alike titles still come from one book. The best score is in Store `allTopicsQuizBest`.
+- **Quran tab**: 21 tiles (7 full rows): «حيوانات في القرآن», «اختبار شامل» and «أدعية القرآن» were added. «المزيد» has the first two.
+- **Reciters: 102 bundled (+20, 23 recitations)**, all from the Internet Archive (`assets/data/extra_reciters.json`):
+  - Egyptian radio reciters: عبد العزيز عكاشة, محمود الخشت, محمد أحمد بسيوني, محمد الهلباوي, عنتر مسلم, عبد الباسط هاشم; and عبد الحكيم عبد اللطيف (Shu'ba).
+  - Rare riwayat: كامل الفشني (Khalaf 'an Hamza, and Hafs), مجدي البلتاجي (Ibn Dhakwan), حسين خطاب (as-Susi).
+  - Syria and Lebanon: عبد العزيز عيون السود, محمد صلاح الدين كبارة.
+  - Haram imams, from prayer recordings, whole surahs only: أسامة خياط (11), صالح بن حميد (12), فيصل غزاوي (9).
+  - Maghreb: عبد العلي أعنون (Warsh from al-Azraq and from al-Asbahani), رشيد بلعشية, رياض الجزائري (Hafs and Warsh), منير المظفر and عثمان الأنداري (Qalun).
+- **`attach`: 40 (+36)** recitations in other riwayat for 12 mp3quran reciters:
+  - يوسف بن نوح gets 16 more: 18 recitations in all, with his Hafs and the v1.40 ad-Duri. مفتاح السلطني gets 6.
+  - Shu'ba for الكلباني, ياسر القرشي, محمود الشيمي and فؤاد الخامري; Qalun and Warsh (51–114 only) for المعصراوي; Qunbul and as-Susi for صابر عبدالحكم; Warsh and as-Susi for الطرابلسي; Qalun and ad-Duri for محمد عبدالكريم; ad-Duri 'an al-Kisa'i for عبدالرشيد صوفي; Ibn Wardan for أحمد خليل شاهين.
+  - An attached recitation can now have a `files` map like a bundled one: `_bundled()` in `lib/services/reciters.dart` reads both.
+- **Checks on the reciters:**
+  - The agent dropped every file whose duration does not fit its surah (cut, merged or mislabelled), and range-checked the rest.
+  - I HEAD-checked the first, middle and last surah of all 59 recitations: all answered.
+  - 32 of Yusuf bin Nuh's Qunbul files are byte-identical to his al-Bazzi ones. The two riwayat read those surahs alike, so it looks like reuse.
+- **Channels: 270 (+31)**, each re-checked on its YouTube feed. 4 of the agent's 35 were left out (unofficial uploads, percussion, polemics).
+- About credits the Haram imams, the Maghrebi reciters and the other riwayat under archive.org.
+- **«هل تعلم؟»: 238 (+6)** on animals in the Quran (q60–q65). Each «only once» or «three times» count was checked against `quran.json`.
+- The «جديد» icon is `auto_awesome` (the `new_releases` badge looked like a warning).
+- Tests: `test/content_v141_test.dart`.
+
 ## New in v1.40.0 (Flutter only): «نداءات للناس», a quiz in every ayat book, 17 more reciters, ad-Duri for four mp3quran reciters, 8 more muezzins, 7 more «هل تعلم؟» facts
 
 - **«نداءات للناس»** (/nidaa-nas, `assets/data/nidaa_nas.json`, `nasBook`): 44 calls in 5 groups, counted as whole words from `quran.json`.

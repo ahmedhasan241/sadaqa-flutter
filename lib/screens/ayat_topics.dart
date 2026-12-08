@@ -12,7 +12,8 @@ import 'mushaf.dart';
 import 'prophets.dart' show surahName;
 
 /// A book of topics anchored in ayat: «أمثال القرآن» (assets/data/amthal.json), «أماكن في القرآن» (amakin.json),
-/// «نداءات المؤمنين» (nidaa.json), «نداءات للناس» (nidaa_nas.json) and «سجدات التلاوة» (sajdat.json).
+/// «نداءات المؤمنين» (nidaa.json), «نداءات للناس» (nidaa_nas.json), «سجدات التلاوة» (sajdat.json) and
+/// «حيوانات في القرآن» (hayawan.json).
 /// Each item names its ayat as [surah, from, to]; their text comes from the bundled
 /// mushaf, so what is shown is always the mushaf's own text.
 class AyatTopics {
@@ -79,6 +80,17 @@ const nasBook = AyatTopics(
   noun: Noun('نداء واحد', 'نداءان', 'نداءات', 'نداءً'),
 );
 
+const hayawanBook = AyatTopics(
+  data: 'hayawan',
+  title: 'حيوانات في القرآن',
+  search: 'ابحث في الحيوانات',
+  readKey: 'hayawanRead',
+  bodyTitle: 'عن الآيات',
+  colors: [Color(0xFF5E7A3A), Color(0xFF2F3F1C)],
+  icon: Icons.pets_rounded,
+  noun: Noun('موضع واحد', 'موضعان', 'مواضع', 'موضعًا'),
+);
+
 const sajdatBook = AyatTopics(
   data: 'sajdat',
   title: 'سجدات التلاوة',
@@ -92,7 +104,47 @@ const sajdatBook = AyatTopics(
 );
 
 /// Every book, in the order the search lists them.
-const ayatTopicBooks = [amthalBook, amakinBook, nidaaBook, nasBook, sajdatBook];
+const ayatTopicBooks = [amthalBook, amakinBook, nidaaBook, nasBook, sajdatBook, hayawanBook];
+
+/// The quiz over every book at once («اختبار شامل»): only its title, colours and best-score key are used.
+const allTopicsBook = AyatTopics(
+  data: '',
+  title: 'موضوعات القرآن',
+  search: '',
+  readKey: 'allTopics',
+  bodyTitle: '',
+  colors: [Color(0xFF7A5A1E), Color(0xFF45320F)],
+  icon: Icons.quiz_rounded,
+  noun: Noun('سؤال واحد', 'سؤالان', 'أسئلة', 'سؤالًا'),
+);
+
+/// Every book's items in one list for [allTopicsBook]: a group keeps its book in its id, so look-alike titles
+/// still come from the same book.
+Future<List<Map>> allTopicItems() async => [
+      for (final b in ayatTopicBooks)
+        for (final it in topicItems(await Repo.load(b.data))) {...it, 'g': '${b.data}:${it['g'] ?? ''}'},
+    ];
+
+/// «اختبار شامل»: ten questions drawn from all the books.
+class AllTopicsQuizScreen extends StatefulWidget {
+  const AllTopicsQuizScreen({super.key});
+  @override
+  State<AllTopicsQuizScreen> createState() => _AllTopicsQuizScreenState();
+}
+
+class _AllTopicsQuizScreenState extends State<AllTopicsQuizScreen> {
+  List<Map>? items;
+
+  @override
+  void initState() {
+    super.initState();
+    allTopicItems().then((v) => mounted ? setState(() => items = v) : null);
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      items == null ? const LoadingPage(title: 'اختبار موضوعات القرآن') : AyatQuizScreen(book: allTopicsBook, items: items!);
+}
 
 List<Map> topicItems(Map d) => ((d['items'] as List?) ?? const []).cast<Map>();
 Map<String, String> topicGroups(Map d) => {for (final g in (d['groups'] as List?) ?? const []) '${g['id']}': '${g['title']}'};

@@ -142,6 +142,8 @@ class _MoreScreenState extends State<MoreScreen> {
           child: Column(children: [
             _row(Icons.notifications_active_rounded, 'الإعدادات والتنبيهات', 'الأذان، الأذكار بالصوت، المدينة، التذكيرات', () => go(context, const SettingsScreen())),
             Divider(height: 1, indent: 66, color: C.hairline),
+            _row(Icons.auto_awesome_rounded, 'الجديد في غَرْس', 'كل ما أُضيف في كل إصدار', () => go(context, routeFor('/whats-new')!)),
+            Divider(height: 1, indent: 66, color: C.hairline),
             _row(Icons.info_rounded, 'عن التطبيق والمصادر', 'مجاني بالكامل بلا إعلانات ولا مدفوعات · المصادر والتراخيص', () => go(context, const AboutScreen()), gold: true),
           ]),
         ),
@@ -192,6 +194,8 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFF2E6B5E), Color(0xFF163B33)], icon: Icons.campaign_rounded, label: 'نداءات المؤمنين', onTap: () => go(context, routeFor('/nidaa')!)),
           Tile(colors: const [Color(0xFF2F5F7A), Color(0xFF17323F)], icon: Icons.public_rounded, label: 'نداءات للناس', onTap: () => go(context, routeFor('/nidaa-nas')!)),
           Tile(colors: const [Color(0xFF3F5E8C), Color(0xFF1F3354)], icon: Icons.mosque_rounded, label: 'سجدات التلاوة', onTap: () => go(context, routeFor('/sajdat')!)),
+          Tile(colors: const [Color(0xFF5E7A3A), Color(0xFF2F3F1C)], icon: Icons.pets_rounded, label: 'حيوانات في القرآن', onTap: () => go(context, routeFor('/hayawan')!)),
+          Tile(colors: const [Color(0xFF7A5A1E), Color(0xFF45320F)], icon: Icons.quiz_rounded, label: 'اختبار شامل', onTap: () => go(context, routeFor('/ayat-quiz')!)),
           Tile(colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], icon: Icons.edit_note_rounded, label: 'التسميع بالكتابة', onTap: () => go(context, routeFor('/recite-write')!)),
           Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.auto_stories_rounded, label: 'ورد البقرة اليومي', onTap: () => go(context, routeFor('/baqara')!)),
           Tile(colors: const [Color(0xFF557A2E), Color(0xFF2E4A17)], icon: Icons.headphones_rounded, label: 'الاستماع', onTap: () => go(context, const ListenScreen())),

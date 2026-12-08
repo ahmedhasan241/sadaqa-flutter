@@ -76,6 +76,7 @@ import 'screens/sunnah_stories.dart';
 import 'screens/tajweed.dart';
 import 'screens/mutashabihat.dart';
 import 'screens/ayat_topics.dart';
+import 'screens/changelog.dart';
 import 'screens/shamail.dart';
 import 'util/ar.dart';
 
@@ -190,9 +191,12 @@ Widget? routeFor(String path) {
     '/amakin' => const AyatTopicsScreen(book: amakinBook),
     '/nidaa' => const AyatTopicsScreen(book: nidaaBook),
     '/nidaa-nas' => const AyatTopicsScreen(book: nasBook),
+    '/hayawan' => const AyatTopicsScreen(book: hayawanBook),
+    '/ayat-quiz' => const AllTopicsQuizScreen(),
     '/sajdat' => const AyatTopicsScreen(book: sajdatBook),
     '/sunnah-stories' => const SunnahStoriesScreen(),
     '/shamail' => const ShamailScreen(),
+    '/whats-new' => const ChangelogScreen(),
     _ => null,
   };
 }

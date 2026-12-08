@@ -94,6 +94,9 @@ class _QuranScreenState extends State<QuranScreen> {
           Tile(colors: const [Color(0xFF2E6B5E), Color(0xFF163B33)], icon: Icons.campaign_rounded, label: 'نداءات المؤمنين', onTap: () => go(context, routeFor('/nidaa')!)),
           Tile(colors: const [Color(0xFF2F5F7A), Color(0xFF17323F)], icon: Icons.public_rounded, label: 'نداءات للناس', onTap: () => go(context, routeFor('/nidaa-nas')!)),
           Tile(colors: const [Color(0xFF3F5E8C), Color(0xFF1F3354)], icon: Icons.mosque_rounded, label: 'سجدات التلاوة', onTap: () => go(context, routeFor('/sajdat')!)),
+          Tile(colors: const [Color(0xFF5E7A3A), Color(0xFF2F3F1C)], icon: Icons.pets_rounded, label: 'حيوانات في القرآن', onTap: () => go(context, routeFor('/hayawan')!)),
+          Tile(colors: const [Color(0xFF7A5A1E), Color(0xFF45320F)], icon: Icons.quiz_rounded, label: 'اختبار شامل', onTap: () => go(context, routeFor('/ayat-quiz')!)),
+          Tile(colors: const [Color(0xFF3F5527), Color(0xFF26331A)], icon: Icons.volunteer_activism_rounded, label: 'أدعية القرآن', onTap: () => go(context, routeFor('/quran-duas')!)),
         ]),
         const SizedBox(height: S.md),
         TextField(

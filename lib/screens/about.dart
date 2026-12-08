@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../routes.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
 import 'library.dart' show libraryCredit;
 
 /// Shown in «المزيد» and here; keep in step with `version:` in pubspec.yaml.
-const appVersion = '1.40.0';
+const appVersion = '1.41.0';
 
 /// Where the app's content comes from, with each source's licence where it is known.
 const _sources = <({String name, String use, String? licence, String url})>[
@@ -16,7 +17,7 @@ const _sources = <({String name, String use, String? licence, String url})>[
   (name: 'EveryAyah', use: 'تلاوات «احفظ مع المعلّم» في ركن الطفل: المنشاوي مع الأطفال والحصري المعلّم، آيةً آية.', licence: null, url: 'https://everyayah.com'),
   (name: 'mp3quran.net', use: 'تلاوات القرّاء وإذاعات القرآن الكريم، والمصاحف الكاملة لعشرات القرّاء في قسم «القرآن والتجويد» بالبودكاست.', licence: null, url: 'https://mp3quran.net'),
   (name: 'QuranicAudio', use: 'تلاوات إضافية: تراويح الحرمين، وروايات أخرى، والتلاوات مع الترجمة.', licence: null, url: 'https://quranicaudio.com'),
-  (name: 'أرشيف الإنترنت (archive.org)', use: 'تلاوات قرّاء ليسوا في المصدرين السابقين: محمد أحمد حسن، وحجاج الهنداوي، وأحمد الرزيقي، والطنطاوي، وكبار المجوّدين المصريين (مختارات)، وغيرهم — رفعها أصحابها للاستماع غير التجاري، والتسجيلات ملك أصحابها.', licence: null, url: 'https://archive.org'),
+  (name: 'أرشيف الإنترنت (archive.org)', use: 'تلاوات قرّاء ليسوا في المصدرين السابقين: محمد أحمد حسن، وحجاج الهنداوي، وأحمد الرزيقي، والطنطاوي، وكبار المجوّدين المصريين (مختارات)، وأئمة الحرم، وقرّاء المغرب العربي، وغيرهم؛ وروايات أخرى لقرّاء موجودين فيهما، مثل يوسف بن نوح ومفتاح السلطني — رفعها أصحابها للاستماع غير التجاري، والتسجيلات ملك أصحابها.', licence: null, url: 'https://archive.org'),
   (name: 'تي في قرآن (tvquran.com)', use: 'تلاوة الشيخ الشحات محمد أنور كاملة، وتلاوات ٣٤ قارئًا آخرين بروايات حفص وورش وقالون ورواية روح عن يعقوب، وفق شروط الموقع (لغير الأغراض التجارية).', licence: null, url: 'https://www.tvquran.com'),
   (name: 'ويكي مصدر (ar.wikisource.org)', use: 'قوبلت أبيات «تحفة الأطفال» للجمزوري و«المقدمة الجزرية» لابن الجزري في «أحكام التجويد» على نسختيهما هناك.', licence: null, url: 'https://ar.wikisource.org'),
   (name: 'الموقع الرسمي للقارئ محمد أحمد حسن', use: 'سور من تسجيلاته لإذاعة القرآن الكريم.', licence: null, url: 'https://alqari-mohamed-ahmed-hassan.github.io/'),
@@ -45,6 +46,7 @@ class AboutScreen extends StatelessWidget {
           subtitle: 'تطبيق يجمع القرآن والأذكار والعلم النافع، صدقةً عن كل من ساهم فيه وعن أحبابنا الراحلين',
           icon: Icons.eco_rounded,
         ),
+        AppButton('الجديد في غَرْس', icon: Icons.auto_awesome_rounded, outline: true, onPressed: () => go(context, routeFor('/whats-new')!)),
         AppCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
