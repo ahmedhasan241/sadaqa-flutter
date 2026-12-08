@@ -46,6 +46,87 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
 
+## New in v1.43.0 (app and web): «أسئلة في القرآن», «وصايا القرآن», «نساء في القرآن», «وصية اليوم», 10 more reciters and 15 more riwayat, 20 more channels, 13 more «هل تعلم؟» facts
+
+- **«أسئلة في القرآن»** (/asila, `assets/data/asila.json`, `asilaBook`): 43 questions in 5 groups.
+  - The groups: أسئلة الصحابة (the «يسألونك… قل» and «يستفتونك» ayat, and «وإذا سألك عبادي عني»), الساعة والبعث, سألوا ربهم, في قصص الأنبياء, أسئلة للتفكر.
+  - Banner: «فاسألوا أهل الذكر إن كنتم لا تعلمون» (16:43). The bodies are shortened from Ibn Kathir and as-Sa'di. They cite al-Bukhari 125, 1803, 3688, 4605 and 4854, each checked on the hadith server.
+  - 2:259 and 2:260 are in «حيوانات في القرآن», so they are left out.
+- **«وصايا القرآن»** (/wasaya, `assets/data/wasaya.json`, `wasayaBook`): 44 commandments in 6 groups.
+  - The groups: وصايا سورة الإسراء 9 (17:22–38), الوصايا العشر 3 (6:151–153), وصايا لقمان لابنه 4, صفات عباد الرحمن 6 (25:63–74), صفات المفلحين 6 (23:1–11, 70:22–35), أخلاق وآداب 16.
+  - Banner: «إن هذا القرآن يهدي للتي هي أقوم» (17:9). The bodies are shortened from Ibn Kathir and as-Sa'di. They cite al-Bukhari 2790, 3360, 4642, 4643, 4761 and 6114, each checked on the hadith server.
+  - The ayat already in other books are left out: 31:16, 4:135, 5:8, 9:119, 33:70, al-'Asr and 4:29.
+- **«نساء في القرآن»** (/nisaa, `assets/data/nisaa.json`, `nisaaBook`): 42 places in 5 groups.
+  - The groups: مريم وآل عمران 6, أمهات الأنبياء وزوجاتهم 8, في قصص القرآن 9 (امرأة العزيز، ملكة سبأ، ابنتا صاحب مدين، امرأة لوط), في السيرة النبوية 8 (المجادلة، التخيير، الإفك، المبايعة…), تكريم وحقوق 11.
+  - Banner: «للرجال نصيب مما اكتسبوا وللنساء نصيب مما اكتسبن» (4:32). The bodies are shortened from Ibn Kathir and as-Sa'di. They cite al-Bukhari 4750, 4785, 4891 and 4913, each checked on the hadith server, and the mu'allaq of Aisha on 58:1 from Kitab at-Tawhid.
+  - The ayat already in other books are left out: 3:40 and 3:47 (asila), 19:23–26 (nabat), 66:10–12 (amthal), 27:20–22 (hayawan), 27:25–26 (sajdat), 33:53, 24:21, 60:10 and 4:19 (nidaa), 4:1 (nidaa_nas), 4:127 (asila).
+- No ayah of the three new books is in any other book. A test checks this. All three are in `ayatTopicBooks`, so each has a quiz, search, read ticks and a place in «اختبار شامل».
+- **Quran tab: 27 tiles** (9 full rows), and «المزيد» lists all three books. The search has the three places, and «اختبار موضوعات القرآن» also matches الأسئلة, الوصايا and النساء.
+- **«وصية اليوم من القرآن»**: a new home card under «هل تعلم؟». It shows one item of «وصايا القرآن» each day and opens that item's page.
+  - The item is `wasiyyaOfDay(n, day)`, which is `(dayOfYear + year × 7) % n`. Both the app (`lib/widgets/daily_cards.dart`) and the web (`src/daily/WasiyyaOfDayCard.tsx`) use it, so both show the same commandment.
+  - A test checks that 44 days in a row show 44 different items.
+- **«هل تعلم؟»: 257 (+13)** (q72–q84). Every count is of whole words in `quran.json` (`scratchpad/amthal/count143.js`):
+  - «يسألونك» 15 times, 7 of them in al-Baqara. 13 are answered with «قل», and the mountains question with «فقل».
+  - «يستفتونك» twice, both in an-Nisa.
+  - «ذلكم وصاكم به» 3 times, in 6:151–153.
+  - «أفٍّ» 3 times.
+  - The name لقمان twice, and his «يا بُنيّ» 3 times (31:13, 16, 17).
+  - The eight «الذين» traits of عباد الرحمن.
+  - «قد أفلح» 3 times.
+  - مريم 34 times in 12 surahs, the only woman named in the Quran.
+  - «امرأت» with an open taa 7 times, each time with the husband's name.
+  - Every one of al-Mujadila's 22 ayat has the name «الله».
+  - al-Mujadila came down about Khawla bint Tha'laba.
+  - 33:35 names ten traits of men and women together.
+- **Reciters: 130 bundled (+10), and 55 riwayat attached to mp3quran reciters (+15)**: 2,956 files, all from the Internet Archive, in `assets/data/extra_reciters.json`.
+  - **New reciters:**
+    - فاتح تشولاك (Hafs).
+    - Warsh: عبد الحميد احساين (113 surahs), آدم بوصخرة (113), سليمان ولد الرباني (113).
+    - Qalun: محمد علي فضيل, and the Mauritanians عبد الرحمن ولد عبد القادر, سالم ولد محمد الأمين and شيخنا ولد سيد الحاج (32–34 kbps).
+    - يحفظ الشنقيطي (Hafs).
+    - محمد عوض الحرباوي (Hafs, and ad-Duri 'an al-Kisa'i in 113 surahs).
+  - **New riwayat for mp3quran reciters:**
+    - مفتاح السلطني: al-Bazzi, Abu al-Harith, Ruways and Rawh.
+    - صابر عبدالحكم: Warsh and al-Bazzi.
+    - العفاسي: Ibn Dhakwan.
+    - القزابري: Qalun.
+    - يوسف بن نوح: Hisham (now 19 riwayat).
+    - Hafs for كشيدان, الشيمي (113), الدوكالي and مصطفى غربي.
+    - كميني: as-Susi.
+    - موسى بلال: Warsh.
+  - **How they were checked:**
+    - An agent range-checked all 3,298 files (`scratchpad/rec6/`): each answered 206 audio/mpeg with the size archive.org lists, at 24–200 kbps, and with a length 0.6–1.6× the median. Seven files that failed were dropped.
+    - I range-checked the first, middle and last surah of every kept set again: 78 of 78 OK.
+    - None of the new names is on the live mp3quran list (244), and every attached riwaya is new for its reciter.
+  - **Left out:**
+    - إسماعيل منك: a preacher barred from some countries, and his riwaya is assumed.
+    - The two «حسن صالح» sets: they can't be proven to be mp3quran 286.
+  - The v1.41 test now expects at least 19 riwayat for يوسف بن نوح.
+- **Lesson channels: 290 (+20)** in `assets/data/channels.json` and the web `src/data/channels.ts` (the same 290, in the same order).
+  - العلماء والدعاة 4: عويض العطوي، إبراهيم الرحيلي، محمد حسن عبد الغفار، وليد بسيوني.
+  - القرّاء 8: بيشه وا قادر الكردي، عمر هشام العربي، حاتم فريد الواعر، أحمد الشلبي، محمد عبد العزيز حصّان، فهد واصل المطيري، ياسر الفيلكاوي، إسماعيل القاضي.
+  - المؤسسات 6: مركز الأزهر العالمي للفتوى، هيئة كبار العلماء بالأزهر، إسلام ويب، دار الحديث الحسنية، مجمع الفقه الإسلامي الدولي، جائزة دبي الدولية للقرآن.
+  - English 2: Abdullah Oduro, Al-Salam Institute (Akram Nadwi).
+  - **How they were checked:**
+    - An agent proposed 29 (`scratchpad/ch5/`). Each is official or the person's own channel, with a site linking back where one exists.
+    - I fetched all 20 feeds again: each answered 200 with 15 entries, and each feed title is the owner's.
+  - **Left out:**
+    - Zakir Naik (controversial).
+    - Abdullah al-Sulami (his last upload was 706 days ago).
+    - Ahmad al-Khalil (his site didn't answer, so the channel isn't confirmed).
+    - Abbas Shouman and Nazim al-Misbah (small, or mostly old videos).
+    - Zaghloul al-Naggar (run by a media company, with a political title).
+    - القاعدة النورانية (its newest videos are course news).
+    - عبد الله الخلف (titles such as «لفتح الأبواب المغلقة»).
+    - جاسم المطوع (the title «انجاب طفل خير من عبادة ١٠٠ سنة»).
+- Tests: `test/content_v143_test.dart`.
+
+### The web (sadaqa/, v1.43.0)
+- The three books are in `AYAT_BOOKS` (`src/ayat/books.ts`), with routes `app/asila.tsx`, `app/wasaya.tsx` and `app/nisaa.tsx`, item pages and quizzes. They are also in «المزيد» › «موضوعات القرآن», in `SEARCH_PLACES`, and in the per-item search.
+- The «وصية اليوم» card is on the home.
+- `src/data/channels.ts` has the same 290 channels as the app.
+- `APP_VERSION` is 1.43.0. `asila.json`, `wasaya.json`, `nisaa.json`, `did_you_know.json` and `extra_reciters.json` are byte-identical to `assets/data`.
+
 ## New in v1.42.0 (app and web): «نباتات وثمار في القرآن», «أقسام القرآن», 18 more reciters, 6 more «هل تعلم؟» facts; the web catches up with v1.36–v1.42
 
 - **«نباتات وثمار في القرآن»** (/nabat, `assets/data/nabat.json`, `nabatBook`): 35 places in 6 groups.

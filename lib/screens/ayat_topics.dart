@@ -13,7 +13,8 @@ import 'prophets.dart' show surahName;
 
 /// A book of topics anchored in ayat: «أمثال القرآن» (assets/data/amthal.json), «أماكن في القرآن» (amakin.json),
 /// «نداءات المؤمنين» (nidaa.json), «نداءات للناس» (nidaa_nas.json), «سجدات التلاوة» (sajdat.json) and
-/// «حيوانات في القرآن» (hayawan.json), «نباتات وثمار في القرآن» (nabat.json) and «أقسام القرآن» (aqsam.json).
+/// «حيوانات في القرآن» (hayawan.json), «نباتات وثمار في القرآن» (nabat.json), «أقسام القرآن» (aqsam.json),
+/// «أسئلة في القرآن» (asila.json), «وصايا القرآن» (wasaya.json) and «نساء في القرآن» (nisaa.json).
 /// Each item names its ayat as [surah, from, to]; their text comes from the bundled
 /// mushaf, so what is shown is always the mushaf's own text.
 class AyatTopics {
@@ -113,6 +114,39 @@ const aqsamBook = AyatTopics(
   noun: Noun('قسم واحد', 'قسمان', 'أقسام', 'قسمًا'),
 );
 
+const asilaBook = AyatTopics(
+  data: 'asila',
+  title: 'أسئلة في القرآن',
+  search: 'ابحث في الأسئلة',
+  readKey: 'asilaRead',
+  bodyTitle: 'السؤال وجوابه',
+  colors: [Color(0xFF8A4E6B), Color(0xFF52293D)],
+  icon: Icons.forum_rounded,
+  noun: Noun('سؤال واحد', 'سؤالان', 'أسئلة', 'سؤالًا'),
+);
+
+const wasayaBook = AyatTopics(
+  data: 'wasaya',
+  title: 'وصايا القرآن',
+  search: 'ابحث في الوصايا',
+  readKey: 'wasayaRead',
+  bodyTitle: 'معنى الوصية',
+  colors: [Color(0xFF2E7A7A), Color(0xFF174545)],
+  icon: Icons.checklist_rounded,
+  noun: Noun('وصية واحدة', 'وصيتان', 'وصايا', 'وصية'),
+);
+
+const nisaaBook = AyatTopics(
+  data: 'nisaa',
+  title: 'نساء في القرآن',
+  search: 'ابحث في النساء والمواضع',
+  readKey: 'nisaaRead',
+  bodyTitle: 'عن الآيات',
+  colors: [Color(0xFFB0656F), Color(0xFF6B2F38)],
+  icon: Icons.woman_rounded,
+  noun: Noun('موضع واحد', 'موضعان', 'مواضع', 'موضعًا'),
+);
+
 const sajdatBook = AyatTopics(
   data: 'sajdat',
   title: 'سجدات التلاوة',
@@ -126,7 +160,7 @@ const sajdatBook = AyatTopics(
 );
 
 /// Every book, in the order the search lists them.
-const ayatTopicBooks = [amthalBook, amakinBook, nidaaBook, nasBook, sajdatBook, hayawanBook, nabatBook, aqsamBook];
+const ayatTopicBooks = [amthalBook, amakinBook, nidaaBook, nasBook, sajdatBook, hayawanBook, nabatBook, aqsamBook, asilaBook, wasayaBook, nisaaBook];
 
 /// The quiz over every book at once («اختبار شامل»): only its title, colours and best-score key are used.
 const allTopicsBook = AyatTopics(

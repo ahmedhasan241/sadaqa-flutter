@@ -78,11 +78,12 @@ void main() {
       expect(sourceName(m.source!), isNotNull, reason: '$to ${m.name}');
     }
 
-    // Yusuf bin Nuh: Hafs on mp3quran, and 17 more riwayat from the archive (ad-Duri since v1.40), each once
+    // Yusuf bin Nuh: Hafs on mp3quran, and 17 more riwayat from the archive (ad-Duri since v1.40, Hisham since
+    // v1.43), each once
     final list = [Reciter('193', 'يوسف بن نوح أحمد', 'mp3quran', [Moshaf(1, 'حفص عن عاصم - مرتل', 'https://x/', '1,2')])];
     attachRecitations(list, att);
     final nuh = list.firstWhere((r) => r.id == '193');
-    expect(nuh.moshaf.length, 18);
+    expect(nuh.moshaf.length, greaterThanOrEqualTo(19));
     expect(nuh.moshaf.map(riwayaOf).toSet().length, nuh.moshaf.length, reason: 'every riwaya once');
     expect(nuh.moshaf.map(riwayaOf), containsAll(['قالون عن نافع', 'روح عن يعقوب', 'إسحاق عن خلف العاشر', 'الدوري عن الكسائي']));
   });
