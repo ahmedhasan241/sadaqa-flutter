@@ -355,10 +355,16 @@ class _MushafScreenState extends State<MushafScreen> {
     final barBg = dark ? const Color(0xFF0B1210) : C.primaryDark;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: chrome || dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: look.bg,
-        body: SafeArea(
+        // iPhones (and edge-to-edge Android) draw no bar under the clock: the strip under it takes
+        // the top bar's colour, or the page's in immersive reading, so the clock stays readable.
+        body: Column(children: [
+          AnimatedContainer(duration: const Duration(milliseconds: 220), height: MediaQuery.paddingOf(context).top, color: chrome ? barBg : look.bg),
+          Expanded(
+            child: SafeArea(
+          top: false,
           child: Column(children: [
             // Top bar (hidden in immersive reading)
             AnimatedSize(
@@ -470,7 +476,9 @@ class _MushafScreenState extends State<MushafScreen> {
                     ),
             ),
           ]),
-        ),
+            ),
+          ),
+        ]),
       ),
     );
   }

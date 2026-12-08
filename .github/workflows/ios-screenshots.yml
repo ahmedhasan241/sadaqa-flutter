@@ -24,6 +24,9 @@ jobs:
       - name: Start a 6.9-inch iPhone
         run: |
           set -euo pipefail
+          # The app shows Makkah's prayer times: the simulator follows the Mac's time zone.
+          sudo systemsetup -settimezone Asia/Riyadh > /dev/null
+          date
           RUNTIME=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and x["platform"]=="iOS"]; print(r[-1]["identifier"])')
           echo "Runtime $RUNTIME"
           UDID=""
@@ -40,6 +43,8 @@ jobs:
       - name: Take the screenshots
         env:
           SHOTS_DIR: ${{ github.workspace }}/screenshots
+          # simctl hands SIMCTL_CHILD_* to the app it launches, so the app's clock is Makkah's too.
+          SIMCTL_CHILD_TZ: Asia/Riyadh
         run: flutter drive --target=test_driver/shots.dart --driver=test_driver/shots_test.dart -d "$SIM_UDID"
 
       - name: Sizes
