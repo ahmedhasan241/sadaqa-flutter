@@ -623,7 +623,7 @@ class _DuaScreenState extends State<DuaScreen> {
           ShareCardButton(ShareContent(label: 'دعاء للميت', text: text, source: d['source'] ?? '', font: quran ? CardFont.quran : CardFont.serif)),
           const Spacer(),
           FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: done ? C.primary : C.gold, visualDensity: VisualDensity.compact),
+            style: FilledButton.styleFrom(backgroundColor: done ? C.primaryFill : C.goldFill, visualDensity: VisualDensity.compact),
             onPressed: () {
               HapticFeedback.lightImpact();
               setState(() => done ? said.remove(key) : said.add(key));

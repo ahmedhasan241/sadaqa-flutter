@@ -58,7 +58,7 @@ class _SeasonsScreenState extends State<SeasonsScreen> {
     final next = all.where((s) => !s.active && !recurringSeasons.contains(s.id)).toList()..sort((a, b) => a.startsIn.compareTo(b.startsIn));
     final weekly = all.where((s) => !s.active && recurringSeasons.contains(s.id)).toList();
     Widget card(SeasonStatus s, {bool big = false}) => AppCard(
-          color: big ? C.primary : C.card,
+          color: big ? C.primaryFill : C.card,
           onTap: () => go(context, SeasonScreen(id: s.id)),
           child: Row(children: [
             IconCircle(_seasonIcon[s.id] ?? Icons.event_rounded, bg: big ? Colors.white24 : C.goldSoft, color: big ? Colors.white : C.primary),
@@ -158,7 +158,7 @@ class _SeasonScreenState extends State<SeasonScreen> {
               width: 34,
               height: 34,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: d.done > 0 ? C.primary : (i + 1 == st.day ? C.goldSoft : C.card), borderRadius: BorderRadius.circular(10), boxShadow: cardShadow),
+              decoration: BoxDecoration(color: d.done > 0 ? C.primaryFill : (i + 1 == st.day ? C.goldSoft : C.card), borderRadius: BorderRadius.circular(10), boxShadow: cardShadow),
               child: Text(toAr(i + 1), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: d.done > 0 ? Colors.white : C.text)),
             ),
         ]),
@@ -285,10 +285,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     return Container(
                       height: 50,
                       margin: const EdgeInsets.all(1.5),
-                      decoration: BoxDecoration(color: isToday ? C.primary : null, borderRadius: BorderRadius.circular(10)),
+                      decoration: BoxDecoration(color: isToday ? C.primaryFill : null, borderRadius: BorderRadius.circular(10)),
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                         Text(toAr(n), style: TextStyle(fontWeight: FontWeight.w700, color: isToday ? Colors.white : C.text)),
-                        Text(toAr(h.d), style: TextStyle(fontSize: 10.5, color: isToday ? C.goldSoft : C.gold)),
+                        Text(toAr(h.d), style: TextStyle(fontSize: 10.5, color: isToday ? C.goldLight : C.gold)),
                         if (occ != null || white) Icon(Icons.circle, size: 5, color: occ != null ? C.rose : C.gold),
                       ]),
                     );
@@ -411,7 +411,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
               width: 34,
               height: 34,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: d.done > 0 ? C.primary : (i + 1 == info.day ? C.goldSoft : C.card), borderRadius: BorderRadius.circular(10), boxShadow: cardShadow),
+              decoration: BoxDecoration(color: d.done > 0 ? C.primaryFill : (i + 1 == info.day ? C.goldSoft : C.card), borderRadius: BorderRadius.circular(10), boxShadow: cardShadow),
               child: Text(toAr(i + 1), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: d.done > 0 ? Colors.white : C.text)),
             ),
         ]),

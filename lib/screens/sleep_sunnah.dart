@@ -300,7 +300,7 @@ class _SunnahCard extends StatelessWidget {
               duration: const Duration(milliseconds: 260),
               width: 40,
               height: 40,
-              decoration: BoxDecoration(color: on ? C.primary : C.primarySoft, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: on ? C.primaryFill : C.primarySoft, shape: BoxShape.circle),
               child: Icon(s.icon, size: 20, color: on ? Colors.white : C.primary),
             ),
             const SizedBox(width: S.md),

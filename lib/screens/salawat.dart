@@ -299,7 +299,7 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
                   },
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                    decoration: BoxDecoration(color: (counts[i] ?? 0) >= r.times ? C.primary : C.skySoft, borderRadius: BorderRadius.circular(99)),
+                    decoration: BoxDecoration(color: (counts[i] ?? 0) >= r.times ? C.primaryFill : C.skySoft, borderRadius: BorderRadius.circular(99)),
                     child: Text(
                       (counts[i] ?? 0) >= r.times ? 'تمّ ✓' : '${toAr(counts[i] ?? 0)} / ${toAr(r.times)}',
                       style: TextStyle(fontWeight: FontWeight.w700, color: (counts[i] ?? 0) >= r.times ? Colors.white : C.sky),

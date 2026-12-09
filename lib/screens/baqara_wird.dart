@@ -167,7 +167,7 @@ class _BaqaraWirdScreenState extends State<BaqaraWirdScreen> {
                   duration: const Duration(milliseconds: 300),
                   width: 46,
                   height: 46,
-                  decoration: BoxDecoration(color: d.contains(i) ? C.primary : C.primarySoft, shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: d.contains(i) ? C.primaryFill : C.primarySoft, shape: BoxShape.circle),
                   child: Icon(d.contains(i) ? Icons.check_rounded : Icons.menu_book_rounded, color: d.contains(i) ? Colors.white : C.primary),
                 ),
               ),

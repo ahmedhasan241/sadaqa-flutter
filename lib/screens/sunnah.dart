@@ -133,7 +133,7 @@ class _DailySunnahScreenState extends State<DailySunnahScreen> {
             width: 28,
             height: 28,
             decoration: BoxDecoration(
-              color: on ? C.primary : Colors.transparent,
+              color: on ? C.primaryFill : Colors.transparent,
               borderRadius: BorderRadius.circular(9),
               border: Border.all(color: on ? C.primary : C.border, width: 2),
             ),

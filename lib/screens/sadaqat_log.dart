@@ -284,7 +284,7 @@ class _SadaqatLogScreenState extends State<SadaqatLogScreen> {
                       height: 20,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: on ? C.primary : Colors.transparent,
+                        color: on ? C.primaryFill : Colors.transparent,
                         border: Border.all(color: on ? C.primary : (i == 0 ? C.gold : C.border), width: i == 0 && !on ? 2 : 1.5),
                       ),
                       child: on ? const Icon(Icons.check_rounded, size: 13, color: Colors.white) : null,

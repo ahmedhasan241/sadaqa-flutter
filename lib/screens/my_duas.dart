@@ -330,7 +330,7 @@ class _DuaCard extends StatelessWidget {
         Row(children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(color: done ? C.primary : C.primarySoft, borderRadius: BorderRadius.circular(99)),
+            decoration: BoxDecoration(color: done ? C.primaryFill : C.primarySoft, borderRadius: BorderRadius.circular(99)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(done ? Icons.verified_rounded : k.$3, size: 14, color: done ? Colors.white : C.primary),
               const SizedBox(width: 4),
@@ -385,7 +385,7 @@ class _DuaCard extends StatelessWidget {
               padding: const EdgeInsetsDirectional.only(end: S.sm),
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: prayedToday ? C.primarySoft : C.primary,
+                  backgroundColor: prayedToday ? C.primarySoft : C.primaryFill,
                   foregroundColor: prayedToday ? C.primary : Colors.white,
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(horizontal: 12),

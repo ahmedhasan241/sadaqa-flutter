@@ -46,6 +46,37 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 | Podcasts | `screens/podcasts.dart` | — | Search inside a section and a lazily built grid (القرآن والتجويد has ~360); followed podcasts the server no longer has (404) drop out quietly. |
 | Data | `glossary.json` | — | 342 terms (+12 on hadith books and Quran riwayat/recitation). |
 
+## New in v1.48.0 (app and web): dark mode readable everywhere, «الأرباع» in the mushaf index, «بطاقات السور», «أوائل الأرباع» and «اختبار السور»
+
+- **Dark mode fix.** The mushaf index rows were white under the theme's pale text in dark mode («السور» showed blank rows on the iPhone).
+  - In the app, hard-coded white surfaces became `C.card`, and white labels on accent fills now use the deep fills (`C.primaryFill`, `C.goldFill`, `C.fill(c)`). A theme-wide `filledButtonTheme` does the same for every `FilledButton`.
+  - Content colours (a time of day, a season) go through `C.deep(c)` (a fill under white text, 4.5:1) or `C.ink(c)` (text on a card in either theme).
+  - Fixed: tracker, calendar, «أوقات الفضل», kids teacher, plans, seasons, salawat, sunnah, weekly report and about fifteen more.
+- **`test/contrast_test.dart`**: opens every route in `routes.dart` (and the tabs) in light and dark and fails if any text is below 3:1 against what is painted behind it.
+  - It also opens the mushaf index; with the old white rows put back, it fails on «سُورَةُ ٱلْفَاتِحَةِ» at 1.18.
+  - Skipped: `/alarm`, `/qibla`, `/radio`, `/recite-write`, `/mosques` and `/settings`, which need the phone.
+- **Mushaf index**: a «الأرباع» tab, with the 240 quarters, their first words, label, surah and ayah, and the current quarter marked. Also:
+  - A page number typed in the box (Arabic or Western digits) shows «صفحة N» to jump there. On «السور» this is only above 114, the surah numbers.
+  - Search reads Arabic digits.
+- **«بطاقات السور»** (/surah-cards, `screens/surah_tools.dart` `SurahCardsScreen`): each surah's order, ayahs, pages (first and last), juz', rank by ayah count, sajdas and first ayah, with «اقرأها في المصحف».
+  - Search and filter chips: الكل، المكية، المدنية، فيها سجدة.
+  - Everything is counted from quran.json; nothing is typed by hand.
+- **«أوائل الأرباع»** (/arbaa, `ArbaaScreen`): the first words of the quarters, juz' by juz'. Tap a quarter to open it in the mushaf; tick the ones you know (Store `arbaaKnown`).
+  - Its quiz (`ArbaaQuizScreen`, best score in `arbaaQuizBest`) asks about the quarters of that juz' and the ones next to it: the first words of a quarter, or the quarter for some first words.
+  - Quarters that open with the same words (16/104/218/219, 47/141, 66/148, 159/162, 187/201) are only asked the first way.
+- **«اختبار السور»** (/surah-quiz, `SurahQuizScreen`, `surahQuizBest`): ten questions on which surah an ayah opens, the next surah, the number of ayahs, the juz' a surah starts in, and a surah's order.
+  - Only surahs whose first ayah is theirs alone are asked about. Makki/madani is not asked, since scholars differ on some surahs.
+- The three are on the Quran tab (45 tiles, 15 full rows), in «المزيد» › «القرآن الكريم» and in `searchPlaces`.
+- **Tests.** `test/surah_tools_test.dart` (16): the counted facts (114 surahs, 6236 ayahs, 240 quarters, 86 makki, al-Baqara pages 2–49 and juz' 1–3, 15 sajdas), a hundred random rounds of each quiz with clear answers, and the three screens and the index tab in both themes. `flutter analyze`: no issues. `flutter test`: 439 pass.
+
+### The web (sadaqa/, v1.48.0)
+- Same fixes and features: `src/surahTools.ts` (same counting), `src/components/SurahQuiz.tsx`, `app/surah-cards.tsx`, `app/arbaa.tsx`, `app/arbaa-quiz.tsx` (?juz=) and `app/surah-quiz.tsx`. They are in «المزيد» › «القرآن الكريم» and in `SEARCH_PLACES`. `SAJDA_KEYS` is exported from `src/mushaf.ts`.
+- The «الأرباع» tab of `QuranIndexSheet` now marks the current quarter.
+- `deepOf` and `inkOf` in `src/theme.ts` do what `C.deep` and `C.ink` do in the app. They are used for the «الآن» badge and times on «أوقات الفضل».
+- In dark mode, typed text was black in 13 search boxes (names, Quran search, hadith check, zakat, the shared `listStyles.search`…). They now set `color: C.text`.
+- A browser check of 100 pages in dark mode found no text below 3:1.
+- `APP_VERSION` is 1.48.0.
+
 ## New in v1.47.0 (app and web): «النار في القرآن», «التوبة في القرآن», «العلم في القرآن», «الكفارات», 10 more «هل تعلم؟» facts, 12 more channels, 12 more reciters in 18 sets and 18 more muezzins
 
 - **«النار في القرآن»** (/nar, `assets/data/nar.json`, `narBook`): 59 places in 8 groups.

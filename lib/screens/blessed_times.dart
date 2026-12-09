@@ -113,7 +113,7 @@ class _Row extends StatelessWidget {
             width: 58,
             child: Padding(
               padding: const EdgeInsets.only(top: 14),
-              child: Text(clock(b.start), textAlign: TextAlign.center, style: TextStyle(fontWeight: current ? FontWeight.w900 : FontWeight.w600, fontSize: 12.5, color: current ? colors.first : C.muted)),
+              child: Text(clock(b.start), textAlign: TextAlign.center, style: TextStyle(fontWeight: current ? FontWeight.w900 : FontWeight.w600, fontSize: 12.5, color: current ? C.ink(colors.first) : C.muted)),
             ),
           ),
           // The line of the day with a dot for each part.
@@ -145,14 +145,14 @@ class _Row extends StatelessWidget {
                     if (current)
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-                        decoration: BoxDecoration(color: colors.first, borderRadius: BorderRadius.circular(99)),
+                        decoration: BoxDecoration(color: C.deep(colors.first), borderRadius: BorderRadius.circular(99)),
                         child: const Text('الآن', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11.5)),
                       )
                     else
                       Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: C.muted, size: 20),
                   ]),
                   Text('${t['what'] ?? ''}', style: mutedStyle.copyWith(fontSize: 13)),
-                  Text('حتى ${clock(b.end)}${current ? ' · ${leftLabel(b.end.difference(now))}' : ''}', style: mutedStyle.copyWith(fontSize: 11.5, color: current ? colors.first : null)),
+                  Text('حتى ${clock(b.end)}${current ? ' · ${leftLabel(b.end.difference(now))}' : ''}', style: mutedStyle.copyWith(fontSize: 11.5, color: current ? C.ink(colors.first) : null)),
                   if (open) ...[
                     const SizedBox(height: S.sm),
                     Container(
@@ -171,6 +171,7 @@ class _Row extends StatelessWidget {
                       Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: FilledButton.tonalIcon(
+                          style: FilledButton.styleFrom(backgroundColor: C.primarySoft, foregroundColor: C.primary),
                           onPressed: () => go(context, route),
                           icon: const Icon(Icons.open_in_new_rounded, size: 18),
                           label: Text('${t['label'] ?? 'افتح'}'),

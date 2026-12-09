@@ -260,7 +260,7 @@ class _PlanScreenState extends State<PlanScreen> {
                 height: 36,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: !d.future && d.ratio >= 1 ? C.primary : (!d.future && d.ratio > 0 ? C.primarySoft : C.card),
+                  color: !d.future && d.ratio >= 1 ? C.primaryFill : (!d.future && d.ratio > 0 ? C.primarySoft : C.card),
                   border: Border.all(color: d.day == s.day ? C.gold : C.border, width: d.day == s.day ? 2 : 1),
                   borderRadius: BorderRadius.circular(11),
                 ),
@@ -291,7 +291,7 @@ class _PlanScreenState extends State<PlanScreen> {
               Row(children: [
                 CircleAvatar(
                   radius: 14,
-                  backgroundColor: cur != null && i < cur.$1 ? C.primary : (cur?.$1 == i ? C.gold : C.border),
+                  backgroundColor: cur != null && i < cur.$1 ? C.primaryFill : (cur?.$1 == i ? C.goldFill : C.border),
                   child: cur != null && i < cur.$1 ? const Icon(Icons.check_rounded, size: 15, color: Colors.white) : Text(toAr(i + 1), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: C.text)),
                 ),
                 const SizedBox(width: S.md),

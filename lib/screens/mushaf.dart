@@ -431,7 +431,7 @@ class _MushafScreenState extends State<MushafScreen> {
               child: !chrome
                   ? const SizedBox(width: double.infinity)
                   : Container(
-                      decoration: BoxDecoration(color: dark ? const Color(0xFF0B1210) : Colors.white, border: Border(top: BorderSide(color: dark ? Colors.black : C.border))),
+                      decoration: BoxDecoration(color: dark ? const Color(0xFF0B1210) : C.card, border: Border(top: BorderSide(color: dark ? Colors.black : C.border))),
                       padding: const EdgeInsets.fromLTRB(S.sm, 2, S.sm, 4),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         Row(children: [
@@ -460,7 +460,7 @@ class _MushafScreenState extends State<MushafScreen> {
                             showSelectedIcon: false,
                             style: SegmentedButton.styleFrom(
                               visualDensity: VisualDensity.compact,
-                              selectedBackgroundColor: C.primary,
+                              selectedBackgroundColor: C.primaryFill,
                               selectedForegroundColor: Colors.white,
                               foregroundColor: dark ? Colors.white70 : C.primary,
                             ),
@@ -484,7 +484,7 @@ class _MushafScreenState extends State<MushafScreen> {
   }
 
   Widget _pill(IconData i, String label, Color color, VoidCallback on) => Material(
-        color: color,
+        color: C.fill(color),
         borderRadius: BorderRadius.circular(99),
         child: InkWell(
           borderRadius: BorderRadius.circular(99),
@@ -764,7 +764,8 @@ class _PageNumber extends StatelessWidget {
       ]);
 }
 
-/// Index: surahs (searchable), juz', and bookmarks.
+/// Index: surahs (searchable), juz', the 240 quarters with their first words, and bookmarks. A page
+/// number typed in the box (Arabic or Western digits) jumps straight to that page.
 class _IndexSheet extends StatefulWidget {
   final Map<String, dynamic> data;
   final int page;
@@ -777,13 +778,26 @@ class _IndexSheet extends StatefulWidget {
 class _IndexSheetState extends State<_IndexSheet> {
   String tab = 'surahs', q = '';
 
-  String _plain(String s) => s.replaceAll(RegExp(r'[ً-ٰٟۖ-ۭ]'), '').replaceAll('ٱ', 'ا').replaceAll(RegExp('[أإآ]'), 'ا');
+  static const quarterLabel = ['الحزب', 'ربع الحزب', 'نصف الحزب', 'ثلاثة أرباع الحزب'];
+
+  String _plain(String s) => s
+      .replaceAll(RegExp(r'[ً-ٰٟۖ-ۭ]'), '')
+      .replaceAll('ٱ', 'ا')
+      .replaceAll(RegExp('[أإآ]'), 'ا')
+      .replaceAllMapped(RegExp('[٠-٩]'), (m) => '${'٠١٢٣٤٥٦٧٨٩'.indexOf(m[0]!)}');
+
+  String _short(Map s) => '${s['name']}'.replaceFirst(RegExp(r'^سُورَةُ\s*'), '');
 
   @override
   Widget build(BuildContext context) {
     final surahs = widget.data['surahs'] as List;
     final juz = widget.data['juz'] as List;
-    final shown = q.isEmpty ? surahs : surahs.where((s) => _plain(s['name']).contains(_plain(q)) || '${s['n']}' == q).toList();
+    final quarters = widget.data['quarters'] as List;
+    final t = _plain(q);
+    final shown = t.isEmpty ? surahs : surahs.where((s) => _plain(s['name']).contains(t) || '${s['n']}' == t).toList();
+    // A number typed in the box is a page (on the surahs tab only past 114, the surah numbers).
+    final typed = int.tryParse(t);
+    final jump = typed != null && typed >= 1 && typed <= pageCount && (tab != 'surahs' || typed > 114) ? typed : null;
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.85,
@@ -791,15 +805,32 @@ class _IndexSheetState extends State<_IndexSheet> {
       builder: (_, sc) => Column(children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: S.lg),
-          child: ChipBar<String>(items: const [('surahs', 'السور'), ('juz', 'الأجزاء'), ('marks', 'العلامات')], value: tab, onChanged: (v) => setState(() => tab = v)),
+          child: ChipBar<String>(items: const [('surahs', 'السور'), ('juz', 'الأجزاء'), ('hizb', 'الأرباع'), ('marks', 'العلامات')], value: tab, onChanged: (v) => setState(() => (tab = v, q = ''))),
         ),
-        if (tab == 'surahs')
+        if (tab != 'marks')
           Padding(
             padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 0),
-            child: TextField(
-              onChanged: (v) => setState(() => q = v.trim()),
-              decoration: InputDecoration(hintText: 'ابحث عن سورة…', prefixIcon: const Icon(Icons.search_rounded), isDense: true, filled: true, fillColor: C.card, border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md))),
-            ),
+            child: Row(children: [
+              Expanded(
+                child: TextField(
+                  key: ValueKey(tab),
+                  onChanged: (v) => setState(() => q = v.trim()),
+                  keyboardType: tab == 'surahs' ? TextInputType.text : TextInputType.number,
+                  decoration: InputDecoration(
+                    hintText: tab == 'surahs' ? 'اسم السورة أو رقمها، أو رقم صفحة' : 'رقم الصفحة (١–٦٠٤)',
+                    prefixIcon: Icon(tab == 'surahs' ? Icons.search_rounded : Icons.tag_rounded),
+                    isDense: true,
+                    filled: true,
+                    fillColor: C.card,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md)),
+                  ),
+                ),
+              ),
+              if (jump != null) ...[
+                const SizedBox(width: S.sm),
+                FilledButton(onPressed: () => Navigator.pop(context, jump), child: Text('صفحة ${toAr(jump)}', maxLines: 1)),
+              ],
+            ]),
           ),
         Expanded(
           child: ListView(controller: sc, padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, S.xl), children: [
@@ -823,6 +854,16 @@ class _IndexSheetState extends State<_IndexSheet> {
                   current: widget.page >= (j['page'] as int) && (j['n'] == 30 || widget.page < (juz[j['n']]['page'] as int)),
                   onTap: () => Navigator.pop(context, j['page']),
                 ),
+            if (tab == 'hizb')
+              for (final x in quarters)
+                _row(
+                  lead: ((x['n'] as int) - 1) ~/ 4 + 1,
+                  title: '${x['text']}',
+                  sub: '${quarterLabel[((x['n'] as int) - 1) % 4]} ${toAr(((x['n'] as int) - 1) ~/ 4 + 1)}، ${_short(surahs[(x['s'] as int) - 1])} آية ${toAr(x['a'])}',
+                  trail: 'ص ${toAr(x['page'])}',
+                  current: widget.page >= (x['page'] as int) && (x['n'] == quarters.length || widget.page < (quarters[x['n']]['page'] as int)),
+                  onTap: () => Navigator.pop(context, x['page']),
+                ),
             if (tab == 'marks') ...[
               if (widget.bookmarks.isEmpty) Padding(padding: EdgeInsets.all(S.xl), child: Text('لا توجد علامات بعد — اضغط على أي آية ثم «علامة»', textAlign: TextAlign.center, style: mutedStyle)),
               for (final b in widget.bookmarks)
@@ -845,7 +886,7 @@ class _IndexSheetState extends State<_IndexSheet> {
   Widget _row({required int lead, IconData? icon, required String title, required String sub, required String trail, required bool current, required VoidCallback onTap}) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
         child: Material(
-          color: current ? C.primarySoft : Colors.white,
+          color: current ? C.primarySoft : C.card,
           borderRadius: BorderRadius.circular(R.md),
           child: InkWell(
             borderRadius: BorderRadius.circular(R.md),
@@ -863,7 +904,7 @@ class _IndexSheetState extends State<_IndexSheet> {
                 const SizedBox(width: S.md),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title, style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 17)),
+                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 17)),
                     Text(sub, style: mutedStyle.copyWith(fontSize: 12)),
                   ]),
                 ),

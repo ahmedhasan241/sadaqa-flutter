@@ -148,7 +148,7 @@ class _KidsDrawScreenState extends State<KidsDrawScreen> {
                     duration: const Duration(milliseconds: 200),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: on ? C.primary : C.card, borderRadius: BorderRadius.circular(99), border: Border.all(color: on ? C.primary : C.border)),
+                    decoration: BoxDecoration(color: on ? C.primaryFill : C.card, borderRadius: BorderRadius.circular(99), border: Border.all(color: on ? C.primaryFill : C.border)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(icon ?? Icons.crop_square_rounded, size: 17, color: on ? Colors.white : C.muted),
                       const SizedBox(width: 4),
@@ -269,7 +269,7 @@ class _KidsDrawScreenState extends State<KidsDrawScreen> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 220),
           padding: const EdgeInsets.all(9),
-          decoration: BoxDecoration(color: on ? C.primary : C.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: on ? C.primary : C.border)),
+          decoration: BoxDecoration(color: on ? C.primaryFill : C.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: on ? C.primaryFill : C.border)),
           child: Icon(icon, color: on ? Colors.white : C.text, size: 22),
         ),
       ),

@@ -327,7 +327,7 @@ class _Table extends StatelessWidget {
           row([
             const Text('اليوم', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
             for (final k in cols) Text(head[k]!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11.5)),
-          ], bg: C.primary),
+          ], bg: C.primaryFill),
           for (final d in days)
             row(
               [

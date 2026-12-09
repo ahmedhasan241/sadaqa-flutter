@@ -392,9 +392,9 @@ class _KidsTeacherScreenState extends State<KidsTeacherScreen> {
           duration: const Duration(milliseconds: 220),
           padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: 4),
           decoration: BoxDecoration(
-            color: on ? _gold : C.card,
+            color: on ? kidFace(_gold) : C.card,
             borderRadius: BorderRadius.circular(99),
-            border: Border.all(color: on ? _gold : C.border, width: 1.5),
+            border: Border.all(color: on ? kidFace(_gold) : C.border, width: 1.5),
           ),
           child: Text(_repLabel(n), maxLines: 1, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: on ? Colors.white : C.text)),
         ),

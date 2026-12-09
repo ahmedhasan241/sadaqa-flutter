@@ -160,7 +160,7 @@ class _HadithCardState extends State<HadithCard> {
           else ...[
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-              decoration: BoxDecoration(color: widget.marked ? C.gold : C.goldSoft, borderRadius: BorderRadius.circular(99)),
+              decoration: BoxDecoration(color: widget.marked ? C.goldFill : C.goldSoft, borderRadius: BorderRadius.circular(99)),
               child: Text(toAr(h['number']), style: TextStyle(color: widget.marked ? Colors.white : C.primary, fontWeight: FontWeight.w700)),
             ),
             const Spacer(),

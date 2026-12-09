@@ -255,7 +255,7 @@ class _StepsScreenState extends State<StepsScreen> {
                         width: 34,
                         height: 34,
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(color: k == i ? C.primary : (k < i ? C.primarySoft : C.paper), shape: BoxShape.circle, border: Border.all(color: k == i ? C.primary : C.border)),
+                        decoration: BoxDecoration(color: k == i ? C.primaryFill : (k < i ? C.primarySoft : C.paper), shape: BoxShape.circle, border: Border.all(color: k == i ? C.primaryFill : C.border)),
                         child: k < i ? Icon(Icons.check_rounded, size: 18, color: C.primary) : Text(toAr(k + 1), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: k == i ? Colors.white : C.muted)),
                       ),
                       const SizedBox(width: S.md),

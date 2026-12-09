@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,6 +42,25 @@ class C {
 
   /// The fill for white text, for an accent colour (other colours pass through).
   static Color fill(Color c) => c == primary ? primaryFill : c == gold ? goldFill : c == sky ? skyFill : c == rose ? roseFill : c;
+
+  static double _ratio(Color a, Color b) {
+    final x = a.computeLuminance(), y = b.computeLuminance();
+    return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05);
+  }
+
+  static Color _until(Color c, Color against, double step) {
+    var h = HSLColor.fromColor(c);
+    for (var i = 0; i < 200 && _ratio(h.toColor(), against) < 4.5; i++) {
+      h = h.withLightness((h.lightness + step).clamp(0.0, 1.0));
+    }
+    return h.toColor();
+  }
+
+  /// A colour from content (a time of day, a season) made deep enough to carry white text (4.5:1).
+  static Color deep(Color c) => _until(c, Colors.white, -0.01);
+
+  /// The same colour as text on a card: deepened on the light theme, lightened on the dark one.
+  static Color ink(Color c) => _until(c, card, dark ? 0.01 : -0.01);
 }
 
 /// Hero gradients (top → bottom).
@@ -150,6 +170,9 @@ ThemeData buildTheme() {
       dragHandleColor: C.border,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(R.xl))),
     ),
+    // Filled buttons keep the deep olive fill on the dark theme too: there C.primary turns pale (to
+    // read as text), and white button text on it faded to about 2:1.
+    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(backgroundColor: C.primaryFill, foregroundColor: Colors.white)),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : null),
       trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? C.primary : null),

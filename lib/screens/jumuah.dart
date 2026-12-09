@@ -275,7 +275,7 @@ class _SunnahCard extends StatelessWidget {
           const Spacer(),
           if (action != null)
             FilledButton.tonalIcon(
-              style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+              style: FilledButton.styleFrom(visualDensity: VisualDensity.compact, backgroundColor: C.primarySoft, foregroundColor: C.primary),
               onPressed: onAction,
               icon: Icon(
                 switch (action) {

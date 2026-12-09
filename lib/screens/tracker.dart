@@ -175,11 +175,11 @@ class _TrackerScreenState extends State<TrackerScreen> {
                 duration: const Duration(milliseconds: 250),
                 width: 52,
                 margin: const EdgeInsetsDirectional.only(end: 6),
-                decoration: BoxDecoration(color: dateKey(d) == dateKey(day) ? C.primary : C.card, borderRadius: BorderRadius.circular(14), boxShadow: cardShadow),
+                decoration: BoxDecoration(color: dateKey(d) == dateKey(day) ? C.primaryFill : C.card, borderRadius: BorderRadius.circular(14), boxShadow: cardShadow),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Text(weekdays[d.weekday % 7], maxLines: 1, style: TextStyle(fontSize: 10.5, color: dateKey(d) == dateKey(day) ? C.onFillSoft : C.muted)),
                   Text(toAr(d.day), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17, color: dateKey(d) == dateKey(day) ? Colors.white : C.text)),
-                  Text('${toAr(_count(dateKey(d)))}/٥', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: dateKey(d) == dateKey(day) ? C.gold : C.muted)),
+                  Text('${toAr(_count(dateKey(d)))}/٥', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: dateKey(d) == dateKey(day) ? C.goldOnDark : C.muted)),
                 ]),
               ),
             ),
@@ -390,11 +390,11 @@ class _MonthCard extends StatelessWidget {
                     duration: const Duration(milliseconds: 250),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: n >= 5 ? C.primary : (n > 0 ? C.primary.withValues(alpha: 0.12 + n * 0.1) : Colors.transparent),
+                      color: n >= 5 ? C.primaryFill : (n > 0 ? C.primary.withValues(alpha: 0.12 + n * 0.1) : Colors.transparent),
                       shape: BoxShape.circle,
                       border: picked ? Border.all(color: C.gold, width: 2.5) : (today ? Border.all(color: C.gold.withValues(alpha: 0.6), width: 1.5) : null),
                     ),
-                    child: Text(toAr(i), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: future ? C.border : (n >= 5 ? Colors.white : C.text))),
+                    child: Text(toAr(i), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: future ? C.muted : (n >= 5 ? Colors.white : C.text))),
                   ),
                 );
               }),

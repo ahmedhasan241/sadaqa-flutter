@@ -545,7 +545,7 @@ class _DeedOfDayCardState extends State<DeedOfDayCard> {
                 child: done
                     ? FilledButton.icon(
                         key: const ValueKey('done'),
-                        style: FilledButton.styleFrom(backgroundColor: C.primary, visualDensity: VisualDensity.compact),
+                        style: FilledButton.styleFrom(backgroundColor: C.primaryFill, visualDensity: VisualDensity.compact),
                         onPressed: _toggle,
                         icon: const Icon(Icons.check_circle_rounded, size: 19),
                         label: const Text('عملتُه اليوم — تقبّل الله', style: TextStyle(fontWeight: FontWeight.w800)),

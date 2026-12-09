@@ -1,0 +1,615 @@
+import 'dart:math' as math;
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import '../data/repo.dart';
+import '../routes.dart';
+import '../services/store.dart';
+import '../theme.dart';
+import '../util/ar.dart';
+import '../widgets/ui.dart';
+import 'mushaf.dart';
+
+/// Every number on these screens is counted from the mushaf text the app reads (quran.json), never typed by
+/// hand: a surah's pages, its juz', its rank by length, its first ayah and its sajdas.
+class SurahFacts {
+  final int n, ayahs, firstPage, lastPage, fromJuz, toJuz, lengthRank;
+  final String name, short, first;
+  final bool makki;
+  final List<int> sajdas;
+  const SurahFacts({
+    required this.n,
+    required this.ayahs,
+    required this.firstPage,
+    required this.lastPage,
+    required this.fromJuz,
+    required this.toJuz,
+    required this.lengthRank,
+    required this.name,
+    required this.short,
+    required this.first,
+    required this.makki,
+    required this.sajdas,
+  });
+  int get pages => lastPage - firstPage + 1;
+}
+
+/// The 240 quarters (أرباع الأحزاب): number 1–240, the hizb it belongs to, its place in the hizb, and its first words.
+class Quarter {
+  final int n, page, s, a;
+  final String text;
+  const Quarter(this.n, this.page, this.s, this.a, this.text);
+  int get hizb => (n - 1) ~/ 4 + 1;
+  int get juz => (n - 1) ~/ 8 + 1;
+  String get label => '${const ['الحزب', 'ربع الحزب', 'نصف الحزب', 'ثلاثة أرباع الحزب'][(n - 1) % 4]} ${toAr(hizb)}';
+  /// The words without the «۞» that opens a quarter in the mushaf.
+  String get words => text.replaceFirst(RegExp(r'^۞\s*'), '');
+}
+
+class SurahData {
+  final List<SurahFacts> surahs;
+  final List<Quarter> quarters;
+  const SurahData(this.surahs, this.quarters);
+
+  static SurahData? _cache;
+  static Future<SurahData> load() async {
+    if (_cache != null) return _cache!;
+    final q = await Repo.quran();
+    final list = (q['surahs'] as List).cast<Map>();
+    final juz = (q['juz'] as List).cast<Map>();
+    final first = <int, int>{}, last = <int, int>{}, opening = <int, String>{};
+    final pages = q['pages'] as List;
+    for (var p = 0; p < pages.length; p++) {
+      for (final a in pages[p] as List) {
+        final s = a[0] as int;
+        first.putIfAbsent(s, () => p + 1);
+        last[s] = p + 1;
+        if (a[1] == 1) opening[s] = '${a[2]}';
+      }
+    }
+    int juzOf(int s, int a) {
+      var j = 1;
+      for (final x in juz) {
+        final js = x['s'] as int, ja = x['a'] as int;
+        if (js < s || (js == s && ja <= a)) j = x['n'] as int;
+      }
+      return j;
+    }
+    final sajdas = <int, List<int>>{};
+    for (final k in (q['sajdas'] as List).cast<String>()) {
+      final p = k.split(':');
+      sajdas.putIfAbsent(int.parse(p[0]), () => []).add(int.parse(p[1]));
+    }
+    final counts = [for (final s in list) s['ayahs'] as int];
+    final surahs = [
+      for (final s in list)
+        SurahFacts(
+          n: s['n'] as int,
+          ayahs: s['ayahs'] as int,
+          firstPage: first[s['n']] ?? (s['page'] as int),
+          lastPage: last[s['n']] ?? (s['page'] as int),
+          fromJuz: juzOf(s['n'] as int, 1),
+          toJuz: juzOf(s['n'] as int, s['ayahs'] as int),
+          lengthRank: 1 + counts.where((c) => c > (s['ayahs'] as int)).length,
+          name: '${s['name']}',
+          short: '${s['name']}'.replaceFirst(RegExp(r'^سُورَةُ\s*'), ''),
+          first: opening[s['n']] ?? '',
+          makki: s['type'] == 'm',
+          sajdas: sajdas[s['n']] ?? const [],
+        ),
+    ];
+    final quarters = [for (final x in (q['quarters'] as List).cast<Map>()) Quarter(x['n'] as int, x['page'] as int, x['s'] as int, x['a'] as int, '${x['text']}')];
+    return _cache = SurahData(surahs, quarters);
+  }
+}
+
+String _plain(String s) => s
+    .replaceAll(RegExp('[ً-ٰٟۖ-ۭ]'), '')
+    .replaceAll('ٱ', 'ا')
+    .replaceAll(RegExp('[أإآ]'), 'ا')
+    .replaceAll('ة', 'ه')
+    .replaceAll('ى', 'ي')
+    .replaceAllMapped(RegExp('[٠-٩]'), (m) => '${'٠١٢٣٤٥٦٧٨٩'.indexOf(m[0]!)}');
+
+const _source = 'كل الأرقام هنا محسوبة من نص المصحف الذي يعرضه التطبيق (رواية حفص عن عاصم)، وتصنيف المكي والمدني كما في فهرس المصحف.';
+
+// ───────────────────────────── بطاقات السور ─────────────────────────────
+
+/// «بطاقات السور»: each surah's order, ayahs, pages, juz', rank by length, sajdas and first ayah.
+class SurahCardsScreen extends StatefulWidget {
+  const SurahCardsScreen({super.key});
+  @override
+  State<SurahCardsScreen> createState() => _SurahCardsScreenState();
+}
+
+class _SurahCardsScreenState extends State<SurahCardsScreen> {
+  SurahData? data;
+  String q = '', kind = 'all';
+
+  @override
+  void initState() {
+    super.initState();
+    SurahData.load().then((d) => mounted ? setState(() => data = d) : null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = data;
+    if (d == null) return const LoadingPage(title: 'بطاقات السور');
+    final t = _plain(q);
+    final shown = d.surahs.where((s) {
+      if (kind == 'm' && !s.makki) return false;
+      if (kind == 'd' && s.makki) return false;
+      if (kind == 'sajda' && s.sajdas.isEmpty) return false;
+      return t.isEmpty || _plain(s.name).contains(t) || '${s.n}' == t;
+    }).toList();
+    final makki = d.surahs.where((s) => s.makki).length;
+    return Scaffold(
+      appBar: AppBar(title: const Text('بطاقات السور')),
+      body: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 48),
+        itemCount: shown.length + 1,
+        itemBuilder: (_, i) {
+          if (i == 0) {
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              HeroBanner(
+                kicker: 'سور القرآن',
+                title: 'بطاقات السور',
+                subtitle: 'ترتيب كل سورة وعدد آياتها وصفحاتها وأجزائها، وأول آية فيها.',
+                icon: Icons.style_rounded,
+                stats: [(d.surahs.length, 'سورة'), (makki, 'مكية'), (d.surahs.length - makki, 'مدنية')],
+              ),
+              const SizedBox(height: S.md),
+              TextField(
+                onChanged: (v) => setState(() => q = v.trim()),
+                decoration: InputDecoration(hintText: 'اسم السورة أو رقمها', prefixIcon: const Icon(Icons.search_rounded), isDense: true, filled: true, fillColor: C.card, border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md))),
+              ),
+              const SizedBox(height: S.sm),
+              ChipBar<String>(
+                items: [('all', 'الكل'), ('m', 'المكية'), ('d', 'المدنية'), ('sajda', 'فيها سجدة')],
+                value: kind,
+                onChanged: (v) => setState(() => kind = v),
+              ),
+              const SizedBox(height: S.sm),
+              if (shown.isEmpty) Padding(padding: const EdgeInsets.all(S.lg), child: Text('لا سورة بهذا الاسم.', textAlign: TextAlign.center, style: mutedStyle)),
+            ]);
+          }
+          final s = shown[i - 1];
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: AppCard(
+              onTap: () => _open(s),
+              padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: 10),
+              child: Row(children: [
+                _Num(s.n),
+                const SizedBox(width: S.md),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 17)),
+                    Text('${s.makki ? 'مكية' : 'مدنية'}، ${arCount(s.ayahs, ayahsN)}، ${arCount(s.pages, pagesN)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle.copyWith(fontSize: 12.5)),
+                  ]),
+                ),
+                if (s.sajdas.isNotEmpty) Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: Text('۩', style: TextStyle(color: C.gold, fontSize: 18))),
+                Icon(Icons.chevron_right_rounded, color: C.muted),
+              ]),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _open(SurahFacts s) {
+    HapticFeedback.selectionClick();
+    final total = data!.surahs.length;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: C.bg,
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.8,
+        maxChildSize: 0.95,
+        builder: (_, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(S.lg, 0, S.lg, S.xl), children: [
+          Text(s.name, textAlign: TextAlign.center, style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 26, color: C.primary)),
+          Text('سورة ${s.makki ? 'مكية' : 'مدنية'}', textAlign: TextAlign.center, style: mutedStyle),
+          const SizedBox(height: S.md),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: S.sm,
+            crossAxisSpacing: S.sm,
+            childAspectRatio: 2.1,
+            children: [
+              _Fact('ترتيبها في المصحف', toAr(s.n)),
+              _Fact('عدد آياتها', toAr(s.ayahs)),
+              _Fact('صفحاتها', s.pages == 1 ? 'صفحة ${toAr(s.firstPage)}' : 'من ${toAr(s.firstPage)} إلى ${toAr(s.lastPage)}'),
+              _Fact(s.fromJuz == s.toJuz ? 'الجزء' : 'الأجزاء', s.fromJuz == s.toJuz ? toAr(s.fromJuz) : 'من ${toAr(s.fromJuz)} إلى ${toAr(s.toJuz)}'),
+              _Fact('ترتيبها بعدد الآيات', '${toAr(s.lengthRank)} من ${toAr(total)}'),
+              _Fact('سجدة التلاوة', s.sajdas.isEmpty ? 'لا سجدة فيها' : s.sajdas.map((a) => 'آية ${toAr(a)}').join('، ')),
+            ],
+          ),
+          const SizedBox(height: S.md),
+          Container(
+            padding: const EdgeInsets.all(S.md),
+            decoration: BoxDecoration(color: C.paper, borderRadius: BorderRadius.circular(R.lg), border: Border.all(color: C.border)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('أول آية فيها', textAlign: TextAlign.center, style: TextStyle(color: C.muted, fontWeight: FontWeight.w700, fontSize: 13)),
+              const SizedBox(height: 6),
+              Text(s.first, textAlign: TextAlign.center, style: quranStyle.copyWith(fontSize: 21)),
+            ]),
+          ),
+          const SizedBox(height: S.md),
+          AppButton('اقرأها في المصحف', icon: Icons.menu_book_rounded, onPressed: () {
+            Navigator.pop(ctx);
+            go(context, MushafScreen(page: s.firstPage));
+          }),
+          const SizedBox(height: S.sm),
+          Text(_source, style: mutedStyle.copyWith(fontSize: 12)),
+        ]),
+      ),
+    );
+  }
+}
+
+class _Num extends StatelessWidget {
+  final int n;
+  const _Num(this.n);
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 38,
+        height: 38,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: C.primarySoft, borderRadius: BorderRadius.circular(R.sm)),
+        child: Text(toAr(n), style: TextStyle(color: C.primary, fontWeight: FontWeight.w800)),
+      );
+}
+
+class _Fact extends StatelessWidget {
+  final String label, value;
+  const _Fact(this.label, this.value);
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: S.sm, vertical: 6),
+        decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(R.md), border: Border.all(color: C.border)),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          FittedBox(fit: BoxFit.scaleDown, child: Text(value, maxLines: 1, style: TextStyle(color: C.primary, fontWeight: FontWeight.w900, fontSize: 17))),
+          FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: mutedStyle.copyWith(fontSize: 12))),
+        ]),
+      );
+}
+
+// ───────────────────────────── أوائل الأرباع ─────────────────────────────
+
+/// «أوائل الأرباع»: the first words of each of the 240 quarters, juz' by juz', with a tick for the ones you
+/// know by heart (Store arbaaKnown) and a quiz: given a quarter, pick its first words.
+class ArbaaScreen extends StatefulWidget {
+  const ArbaaScreen({super.key});
+  @override
+  State<ArbaaScreen> createState() => _ArbaaScreenState();
+}
+
+class _ArbaaScreenState extends State<ArbaaScreen> {
+  SurahData? data;
+  Set<int> known = {};
+  int juz = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.wait([SurahData.load(), Store.get<List>('arbaaKnown', [])]).then((v) {
+      if (!mounted) return;
+      setState(() {
+        data = v[0] as SurahData;
+        known = {for (final x in v[1] as List) (x as num).toInt()};
+      });
+    });
+  }
+
+  Future<void> _toggle(int n) async {
+    HapticFeedback.selectionClick();
+    setState(() => known.contains(n) ? known.remove(n) : known.add(n));
+    await Store.set('arbaaKnown', known.toList()..sort());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = data;
+    if (d == null) return const LoadingPage(title: 'أوائل الأرباع');
+    final inJuz = d.quarters.where((x) => x.juz == juz).toList();
+    final knownHere = inJuz.where((x) => known.contains(x.n)).length;
+    return AppPage(title: 'أوائل الأرباع', children: [
+      HeroBanner(
+        kicker: 'ثبّت حفظك',
+        title: 'أوائل الأرباع',
+        subtitle: 'يقسم المصحف إلى ستين حزبًا، في كل حزب أربعة أرباع. من حفظ أول كل ربع عرف أين هو من المصحف.',
+        icon: Icons.segment_rounded,
+        stats: [(known.length, 'في حفظك'), (d.quarters.length, 'ربعًا')],
+      ),
+      AppButton('اختبر نفسك', icon: Icons.quiz_rounded, onPressed: () => go(context, ArbaaQuizScreen(data: d, juz: juz))),
+      // Bare numbers: ChipBar draws a label ending in a number («الجزء ٥») as a label and a count badge.
+      ChipBar<int>(items: [for (var j = 1; j <= 30; j++) (j, toAr(j))], value: juz, onChanged: (v) => setState(() => juz = v)),
+      Text('الجزء ${toAr(juz)}: حفظت ${toAr(knownHere)} من ${toAr(inJuz.length)}. علِّم ما تحفظه، واضغط الربع لتفتحه في المصحف.', style: mutedStyle.copyWith(fontSize: 12.5)),
+      for (final x in inJuz)
+        AppCard(
+          onTap: () => go(context, MushafScreen(page: x.page)),
+          padding: const EdgeInsets.fromLTRB(S.md, 10, 6, 10),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(x.label, style: TextStyle(color: C.gold, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                const SizedBox(height: 2),
+                Text(x.words, style: quranStyle.copyWith(fontSize: 19, height: 1.7)),
+                Text('${d.surahs[x.s - 1].short}، آية ${toAr(x.a)}، ص ${toAr(x.page)}', style: mutedStyle.copyWith(fontSize: 12)),
+              ]),
+            ),
+            IconButton(
+              tooltip: known.contains(x.n) ? 'أحفظه' : 'لم أحفظه بعد',
+              onPressed: () => _toggle(x.n),
+              icon: Icon(known.contains(x.n) ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: known.contains(x.n) ? C.primary : C.muted),
+            ),
+          ]),
+        ),
+      Text(_source, style: mutedStyle.copyWith(fontSize: 12)),
+    ]);
+  }
+}
+
+class SurahQuestion {
+  final String ask, answer;
+  final String? quran, note;
+  final List<String> options;
+  /// The options are words of the Quran, drawn in the mushaf font.
+  final bool quranOptions;
+  const SurahQuestion({required this.ask, required this.answer, required this.options, this.quran, this.note, this.quranOptions = false});
+}
+
+/// Four options: the answer and three others, shuffled.
+List<String> _options(String answer, Iterable<String> pool, math.Random r) {
+  final others = pool.where((x) => x != answer).toSet().toList()..shuffle(r);
+  return [answer, ...others.take(3)]..shuffle(r);
+}
+
+/// The quiz page shared by «اختبار السور» and the quarters quiz.
+class _QuizPage extends StatefulWidget {
+  final String title, bestKey;
+  final List<SurahQuestion> Function(math.Random) make;
+  const _QuizPage({required this.title, required this.bestKey, required this.make});
+  @override
+  State<_QuizPage> createState() => _QuizPageState();
+}
+
+class _QuizPageState extends State<_QuizPage> {
+  late List<SurahQuestion> qs;
+  int at = 0, score = 0, best = 0;
+  String? picked;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+    Store.get<int>(widget.bestKey, 0).then((b) => mounted ? setState(() => best = b) : null);
+  }
+
+  void _start() {
+    qs = widget.make(math.Random());
+    at = 0;
+    score = 0;
+    picked = null;
+  }
+
+  Future<void> _pick(String a) async {
+    if (picked != null) return;
+    final right = a == qs[at].answer;
+    right ? HapticFeedback.lightImpact() : HapticFeedback.mediumImpact();
+    setState(() {
+      picked = a;
+      if (right) score++;
+    });
+    if (at == qs.length - 1 && score > best) {
+      best = score;
+      await Store.set(widget.bestKey, score);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final done = at >= qs.length;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.title)),
+      body: ListView(padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 48), children: [
+        if (done) ...[
+          HeroBanner(
+            kicker: 'النتيجة',
+            title: '${toAr(score)} من ${toAr(qs.length)}',
+            subtitle: score >= qs.length * 0.8 ? 'ما شاء الله! بارك الله في حفظك.' : 'راجع ما أخطأت فيه، ثم أعد المحاولة.',
+            icon: Icons.emoji_events_rounded,
+            stats: [(best, 'أفضل نتيجة')],
+          ),
+          const SizedBox(height: S.md),
+          AppButton('اختبار جديد', icon: Icons.refresh_rounded, onPressed: () => setState(_start)),
+        ] else
+          ..._question(qs[at]),
+      ]),
+    );
+  }
+
+  List<Widget> _question(SurahQuestion q) => [
+        Row(children: [
+          Text('السؤال ${toAr(at + 1)} من ${toAr(qs.length)}', style: mutedStyle),
+          const Spacer(),
+          Text('صحيح: ${toAr(score)}', style: TextStyle(color: C.primary, fontWeight: FontWeight.w800)),
+        ]),
+        const SizedBox(height: S.sm),
+        LinearProgressIndicator(value: (at + (picked == null ? 0 : 1)) / qs.length, minHeight: 6, borderRadius: BorderRadius.circular(9)),
+        const SizedBox(height: S.md),
+        Container(
+          padding: const EdgeInsets.all(S.md),
+          decoration: BoxDecoration(color: C.paper, borderRadius: BorderRadius.circular(R.lg), border: Border.all(color: C.border)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(q.ask, textAlign: TextAlign.center, style: TextStyle(color: C.text, fontWeight: FontWeight.w800, fontSize: 16.5)),
+            if (q.quran != null) ...[
+              const SizedBox(height: S.sm),
+              Text(q.quran!, textAlign: TextAlign.center, style: quranStyle.copyWith(fontSize: 20)),
+            ],
+            if (picked != null && q.note != null) ...[
+              const SizedBox(height: S.sm),
+              Text(q.note!, textAlign: TextAlign.center, style: TextStyle(color: C.gold, fontWeight: FontWeight.w700, fontSize: 13)),
+            ],
+          ]),
+        ),
+        const SizedBox(height: S.md),
+        for (final o in q.options)
+          Padding(
+            padding: const EdgeInsets.only(bottom: S.sm),
+            child: AppCard(
+              onTap: picked == null ? () => _pick(o) : null,
+              color: picked == null
+                  ? null
+                  : o == q.answer
+                      ? C.primarySoft
+                      : o == picked
+                          ? C.roseSoft
+                          : null,
+              padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.md),
+              child: Row(children: [
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(o, maxLines: 1, style: q.quranOptions ? quranStyle.copyWith(fontSize: 19, height: 1.6) : const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                  ),
+                ),
+                if (picked != null && o == q.answer) Icon(Icons.check_circle_rounded, color: C.primary),
+                if (picked == o && o != q.answer) Icon(Icons.cancel_rounded, color: C.danger),
+              ]),
+            ),
+          ),
+        if (picked != null) ...[
+          const SizedBox(height: S.sm),
+          AppButton(at == qs.length - 1 ? 'النتيجة' : 'السؤال التالي', icon: Icons.arrow_forward_rounded, iconEnd: true, onPressed: () => setState(() {
+                at++;
+                picked = null;
+              })),
+        ],
+      ];
+}
+
+/// Ten questions on the quarters of [juz] and the juz' around it: given a quarter, pick its first words, or
+/// given the first words, pick the quarter.
+class ArbaaQuizScreen extends StatelessWidget {
+  final SurahData data;
+  final int juz;
+  const ArbaaQuizScreen({super.key, required this.data, required this.juz});
+
+  @override
+  Widget build(BuildContext context) => _QuizPage(
+        title: 'اختبار أوائل الأرباع',
+        bestKey: 'arbaaQuizBest',
+        make: (r) => arbaaQuestions(data, juz, r),
+      );
+}
+
+// ───────────────────────────── اختبار السور ─────────────────────────────
+
+/// «اختبار السور»: ten questions made from the mushaf itself: which surah opens with this ayah, which comes
+/// next, how many ayahs, which juz' it starts in, its order.
+class SurahQuizScreen extends StatefulWidget {
+  const SurahQuizScreen({super.key});
+  @override
+  State<SurahQuizScreen> createState() => _SurahQuizScreenState();
+}
+
+class _SurahQuizScreenState extends State<SurahQuizScreen> {
+  SurahData? data;
+
+  @override
+  void initState() {
+    super.initState();
+    SurahData.load().then((d) => mounted ? setState(() => data = d) : null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = data;
+    if (d == null) return const LoadingPage(title: 'اختبار السور');
+    return _QuizPage(title: 'اختبار السور', bestKey: 'surahQuizBest', make: (r) => surahQuestions(d, r));
+  }
+}
+
+/// «اختبار السور»: ten questions made from the mushaf itself.
+List<SurahQuestion> surahQuestions(SurahData d, math.Random r) {
+  final all = d.surahs;
+  final names = all.map((s) => s.short);
+  // Several surahs open with the same ayah («الٓمٓ», «حمٓ»…): ask only about the ones whose first ayah is theirs alone.
+  final firstCount = <String, int>{};
+  for (final s in all) {
+    firstCount[s.first] = (firstCount[s.first] ?? 0) + 1;
+  }
+  Iterable<String> around(int v, int lo, int hi) => [for (var k = math.max(lo, v - 6); k <= math.min(hi, v + 6); k++) toAr(k)];
+  final used = <int>{};
+  SurahFacts pick(bool Function(SurahFacts) ok) {
+    final pool = all.where((s) => ok(s) && !used.contains(s.n)).toList();
+    final s = pool[r.nextInt(pool.length)];
+    used.add(s.n);
+    return s;
+  }
+  return [
+    for (var i = 0; i < 10; i++)
+      switch (i % 5) {
+        0 => () {
+            final s = pick((s) => firstCount[s.first] == 1 && s.first.isNotEmpty);
+            return SurahQuestion(ask: 'هذه أول آية في أي سورة؟', quran: s.first, answer: s.short, options: _options(s.short, names, r), note: 'سورة ${s.short}، آية ١');
+          }(),
+        1 => () {
+            final s = pick((s) => s.n < all.length);
+            final next = all[s.n].short;
+            return SurahQuestion(ask: 'ما السورة التي بعد سورة ${s.short} في المصحف؟', answer: next, options: _options(next, names, r));
+          }(),
+        2 => () {
+            final s = pick((_) => true);
+            return SurahQuestion(ask: 'كم عدد آيات سورة ${s.short}؟', answer: toAr(s.ayahs), options: _options(toAr(s.ayahs), around(s.ayahs, 3, 286), r));
+          }(),
+        3 => () {
+            final s = pick((_) => true);
+            final a = 'الجزء ${toAr(s.fromJuz)}';
+            return SurahQuestion(ask: 'في أي جزء تبدأ سورة ${s.short}؟', answer: a, options: _options(a, [for (var k = math.max(1, s.fromJuz - 3); k <= math.min(30, s.fromJuz + 3); k++) 'الجزء ${toAr(k)}'], r), note: 'تبدأ في صفحة ${toAr(s.firstPage)}');
+          }(),
+        _ => () {
+            final s = pick((_) => true);
+            return SurahQuestion(ask: 'ما ترتيب سورة ${s.short} في المصحف؟', answer: toAr(s.n), options: _options(toAr(s.n), around(s.n, 1, 114), r));
+          }(),
+      },
+  ];
+}
+
+/// Ten questions on the quarters of [juz] and the juz' around it: given a quarter, pick its first words, or
+/// given the first words, pick the quarter.
+List<SurahQuestion> arbaaQuestions(SurahData data, int juz, math.Random r) {
+  final near = data.quarters.where((x) => (x.juz - juz).abs() <= 1).toList();
+  final picks = [...near]..shuffle(r);
+  // A few quarters open with the same words («الٓمٓ», «حمٓ»…): for those, ask only for the words.
+  final same = <String, int>{};
+  for (final y in near) {
+    same[y.words] = (same[y.words] ?? 0) + 1;
+  }
+  return [
+    for (final (i, x) in picks.take(10).indexed)
+      i.isEven || same[x.words]! > 1
+          ? SurahQuestion(
+              ask: 'بماذا يبدأ ${x.label}؟',
+              answer: x.words,
+              options: _options(x.words, near.map((y) => y.words), r),
+              quranOptions: true,
+              note: '${data.surahs[x.s - 1].short}، آية ${toAr(x.a)}',
+            )
+          : SurahQuestion(
+              ask: 'أي ربع يبدأ بهذه الكلمات؟',
+              quran: x.words,
+              answer: x.label,
+              options: _options(x.label, near.map((y) => y.label), r),
+              note: '${data.surahs[x.s - 1].short}، آية ${toAr(x.a)}، ص ${toAr(x.page)}',
+            ),
+  ];
+}

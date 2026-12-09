@@ -70,6 +70,7 @@ import 'screens/recite_write.dart';
 import 'screens/reading_stats.dart';
 import 'screens/weekly_report.dart';
 import 'screens/sleep_sunnah.dart';
+import 'screens/surah_tools.dart';
 import 'screens/sadaqat_log.dart';
 import 'screens/nawawi_hifz.dart';
 import 'screens/garden.dart';
@@ -182,6 +183,9 @@ Widget? routeFor(String path) {
     '/baqara' => const BaqaraWirdScreen(),
     '/recite-write' => const ReciteWriteScreen(),
     '/reading-stats' => const ReadingStatsScreen(),
+    '/arbaa' => const ArbaaScreen(),
+    '/surah-cards' => const SurahCardsScreen(),
+    '/surah-quiz' => const SurahQuizScreen(),
     '/weekly-report' => const WeeklyReportScreen(),
     '/sleep-sunnah' => const SleepSunnahScreen(),
     '/sadaqat-log' => const SadaqatLogScreen(),

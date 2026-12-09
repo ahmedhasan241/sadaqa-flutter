@@ -301,7 +301,7 @@ class _Dot extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: state == 2 ? C.gold : (state == 1 ? C.primary : Colors.transparent),
+          color: state == 2 ? C.goldFill : (state == 1 ? C.primaryFill : Colors.transparent),
           border: state == 0 ? Border.all(color: C.border, width: 1.5) : null,
         ),
         child: state == 0 ? null : Icon(state == 2 ? Icons.groups_rounded : Icons.check_rounded, size: size * 0.62, color: state == 2 ? C.primaryDark : Colors.white),

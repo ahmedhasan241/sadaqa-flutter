@@ -181,7 +181,7 @@ class _MuhasabaScreenState extends State<MuhasabaScreen> {
                       width: 24,
                       height: 24,
                       decoration: BoxDecoration(
-                        color: done.contains(id) ? C.primary : Colors.transparent,
+                        color: done.contains(id) ? C.primaryFill : Colors.transparent,
                         borderRadius: BorderRadius.circular(7),
                         border: Border.all(color: done.contains(id) ? C.primary : C.border, width: 2),
                       ),
