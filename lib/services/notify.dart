@@ -18,11 +18,18 @@ import 'store.dart';
 import 'tracker.dart';
 
 final _plugin = FlutterLocalNotificationsPlugin();
+const _iosPrayerCategory = 'prayer';
 
-const _actPrayed = 'prayed', _actJamaah = 'prayed_jamaah', _actClose = 'close', _actStop = 'alarm_stop', _actSnooze = 'alarm_snooze';
+const _actPrayed = 'prayed', _actJamaah = 'prayed_jamaah', _actAzkar = 'azkar', _actStop = 'alarm_stop', _actSnooze = 'alarm_snooze';
 
 /// Android FLAG_INSISTENT: the sound loops until the alarm is stopped.
 const _insistent = 4;
+
+/// The prayer alert's «📿 أذكار بعد الصلاة» button opens this screen.
+const afterPrayerAzkar = '/azkar/prayer';
+
+/// Where a tapped prayer alert (or one of its buttons that opens the app) leads.
+String prayerTapRoute(String? actionId) => actionId == _actAzkar ? afterPrayerAzkar : '/';
 const snoozeMinutes = 5;
 const _icon = 'ic_stat_sadaqa';
 
@@ -46,7 +53,13 @@ Future<bool> _handleAction(NotificationResponse r) async {
     if (r.actionId == _actSnooze) await Notify.snooze(p);
     return r.actionId != null; // «إيقاف» is handled by Android (the notification is removed)
   }
+  // «أذكار بعد الصلاة» opens the app: the caller routes it; the alert itself goes like after «صلّيت».
   if (!p.startsWith('prayer|') || r.actionId == null) return false;
+  if (r.actionId == _actAzkar) {
+    final x = p.split('|');
+    await clearPrayerAlerts(x[1], x[2]);
+    return false;
+  }
   final parts = p.split('|'); // prayer|2026-12-03|Asr
   final day = parts[1], key = parts[2];
   if (r.actionId == _actPrayed || r.actionId == _actJamaah) {
@@ -76,18 +89,23 @@ class Notify {
       tz.setLocalLocation(tz.getLocation('Africa/Cairo'));
     }
     await _plugin.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings(_icon),
+      settings: InitializationSettings(
+        android: const AndroidInitializationSettings(_icon),
         // iPhone: permission is asked when reminders are turned on (sync(ask: true)), not at launch.
-        iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
+        iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false, notificationCategories: [
+          // Long-press a prayer alert: «أذكار بعد الصلاة» opens them.
+          DarwinNotificationCategory(_iosPrayerCategory, actions: [
+            DarwinNotificationAction.plain(_actAzkar, '📿 أذكار بعد الصلاة', options: {DarwinNotificationActionOption.foreground}),
+          ]),
+        ]),
       ),
       onDidReceiveNotificationResponse: (r) async {
         if (await _handleAction(r)) return;
         final p = r.payload ?? '';
         if (p.startsWith('route|')) pendingRoute.value = p.substring(6);
         if (p.startsWith('prayer|')) {
-          pendingRoute.value = '/';
-          _continueAdhan(p);
+          pendingRoute.value = prayerTapRoute(r.actionId);
+          if (r.actionId == null) _continueAdhan(p);
         }
         if (p.startsWith('alarm|')) pendingRoute.value = alarmRoute(p);
       },
@@ -98,7 +116,10 @@ class Notify {
     if (launch?.didNotificationLaunchApp == true && lr != null && !(await _handleAction(lr))) {
       final p = lr.payload ?? '';
       if (p.startsWith('route|')) pendingRoute.value = p.substring(6);
-      if (p.startsWith('prayer|')) _continueAdhan(p);
+      if (p.startsWith('prayer|')) {
+        if (lr.actionId != null) pendingRoute.value = prayerTapRoute(lr.actionId);
+        if (lr.actionId == null) _continueAdhan(p);
+      }
       if (p.startsWith('alarm|')) pendingRoute.value = alarmRoute(p);
     }
     // A ringing alert played by the app (tapped, or the alarm shown over the lock screen).
@@ -353,7 +374,8 @@ class Notify {
           ? const [
               AndroidNotificationAction(_actPrayed, '✅ صلّيت', cancelNotification: true),
               AndroidNotificationAction(_actJamaah, '🕌 صلّيت جماعة', cancelNotification: true),
-              AndroidNotificationAction(_actClose, 'إغلاق', cancelNotification: true),
+              // Android shows three buttons at most: the azkar took «إغلاق»'s place (swiping still closes it).
+              AndroidNotificationAction(_actAzkar, '📿 الأذكار', cancelNotification: true, showsUserInterface: true),
             ]
           : null,
     );
@@ -642,6 +664,7 @@ class Notify {
   /// NAME.caf one in Library/Sounds (a muezzin's, [Muezzins.alertSound]); silent plays nothing; anything
   /// else is the phone's own notification sound.
   static DarwinNotificationDetails _darwin(String sound, {String? thread}) => DarwinNotificationDetails(
+        categoryIdentifier: thread == 'prayer' ? _iosPrayerCategory : null,
         presentAlert: true,
         presentBanner: true,
         presentList: true,

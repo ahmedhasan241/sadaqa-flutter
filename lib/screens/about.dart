@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../services/review.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
 
 /// Shown in «المزيد» and here; keep in step with `version:` in pubspec.yaml.
-const appVersion = '1.51.0';
+const appVersion = '1.52.0';
 
 /// The full policy, also linked from the App Store listing.
 const privacyUrl = 'https://sadaqa-zeta.vercel.app/privacy';
@@ -93,6 +94,11 @@ class AboutScreen extends StatelessWidget {
               ),
             ),
           ]),
+        ),
+        AppButton(
+          'قيّم غَرْس في المتجر',
+          icon: Icons.star_rounded,
+          onPressed: Review.openStore,
         ),
         AppButton(
           'تراخيص المكتبات البرمجية',

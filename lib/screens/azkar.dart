@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/repo.dart';
 import '../routes.dart';
+import '../services/review.dart';
 import '../services/store.dart';
 import '../services/tracker.dart';
 import '../theme.dart';
@@ -215,7 +216,11 @@ class _AzkarReaderState extends State<AzkarReader> {
         ],
       ),
     );
-    if (again == true) _reset();
+    if (again == true) {
+      _reset();
+    } else {
+      Review.maybeAsk(); // a good moment for the store rating sheet (rare, see Review)
+    }
   }
 
   void _reset() {

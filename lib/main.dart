@@ -18,6 +18,7 @@ import 'widgets/intro.dart';
 import 'widgets/ui.dart' show loadRecentTiles;
 import 'services/player.dart';
 import 'services/prayer.dart';
+import 'services/review.dart';
 import 'theme.dart';
 
 final navKey = GlobalKey<NavigatorState>();
@@ -31,6 +32,7 @@ Future<void> main() async {
   await Appearance.load();
   await loadRecentTiles();
   runApp(const SadaqaApp());
+  Review.noteOpen(); // counts days of use, so the rating prompt never comes too early
   // Once the first screen is up: find where the phone is (prayer times follow it), then plan the reminders.
   Future.delayed(const Duration(seconds: 2), () async {
     await Prayer.refreshAuto(ask: true, force: true);
