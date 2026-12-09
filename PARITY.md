@@ -956,7 +956,7 @@ All six are computed from what the app already holds (the tracker log, the musha
   - It reuses the quiz page: `QuizPage` takes a new optional `top` widget for the chips; on the web a `ChipBar` sits above `SurahQuiz`.
 - The three are in «المزيد» and in search. **Tests.** `test/review_tools_test.dart` (13): the month's counts (this month, a past one, a coming one, a leap February), 300 event picks, a hundred rounds of missing words checked against the mushaf, routes and search entries, and the three screens in both themes. Full suite: 513.
 
-## New in v1.51.0 (app and web): twelve more tools from what the app already holds
+## New in v1.51.0 (app and web): fifteen more tools from what the app already holds
 
 No new religious text was added: the ayahs are the mushaf's, the descriptions are the titles the app's own stories already give.
 
@@ -1016,3 +1016,18 @@ No new religious text was added: the ayahs are the mushaf's, the descriptions ar
   - `readCount` counts only ids still in the data. `nextUp` picks what to go on with: of the sets begun and not finished, the one with the least left; else the first not finished.
   - A row opens its section; the counts are read again on return.
 - The three are in «المزيد» and in search; the two quizzes are in «اختباراتي» (fourteen entries now). **Tests.** `test/progress_tools_test.dart` (13): a hundred mixed rounds, every surah's questions, the read counts and `nextUp`, the sets' lists, routes and search entries, and the three screens used in both themes.
+- **«صح أم خطأ»** (/true-false, `screens/game_tools.dart` `TrueFalseScreen`; web `app/true-false.tsx`): ten questions, each with an answer put forward under it, to be judged «صح» or «خطأ».
+  - `claimOf` makes the statement from one of the app's own quiz questions: it puts the question's answer forward (true) or one of its wrong options (false), by chance. So what is called false is only what those quizzes already hold to be wrong; no new text.
+  - `claimSources(glossary: true)`: four questions from the surahs quiz, two from the names, two from the glossary, one prophet, one companion. No question with mushaf-font options is used.
+  - `SurahQuestion` got `claim` (web also `from`), drawn by `QuizPage` / `SurahQuiz` as «الجواب المعروض». After a false statement the note is «الصحيح: …».
+  - A wrong judgement keeps the question behind the statement for «أخطائي», with its four options (`QuizPage.onWrong`; web `SurahQuiz` `onWrong`), not the statement. Best score `trueFalseBest`.
+- **«سباق الدقيقة»** (/minute-race, `MinuteRaceScreen`; web `app/minute-race.tsx`): as many statements as can be judged in sixty seconds.
+  - The same statements, without the glossary (definitions are long to read against a clock): forty sources a batch, a new batch when they run out.
+  - The time left, a bar that turns red in the last ten seconds, the count of right judgements, and whether the last judgement was right.
+  - When the time is up: right out of judged, the best count (`minuteRaceBest`, a bare number in «اختباراتي»), and a card for each wrong judgement with the right answer. Wrong judgements go to «أخطائي» too.
+  - The app's screen takes `seconds` and `random` for tests.
+- **«رتّب السور»** (/surah-order, `SurahOrderScreen`; web `app/surah-order.tsx`): four surahs, shuffled; tap them in the order they come in the mushaf.
+  - Like «رتّب أحداث السيرة»: a wrong tap turns the card red and counts a mistake; when done each surah shows its number. The best run of rounds without a mistake is kept (`surahOrderBest`).
+  - `pickSurahs` (web `src/gameTools.ts`) picks any four of the 114.
+- The three are in «المزيد» and in search, and in «اختباراتي» (seventeen entries now). **Tests.** `test/game_tools_test.dart` (10): sixty rounds of statements checked against their questions (true and false about as often), the race's sources, three hundred rounds of surahs, routes, search and quiz entries, and the three screens in both themes. Full suite: 610.
+  - The older test «اختبار السور counts a right answer» failed once in a full run: on a short surface a long first ayah left the options outside what the list builds. Its surface is tall now.

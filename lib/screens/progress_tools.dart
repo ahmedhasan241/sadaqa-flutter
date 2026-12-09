@@ -37,6 +37,22 @@ List<SurahQuestion> mixedQuestions(MixedData m, math.Random r) {
   return [for (var i = 0; i < from.length; i++) ...from[i].take(mixedShare[i])]..shuffle(r);
 }
 
+/// Loads what [mixedQuestions] draws from.
+Future<MixedData> loadMixedData() async {
+  final v = await Future.wait([SurahData.load(), Repo.load('asma'), Repo.load('glossary'), Repo.load('prophets'), Repo.load('sahaba')]);
+  final asma = v[1] as Map, g = v[2] as Map;
+  return (
+    d: v[0] as SurahData,
+    names: (asma['ASMA'] as List).cast<String>(),
+    meanings: (asma['MEANINGS'] as List).cast<String>(),
+    evidence: (asma['EVIDENCE'] as List?) ?? const [],
+    terms: g['TERMS'] as List,
+    cats: g['CATEGORIES'] as List,
+    prophets: people(v[3] as Map, 'prophets'),
+    sahaba: people(v[4] as Map, 'sahaba'),
+  );
+}
+
 /// «الاختبار المنوّع»: ten questions, a few from each of the app's quizzes.
 class MixedQuizScreen extends StatefulWidget {
   const MixedQuizScreen({super.key});
@@ -50,20 +66,7 @@ class _MixedQuizScreenState extends State<MixedQuizScreen> {
   @override
   void initState() {
     super.initState();
-    Future.wait([SurahData.load(), Repo.load('asma'), Repo.load('glossary'), Repo.load('prophets'), Repo.load('sahaba')]).then((v) {
-      if (!mounted) return;
-      final asma = v[1] as Map, g = v[2] as Map;
-      setState(() => data = (
-            d: v[0] as SurahData,
-            names: (asma['ASMA'] as List).cast<String>(),
-            meanings: (asma['MEANINGS'] as List).cast<String>(),
-            evidence: (asma['EVIDENCE'] as List?) ?? const [],
-            terms: g['TERMS'] as List,
-            cats: g['CATEGORIES'] as List,
-            prophets: people(v[3] as Map, 'prophets'),
-            sahaba: people(v[4] as Map, 'sahaba'),
-          ));
-    });
+    loadMixedData().then((v) => mounted ? setState(() => data = v) : null);
   }
 
   @override

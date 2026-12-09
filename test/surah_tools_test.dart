@@ -222,7 +222,7 @@ void main() {
     testWidgets('$look: «اختبار السور» counts a right answer', (t) async {
       SharedPreferences.setMockInitialValues({});
       C.dark = dark;
-      await t.binding.setSurfaceSize(const Size(390, 844));
+      await t.binding.setSurfaceSize(const Size(390, 2800));
       await t.pumpWidget(_app(const SurahQuizScreen()));
       await _settle(t);
       expect(find.text('السؤال ${toAr(1)} من ${toAr(10)}'), findsOneWidget);
@@ -230,7 +230,8 @@ void main() {
       // ayahs of Ta-Ha and Ya-Sin are their names too, so an option alone does not count as the ayah shown.
       final names = d.surahs.map((s) => s.short).toSet();
       final shown = d.surahs.firstWhere((s) => find.text(s.first).evaluate().length > (names.contains(s.first) ? 1 : 0));
-      // A long ayah can push the options below the fold; the option is the last text with the name.
+      // The surface is tall so that a long ayah does not push the options out of what the list builds; the
+      // option is the last text with the name.
       await t.ensureVisible(find.text(shown.short).last);
       await t.pump();
       await t.tap(find.text(shown.short).last);

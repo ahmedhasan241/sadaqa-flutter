@@ -49,6 +49,7 @@ import 'screens/my_duas.dart';
 import 'screens/feelings.dart';
 import 'screens/sahaba.dart';
 import 'screens/family_quiz.dart';
+import 'screens/game_tools.dart';
 import 'screens/kids.dart';
 import 'screens/kids_asma.dart';
 import 'screens/kids_bedtime.dart';
@@ -217,6 +218,9 @@ Widget? routeFor(String path) {
     '/mixed-quiz' => const MixedQuizScreen(),
     '/surah-test' => const SurahTestScreen(),
     '/reading-progress' => const ReadingProgressScreen(),
+    '/true-false' => const TrueFalseScreen(),
+    '/minute-race' => const MinuteRaceScreen(),
+    '/surah-order' => const SurahOrderScreen(),
     '/weekly-report' => const WeeklyReportScreen(),
     '/sleep-sunnah' => const SleepSunnahScreen(),
     '/sadaqat-log' => const SadaqatLogScreen(),

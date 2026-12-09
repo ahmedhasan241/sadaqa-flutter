@@ -388,12 +388,14 @@ class _ArbaaScreenState extends State<ArbaaScreen> {
 class SurahQuestion {
   final String ask, answer;
   final String? quran, note;
+  /// An answer put forward for «صح أم خطأ»: shown under the question, to be judged true or false.
+  final String? claim;
   final List<String> options;
   /// The options are words of the Quran, drawn in the mushaf font.
   final bool quranOptions;
   /// The options are sentences: let them wrap instead of shrinking onto one line.
   final bool wrapOptions;
-  const SurahQuestion({required this.ask, required this.answer, required this.options, this.quran, this.note, this.quranOptions = false, this.wrapOptions = false});
+  const SurahQuestion({required this.ask, required this.answer, required this.options, this.quran, this.note, this.claim, this.quranOptions = false, this.wrapOptions = false});
 
   /// As «أخطائي» keeps it: [title] is the quiz it was asked in.
   Map<String, dynamic> toJson(String title) => {'t': title, 'ask': ask, 'quran': quran, 'answer': answer, 'options': options, 'note': note, 'qo': quranOptions, 'wo': wrapOptions};
@@ -425,7 +427,10 @@ class QuizPage extends StatefulWidget {
   final bool logMistakes;
   /// Called with a question answered right (the review of «أخطائي» drops it from the list).
   final void Function(SurahQuestion q)? onRight;
-  const QuizPage({super.key, required this.title, required this.bestKey, required this.make, this.top, this.logMistakes = true, this.onRight});
+  /// Called with a question answered wrongly, in place of keeping it for «أخطائي» («صح أم خطأ» keeps the
+  /// question its statement was made from).
+  final void Function(SurahQuestion q)? onWrong;
+  const QuizPage({super.key, required this.title, required this.bestKey, required this.make, this.top, this.logMistakes = true, this.onRight, this.onWrong});
   @override
   State<QuizPage> createState() => _QuizPageState();
 }
@@ -459,6 +464,8 @@ class _QuizPageState extends State<QuizPage> {
     });
     if (right) {
       widget.onRight?.call(qs[at]);
+    } else if (widget.onWrong != null) {
+      widget.onWrong!(qs[at]);
     } else if (widget.logMistakes) {
       Mistakes.add(qs[at].toJson(widget.title));
     }
@@ -508,6 +515,11 @@ class _QuizPageState extends State<QuizPage> {
             if (q.quran != null) ...[
               const SizedBox(height: S.sm),
               Text(q.quran!, textAlign: TextAlign.center, style: quranStyle.copyWith(fontSize: 20)),
+            ],
+            if (q.claim != null) ...[
+              const SizedBox(height: S.sm),
+              Text('الجواب المعروض', textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 12)),
+              Text(q.claim!, textAlign: TextAlign.center, style: TextStyle(color: C.primary, fontWeight: FontWeight.w800, fontSize: 16, height: 1.7)),
             ],
             if (picked != null && q.note != null) ...[
               const SizedBox(height: S.sm),

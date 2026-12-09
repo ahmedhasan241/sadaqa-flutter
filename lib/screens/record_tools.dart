@@ -444,6 +444,7 @@ const quizEntries = <QuizEntry>[
   (title: 'الآية التالية', route: '/next-ayah', icon: Icons.skip_next_rounded, keys: ['nextAyahBest', 'nextAyahBestAmma'], kind: BestKind.ofTen, quran: true),
   (title: 'اختبر ما قرأت', route: '/read-quiz', icon: Icons.fact_check_rounded, keys: ['readQuizBest'], kind: BestKind.plain, quran: true),
   (title: 'اختبر سورة', route: '/surah-test', icon: Icons.quiz_rounded, keys: ['surahTestBest'], kind: BestKind.plain, quran: true),
+  (title: 'رتّب السور', route: '/surah-order', icon: Icons.sort_rounded, keys: ['surahOrderBest'], kind: BestKind.rounds, quran: true),
   (title: 'رتّب الآيات', route: '/ayah-order', icon: Icons.sort_rounded, keys: ['ayahOrderBest'], kind: BestKind.rounds, quran: true),
   (title: 'المتشابهات', route: '/mutashabihat', icon: Icons.compare_rounded, keys: ['mutashBest'], kind: BestKind.plain, quran: true),
   (title: 'أحكام التجويد', route: '/tajweed', icon: Icons.record_voice_over_rounded, keys: ['tajweedBest'], kind: BestKind.plain, quran: true),
@@ -452,6 +453,8 @@ const quizEntries = <QuizEntry>[
   (title: 'مَن هو؟', route: '/who-is', icon: Icons.person_search_rounded, keys: ['whoIsBest', 'whoIsBestSahaba'], kind: BestKind.ofTen, quran: false),
   (title: 'رتّب أحداث السيرة', route: '/seerah-order', icon: Icons.timeline_rounded, keys: ['seerahOrderBest'], kind: BestKind.rounds, quran: false),
   (title: 'الاختبار المنوّع', route: '/mixed-quiz', icon: Icons.shuffle_rounded, keys: ['mixedQuizBest'], kind: BestKind.ofTen, quran: false),
+  (title: 'صح أم خطأ', route: '/true-false', icon: Icons.rule_folder_rounded, keys: ['trueFalseBest'], kind: BestKind.ofTen, quran: false),
+  (title: 'سباق الدقيقة', route: '/minute-race', icon: Icons.timer_rounded, keys: ['minuteRaceBest'], kind: BestKind.plain, quran: false),
   (title: 'وصّل', route: '/match', icon: Icons.compare_arrows_rounded, keys: ['matchBest'], kind: BestKind.rounds, quran: false),
 ];
 
