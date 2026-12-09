@@ -32,6 +32,10 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>يستخدم غَرْس موقعك لحساب مواقيت الصلاة في مدينتك، واتجاه القبلة، والبحث عن المساجد القريبة منك. لا يتتبع غَرْس موقعك في الخلفية.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>يستخدم غَرْس موقعك لحساب مواقيت الصلاة في مدينتك، واتجاه القبلة، والبحث عن المساجد القريبة منك. لا يتتبع غَرْس موقعك في الخلفية.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>يستخدم غَرْس موقعك لحساب مواقيت الصلاة في مدينتك، واتجاه القبلة، والبحث عن المساجد القريبة منك.</string>
 	<key>NSMicrophoneUsageDescription</key>
