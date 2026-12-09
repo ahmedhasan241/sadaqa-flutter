@@ -78,6 +78,7 @@ import 'screens/record_tools.dart';
 import 'screens/progress_tools.dart';
 import 'screens/review_tools.dart';
 import 'screens/revise_tools.dart';
+import 'screens/routine_tools.dart';
 import 'screens/study_tools.dart';
 import 'screens/surah_tools.dart';
 import 'screens/sadaqat_log.dart';
@@ -225,6 +226,9 @@ Widget? routeFor(String path) {
     '/which-surah' => const WhichSurahScreen(),
     '/daily-challenge' => const DailyChallengeScreen(),
     '/guess-surah' => const GuessSurahScreen(),
+    '/ayah-ending' => const AyahEndingScreen(),
+    '/today-review' => const TodayReviewScreen(),
+    '/quiz-activity' => const QuizActivityScreen(),
     '/weekly-report' => const WeeklyReportScreen(),
     '/sleep-sunnah' => const SleepSunnahScreen(),
     '/sadaqat-log' => const SadaqatLogScreen(),

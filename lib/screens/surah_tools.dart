@@ -5,6 +5,7 @@ import '../data/prayer_surahs.dart';
 import '../data/repo.dart';
 import '../routes.dart';
 import '../services/mistakes.dart';
+import '../services/quiz_log.dart';
 import 'progress_tools.dart' show SurahTestScreen;
 import '../services/store.dart';
 import '../theme.dart';
@@ -469,9 +470,13 @@ class _QuizPageState extends State<QuizPage> {
     } else if (widget.logMistakes) {
       Mistakes.add(qs[at].toJson(widget.title));
     }
-    if (at == qs.length - 1 && score > best) {
-      best = score;
-      await Store.set(widget.bestKey, score);
+    if (at == qs.length - 1) {
+      // The round is over: count it for «سجلّ الاختبارات».
+      QuizLog.add(widget.title, qs.length, score);
+      if (score > best) {
+        best = score;
+        await Store.set(widget.bestKey, score);
+      }
     }
   }
 

@@ -956,7 +956,7 @@ All six are computed from what the app already holds (the tracker log, the musha
   - It reuses the quiz page: `QuizPage` takes a new optional `top` widget for the chips; on the web a `ChipBar` sits above `SurahQuiz`.
 - The three are in «المزيد» and in search. **Tests.** `test/review_tools_test.dart` (13): the month's counts (this month, a past one, a coming one, a leap February), 300 event picks, a hundred rounds of missing words checked against the mushaf, routes and search entries, and the three screens in both themes. Full suite: 513.
 
-## New in v1.51.0 (app and web): eighteen more tools from what the app already holds
+## New in v1.51.0 (app and web): twenty-one more tools from what the app already holds
 
 No new religious text was added: the ayahs are the mushaf's, the descriptions are the titles the app's own stories already give.
 
@@ -1042,3 +1042,15 @@ No new religious text was added: the ayahs are the mushaf's, the descriptions ar
   - `surahClues`: the number of its ayahs, the juz' it starts in, the mushaf page it starts on, the surah it comes after. All counted from the mushaf.
   - `guessPoints`: four points with one clue, one with all four; a wrong guess earns nothing and names the surah. Five surahs a game (twenty points); best `guessSurahBest`.
 - The three are in «المزيد» and in search, and in «اختباراتي» (twenty entries now). **Tests.** `test/daily_tools_test.dart` (14): a hundred rounds of each scope with every ayah checked to be in its surah and nowhere else, repeated ayahs refused, the days in a row across months, the clues of all 114 surahs, the surahs offered, routes, search and quiz entries, and the three screens in both themes (the challenge over four days). Full suite: 630.
+- **«خاتمة الآية»** (/ayah-ending, `screens/routine_tools.dart` `AyahEndingScreen`; web `app/ayah-ending.tsx`, `src/routineTools.ts`): ten ayahs, each shown without its ending, with four endings to choose from.
+  - `ayahHalves` cuts an ayah at a word (four words or more; with an odd number the opening has the one more; a stop mark stays with the opening). Ayahs over 140 letters are left out.
+  - `ayahEndingAt` refuses an ayah when another ayah of its surah opens with the same words (it would have two endings). The three wrong endings are of the six nearest suitable ayahs of the same surah, each different from the answer.
+  - «جزء عمّ» or «كل المصحف» (`ayahEndingAmma`) through `ScopedAyahQuiz`; best `ayahEndingBest` / `ayahEndingBestAmma`. A wrong answer goes to «أخطائي».
+- **The quiz log** (`services/quiz_log.dart` `QuizLog`; web `src/quizLog.ts`): storage `quizLog`, date → `n` quizzes finished, `q` questions answered, `r` answered right, `t` the quizzes' titles (each once). The newest 90 days are kept.
+  - Written when a `QuizPage` round ends (web `SurahQuiz`), when «تحدي اليوم» is completed and when «سباق الدقيقة» ends with at least one answer. The matching and ordering games and «احزر السورة» are not counted.
+- **«سجلّ الاختبارات»** (/quiz-activity, `QuizActivityScreen`; web `app/quiz-activity.tsx`): the last seven days as bars (the bar is the questions answered, its filled part those answered right), the quizzes finished today, and the totals of the days kept with the busiest day.
+  - `activityOf(log, now)`; of two equally busy days the later one is shown. Nothing was counted before this version, so the log starts empty.
+- **«مراجعتي اليوم»** (/today-review, `TodayReviewScreen`; web `app/today-review.tsx`): four steps for the day, each ticked once done today: «تحدي اليوم», «أخطائي», «اختبر ما قرأت», «الاختبار المنوّع».
+  - `reviewSteps`: the challenge is done when today's kept challenge has all its answers; «أخطائي» when nothing is kept or a review round was finished today; the other two when their quiz is in today's log (by title, so the titles 'مراجعة أخطائي', 'اختبر ما قرأت', 'الاختبار المنوّع' must stay as they are, or change here too).
+  - Opening a step and coming back reads the day again.
+- The three are in «المزيد» and in search; «خاتمة الآية» is in «اختباراتي» (twenty-one entries now), which also has buttons to «مراجعتي اليوم» and «سجلّ الاختبارات». **Tests.** `test/routine_tools_test.dart` (15): the halves, a hundred rounds of each scope with every opening and ending checked against the mushaf, the log's counts and its ninety days, the week and totals, what makes each step done, routes and entries, and the three screens in both themes (a whole quiz answered right and found in the log; a step done after coming back).

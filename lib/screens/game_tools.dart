@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../routes.dart';
 import '../services/mistakes.dart';
+import '../services/quiz_log.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
@@ -169,6 +170,7 @@ class MinuteRaceScreenState extends State<MinuteRaceScreen> {
 
   void _finish() {
     _timer?.cancel();
+    QuizLog.add('سباق الدقيقة', answered, score);
     setState(() {
       left = 0;
       running = false;

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../routes.dart';
 import '../services/mistakes.dart';
+import '../services/quiz_log.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
@@ -168,6 +169,7 @@ class DailyChallengeScreenState extends State<DailyChallengeScreen> {
         run = runAfter(run, today);
         Store.set('dailyChallengeRun', {'last': run.last, 'run': run.run, 'best': run.best, 'days': run.days});
         Store.set('dailyChallengeBest', run.best);
+        QuizLog.add('تحدي اليوم', qs.length, score, now: widget.now);
       }
     });
     _save();
