@@ -72,6 +72,7 @@ import 'screens/weekly_report.dart';
 import 'screens/sleep_sunnah.dart';
 import 'screens/extra_tools.dart';
 import 'screens/life_tools.dart';
+import 'screens/record_tools.dart';
 import 'screens/review_tools.dart';
 import 'screens/study_tools.dart';
 import 'screens/surah_tools.dart';
@@ -205,6 +206,9 @@ Widget? routeFor(String path) {
     '/next-ayah' => const NextAyahScreen(),
     '/who-is' => const WhoIsScreen(),
     '/year-report' => const YearReportScreen(),
+    '/records' => const RecordsScreen(),
+    '/match' => const MatchScreen(),
+    '/my-quizzes' => const MyQuizzesScreen(),
     '/weekly-report' => const WeeklyReportScreen(),
     '/sleep-sunnah' => const SleepSunnahScreen(),
     '/sadaqat-log' => const SadaqatLogScreen(),

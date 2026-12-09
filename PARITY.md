@@ -956,7 +956,7 @@ All six are computed from what the app already holds (the tracker log, the musha
   - It reuses the quiz page: `QuizPage` takes a new optional `top` widget for the chips; on the web a `ChipBar` sits above `SurahQuiz`.
 - The three are in «المزيد» and in search. **Tests.** `test/review_tools_test.dart` (13): the month's counts (this month, a past one, a coming one, a leap February), 300 event picks, a hundred rounds of missing words checked against the mushaf, routes and search entries, and the three screens in both themes. Full suite: 513.
 
-## New in v1.51.0 (app and web): three more tools from what the app already holds
+## New in v1.51.0 (app and web): six more tools from what the app already holds
 
 No new religious text was added: the ayahs are the mushaf's, the descriptions are the titles the app's own stories already give.
 
@@ -977,3 +977,16 @@ No new religious text was added: the ayahs are the mushaf's, the descriptions ar
   - «السنة السابقة»/«السنة التالية» go from the first logged year to this one. Pages read are not shown: the reading log keeps 120 days only.
   - The counting is `yearReport` (web `src/studyTools.ts`), twelve `monthReport`s.
 - The three are in «المزيد» and in search. **Tests.** `test/study_tools_test.dart` (13): a hundred rounds of next ayahs checked against the mushaf, the people lists and a hundred rounds of «مَن هو؟», the year's counts, routes and search entries, and the three screens in both themes. Full suite: 532.
+- **«أرقامي القياسية»** (/records, `screens/record_tools.dart` `RecordsScreen`; web `app/records.tsx`): the user's own bests, counted from the tracker log and the reading log each time.
+  - The longest run of days with all five prayers and when it ended, the run up to today (a today not complete yet does not break it), the longest Fajr run, and the best month (months with a week or more counted).
+  - The habit with the longest run, the habit logged on most days, and the day with most pages read (among the 120 days the reading log keeps).
+  - Totals start at the first day with something logged. Of two equal runs the later one is shown.
+  - The counting is `records`, `longestRun`, `currentRun` (web `src/recordTools.ts`). «متابعة العبادات» has an «أرقامي القياسية» button.
+- **«وصّل»** (/match, `MatchScreen`; web `app/match.tsx`): five pairs in two columns; tap a card, then the card that goes with it.
+  - Three sets (remembered in `matchSet`): the names of Allah and their meanings, surahs and their first ayahs, and the titles of the prophets and companions.
+  - Names of one root are never in the same round (`namesClose`). A surah is only offered when its first ayah is its alone (not «الٓمٓ», «حمٓ») and is not its own name («طه»). The titles are the ones «مَن هو؟» asks about.
+  - A wrong pair turns both cards red and counts a mistake. The best run of rounds without a mistake is kept (`matchBest`).
+- **«اختباراتي»** (/my-quizzes, `MyQuizzesScreen`; web `app/my-quizzes.tsx`): the eleven quizzes and games in one place, each with its best score, read from the keys the quizzes already keep.
+  - A score out of ten, a run of rounds without a mistake, or a bare number (`BestKind`). A quiz with two scopes shows the better of its two scores.
+  - The list is `quizEntries` (web `QUIZ_ENTRIES`): add a new quiz there.
+- The three are in «المزيد» and in search. **Tests.** `test/record_tools_test.dart` (17): the runs and totals, an empty log, the three sets of pairs, 300 rounds of each, the quiz list, routes and search entries, and the three screens in both themes. Full suite: 555.
