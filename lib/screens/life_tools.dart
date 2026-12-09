@@ -69,6 +69,73 @@ PrayerMapData prayerMap(Map<String, dynamic> all, DateTime now, {int weeks = 18}
   );
 }
 
+/// A grid of days, a column a week (Saturday at the top): each day is a square, darker the higher its [level]
+/// (0–5). Tapping a day picks it.
+class DayGrid extends StatelessWidget {
+  final List<DateTime> days;
+  final DateTime picked;
+  final ValueChanged<DateTime> onPick;
+  final int Function(DateTime) level;
+  /// What a screen reader says for a day.
+  final String Function(DateTime) label;
+  /// Shows the «أقل … أكثر» key under the grid, for levels in between.
+  final bool scale;
+  const DayGrid({super.key, required this.days, required this.picked, required this.onPick, required this.level, required this.label, this.scale = false});
+
+  static const _dayLetters = ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'];
+
+  static Color shade(int n) => n == 0 ? C.border : Color.lerp(C.card, C.primary, const [0.0, 0.32, 0.48, 0.64, 0.8, 1.0][n])!;
+
+  @override
+  Widget build(BuildContext context) {
+    final weeks = [for (var i = 0; i < days.length; i += 7) days.skip(i).take(7).toList()];
+    return Column(children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Column(children: [
+          for (final l in _dayLetters) SizedBox(height: 17, width: 18, child: Text(l, textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 10.5, height: 1.4))),
+        ]),
+        for (final w in weeks)
+          Expanded(
+            child: Column(children: [
+              for (final d in w)
+                Semantics(
+                  button: true,
+                  label: label(d),
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      onPick(d);
+                    },
+                    child: Container(
+                      height: 14,
+                      margin: const EdgeInsets.all(1.5),
+                      decoration: BoxDecoration(
+                        color: shade(level(d)),
+                        borderRadius: BorderRadius.circular(3),
+                        border: d == picked ? Border.all(color: C.gold, width: 2) : null,
+                      ),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+      ]),
+      if (scale) ...[
+        const SizedBox(height: S.sm),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text('أقل', style: mutedStyle.copyWith(fontSize: 11.5)),
+          const SizedBox(width: 6),
+          for (final n in const [0, 1, 3, 5]) Container(width: 13, height: 13, margin: const EdgeInsets.symmetric(horizontal: 2), decoration: BoxDecoration(color: shade(n), borderRadius: BorderRadius.circular(3))),
+          const SizedBox(width: 6),
+          Text('أكثر', style: mutedStyle.copyWith(fontSize: 11.5)),
+        ]),
+      ],
+    ]);
+  }
+}
+
 /// «خريطة صلاتي»: the last eighteen weeks as a grid of days, darker the more prayers were logged in «متابعة
 /// العبادات», with each prayer's share and the one that needs care. Tap a day to see what was logged on it.
 class PrayerMapScreen extends StatefulWidget {
@@ -94,10 +161,6 @@ class _PrayerMapScreenState extends State<PrayerMapScreen> {
     if (mounted) setState(() => all = a);
   }
 
-  static const _dayLetters = ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'];
-
-  Color _shade(int n) => n == 0 ? C.border : Color.lerp(C.card, C.primary, const [0.0, 0.32, 0.48, 0.64, 0.8, 1.0][n])!;
-
   String _dayName(DateTime d) => '${weekdays[d.weekday % 7]} ${toAr(d.day)} ${gregMonths[d.month - 1]}';
 
   @override
@@ -119,48 +182,14 @@ class _PrayerMapScreenState extends State<PrayerMapScreen> {
       ),
       AppCard(
         padding: const EdgeInsets.all(S.md),
-        child: Column(children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Column(children: [
-              for (final l in _dayLetters) SizedBox(height: 17, width: 18, child: Text(l, textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 10.5, height: 1.4))),
-            ]),
-            for (final w in weeks)
-              Expanded(
-                child: Column(children: [
-                  for (final d in w)
-                    Semantics(
-                      button: true,
-                      label: '${_dayName(d)}: ${toAr(m.count[dateKey(d)] ?? 0)} من ٥',
-                      excludeSemantics: true,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          setState(() => picked = d);
-                        },
-                        child: Container(
-                          height: 14,
-                          margin: const EdgeInsets.all(1.5),
-                          decoration: BoxDecoration(
-                            color: _shade(m.count[dateKey(d)] ?? 0),
-                            borderRadius: BorderRadius.circular(3),
-                            border: d == picked ? Border.all(color: C.gold, width: 2) : null,
-                          ),
-                        ),
-                      ),
-                    ),
-                ]),
-              ),
-          ]),
-          const SizedBox(height: S.sm),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text('أقل', style: mutedStyle.copyWith(fontSize: 11.5)),
-            const SizedBox(width: 6),
-            for (final n in const [0, 1, 3, 5]) Container(width: 13, height: 13, margin: const EdgeInsets.symmetric(horizontal: 2), decoration: BoxDecoration(color: _shade(n), borderRadius: BorderRadius.circular(3))),
-            const SizedBox(width: 6),
-            Text('أكثر', style: mutedStyle.copyWith(fontSize: 11.5)),
-          ]),
-        ]),
+        child: DayGrid(
+          days: m.days,
+          picked: picked,
+          onPick: (d) => setState(() => picked = d),
+          level: (d) => m.count[dateKey(d)] ?? 0,
+          label: (d) => '${_dayName(d)}: ${toAr(m.count[dateKey(d)] ?? 0)} من ٥',
+          scale: true,
+        ),
       ),
       AppCard(
         padding: const EdgeInsets.all(S.md),

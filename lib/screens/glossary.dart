@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import '../data/repo.dart';
+import '../routes.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../util/search_match.dart';
@@ -69,6 +70,8 @@ class _GlossaryScreenState extends State<GlossaryScreen> {
                 colors: G.sky,
                 stats: [(terms.length, 'مصطلحًا'), (cats.length, 'أقسام')],
               ),
+              const SizedBox(height: S.md),
+              AppButton('اختبر نفسك في المصطلحات', icon: Icons.fact_check_rounded, outline: true, onPressed: () => go(context, routeFor('/glossary-quiz')!)),
               const SizedBox(height: S.md),
               TextField(
                 controller: ctl,

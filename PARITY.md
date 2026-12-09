@@ -906,9 +906,9 @@ Not taken: voice-counted tasbih, a video maker, a home-widget designer, Warsh/Sh
 | Hadith search paging | `screens/hadith.dart`, server `GET /api/hadith/search?offset=` | «عرض المزيد من النتائج» loads the next 50 (server keeps up to 400 per answer). |
 | Data | `quiz.json` | Quiz questions 225 → 360 (40 per topic). |
 
-## New in v1.50.0 (app and web): «خريطة صلاتي», «عمري بالهجري» and «اختبار الأسماء الحسنى»
+## New in v1.50.0 (app and web): six tools computed from what the app already holds
 
-All three are computed from what the app already holds: no new religious text was added.
+All six are computed from what the app already holds (the tracker log, the mushaf, the names and the glossary): no new religious text was added.
 
 - **«خريطة صلاتي»** (/prayer-map, `screens/life_tools.dart` `PrayerMapScreen`; web `app/prayer-map.tsx`): the last eighteen weeks as a grid of days, darker the more prayers were logged in «متابعة العبادات».
   - Whole weeks from a Saturday up to today; tap a day to see its five prayers (and which were in congregation).
@@ -924,5 +924,19 @@ All three are computed from what the app already holds: no new religious text wa
   - After an answer, the evidence ayah is shown when the list has one.
   - It reuses the surah quiz page (`QuizPage`, now public; web `SurahQuiz`), with a new `wrapOptions` so long meanings wrap instead of shrinking.
   - «أسماء الله الحسنى» has an «اختبر نفسك في الأسماء» button.
-- The three are in «المزيد» and in search (`searchPlaces`, web `src/search.ts`).
-- **Tests.** `test/life_tools_test.dart` (16): the map's counts, span and weakest prayer; the age of someone born 1 January 2000 and 300 random birth dates; a hundred quiz rounds; routes and search entries; the three screens in both themes. On the web: `tsc`, lint, and a contrast audit of the new and edited pages in both themes.
+- **«خريطة عاداتي»** (/habit-map, `screens/extra_tools.dart` `HabitMapScreen`; web `app/habit-map.tsx`): one of the nine habits of «متابعة العبادات» over the last eighteen weeks.
+  - The run of days up to today (a day not over yet does not break it) and the longest run in the whole log.
+  - «عاداتك كلها» compares the nine habits; tapping one shows its map. The chosen habit is remembered (`habitMapHabit`).
+  - The counting is `habitMap` (web `src/extraTools.ts`). «متابعة العبادات» has a «خريطة عاداتي» button.
+  - The grid of days is one widget for both maps: `DayGrid` (`life_tools.dart`; web `src/components/DayGrid.tsx`).
+- **«اختبار المصطلحات»** (/glossary-quiz, `GlossaryQuizScreen`; web `app/glossary-quiz.tsx`): ten questions from «معجم المصطلحات الشرعية»: the meaning of a term, or the term for a meaning.
+  - The wrong options come from the same field first. Terms that hold each other («التوحيد»/«توحيد الربوبية») are never offered together (`termsClose`).
+  - A meaning that names its own term is only asked the other way round.
+  - «معجم المصطلحات» has an «اختبر نفسك في المصطلحات» button.
+- **«رتّب الآيات»** (/ayah-order, `AyahOrderScreen`; web `app/ayah-order.tsx`): four ayahs that follow each other in one surah, shuffled; tap them in their order in the mushaf.
+  - «جزء عمّ» or «كل المصحف» (remembered in `ayahOrderAmma`). The surah is named above the cards.
+  - A wrong tap turns the card red and counts a mistake. Once done, the ayahs are shown in order with their numbers, and «افتحها في المصحف» opens their page.
+  - The best run of rounds without a mistake is kept (`ayahOrderBest`).
+  - `pickRun` only takes four different ayahs, and prefers short ones (110 letters at most).
+- The six are in «المزيد» and in search (`searchPlaces`, web `src/search.ts`). «رتّب الآيات» is not on the Quran tab, to keep its rows full.
+- **Tests.** `test/extra_tools_test.dart` (13): the habit runs, a hundred glossary rounds, 300 ayah runs checked against the mushaf, routes and search entries, and the three screens in both themes (a round of «رتّب الآيات» with a mistake, then one without). `test/life_tools_test.dart` (16): the map's counts, span and weakest prayer; the age of someone born 1 January 2000 and 300 random birth dates; a hundred quiz rounds; routes and search entries; the three screens in both themes. On the web: `tsc`, lint, and a contrast audit of the new and edited pages in both themes.

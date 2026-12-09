@@ -193,6 +193,7 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFF3A6E5E), Color(0xFF1C3D33)], icon: Icons.psychology_alt_rounded, label: 'اختبار السور', onTap: () => go(context, routeFor('/surah-quiz')!)),
           Tile(colors: const [Color(0xFF2F6B4F), Color(0xFF173A2A)], icon: Icons.grid_view_rounded, label: 'خريطة قراءتي', onTap: () => go(context, routeFor('/reading-map')!)),
           Tile(colors: const [Color(0xFF6A4E8A), Color(0xFF3A2852)], icon: Icons.my_location_rounded, label: 'موضع آية', onTap: () => go(context, routeFor('/ayah-finder')!)),
+          Tile(colors: const [Color(0xFF2F6F8F), Color(0xFF173F54)], icon: Icons.sort_rounded, label: 'رتّب الآيات', onTap: () => go(context, routeFor('/ayah-order')!)),
           Tile(colors: const [Color(0xFF8A6A1E), Color(0xFF4E3A0C)], icon: Icons.auto_stories_rounded, label: 'سور الصلوات', onTap: () => go(context, routeFor('/prayer-surahs')!)),
           Tile(colors: const [Color(0xFF4E6B3A), Color(0xFF27391B)], icon: Icons.collections_bookmark_rounded, label: 'موضوعات القرآن', onTap: () => go(context, routeFor('/quran-topics')!)),
           Tile(colors: const [Color(0xFF6B4E8A), Color(0xFF3B2A52)], icon: Icons.emoji_objects_rounded, label: 'أمثال القرآن', onTap: () => go(context, routeFor('/amthal')!)),
@@ -284,6 +285,7 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.quiz_rounded, label: 'اختبار الأسماء', onTap: () => go(context, routeFor('/names-quiz')!)),
           Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.quiz_rounded, label: 'اختبر نفسك', onTap: () => go(context, const QuizScreen())),
           Tile(colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], icon: Icons.translate_rounded, label: 'معجم المصطلحات', onTap: () => go(context, const GlossaryScreen())),
+          Tile(colors: const [Color(0xFF8A5A9E), Color(0xFF55306A)], icon: Icons.fact_check_rounded, label: 'اختبار المصطلحات', onTap: () => go(context, routeFor('/glossary-quiz')!)),
           Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.edit_note_rounded, label: 'مفكرة الفوائد', onTap: () => go(context, const FawaidScreen())),
         ]),
         ('المواسم والهمّة', null, null, [
@@ -295,6 +297,7 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFF7BA05B), Color(0xFF4E7536)], icon: Icons.local_fire_department_rounded, label: 'رحلتي', onTap: () => go(context, const JourneyScreen())),
           Tile(colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], icon: Icons.assessment_rounded, label: 'تقريري الأسبوعي', onTap: () => go(context, routeFor('/weekly-report')!)),
           Tile(colors: const [Color(0xFF24486B), Color(0xFF12273D)], icon: Icons.calendar_view_month_rounded, label: 'خريطة صلاتي', onTap: () => go(context, routeFor('/prayer-map')!)),
+          Tile(colors: const [Color(0xFF8A5A3A), Color(0xFF55331C)], icon: Icons.grid_view_rounded, label: 'خريطة عاداتي', onTap: () => go(context, routeFor('/habit-map')!)),
           Tile(colors: const [Color(0xFF7BA05B), Color(0xFF4E7536)], icon: Icons.hourglass_bottom_rounded, label: 'عمري بالهجري', onTap: () => go(context, routeFor('/hijri-age')!)),
         ]),
       ];
