@@ -432,8 +432,9 @@ class MatchScreenState extends State<MatchScreen> {
 
 // ───────────────────────────── اختباراتي ─────────────────────────────
 
-/// How a best score is worded: out of ten questions, a run of rounds without a mistake, or a bare number.
-enum BestKind { ofTen, rounds, plain }
+/// How a best score is worded: out of ten questions, a run of rounds without a mistake, a bare number, or a
+/// run of days.
+enum BestKind { ofTen, rounds, plain, days }
 
 /// One of the app's quizzes: where it opens, and the store keys its best scores are kept under.
 typedef QuizEntry = ({String title, String route, IconData icon, List<String> keys, BestKind kind, bool quran});
@@ -442,6 +443,8 @@ const quizEntries = <QuizEntry>[
   (title: 'اختبار السور', route: '/surah-quiz', icon: Icons.quiz_rounded, keys: ['surahQuizBest'], kind: BestKind.ofTen, quran: true),
   (title: 'الكلمة الناقصة', route: '/missing-word', icon: Icons.space_bar_rounded, keys: ['missingWordBest', 'missingWordBestAmma'], kind: BestKind.ofTen, quran: true),
   (title: 'الآية التالية', route: '/next-ayah', icon: Icons.skip_next_rounded, keys: ['nextAyahBest', 'nextAyahBestAmma'], kind: BestKind.ofTen, quran: true),
+  (title: 'مِن أي سورة؟', route: '/which-surah', icon: Icons.travel_explore_rounded, keys: ['whichSurahBest', 'whichSurahBestAmma'], kind: BestKind.ofTen, quran: true),
+  (title: 'احزر السورة', route: '/guess-surah', icon: Icons.lightbulb_rounded, keys: ['guessSurahBest'], kind: BestKind.plain, quran: true),
   (title: 'اختبر ما قرأت', route: '/read-quiz', icon: Icons.fact_check_rounded, keys: ['readQuizBest'], kind: BestKind.plain, quran: true),
   (title: 'اختبر سورة', route: '/surah-test', icon: Icons.quiz_rounded, keys: ['surahTestBest'], kind: BestKind.plain, quran: true),
   (title: 'رتّب السور', route: '/surah-order', icon: Icons.sort_rounded, keys: ['surahOrderBest'], kind: BestKind.rounds, quran: true),
@@ -452,6 +455,7 @@ const quizEntries = <QuizEntry>[
   (title: 'اختبار المصطلحات', route: '/glossary-quiz', icon: Icons.translate_rounded, keys: ['glossaryQuizBest'], kind: BestKind.ofTen, quran: false),
   (title: 'مَن هو؟', route: '/who-is', icon: Icons.person_search_rounded, keys: ['whoIsBest', 'whoIsBestSahaba'], kind: BestKind.ofTen, quran: false),
   (title: 'رتّب أحداث السيرة', route: '/seerah-order', icon: Icons.timeline_rounded, keys: ['seerahOrderBest'], kind: BestKind.rounds, quran: false),
+  (title: 'تحدي اليوم', route: '/daily-challenge', icon: Icons.today_rounded, keys: ['dailyChallengeBest'], kind: BestKind.days, quran: false),
   (title: 'الاختبار المنوّع', route: '/mixed-quiz', icon: Icons.shuffle_rounded, keys: ['mixedQuizBest'], kind: BestKind.ofTen, quran: false),
   (title: 'صح أم خطأ', route: '/true-false', icon: Icons.rule_folder_rounded, keys: ['trueFalseBest'], kind: BestKind.ofTen, quran: false),
   (title: 'سباق الدقيقة', route: '/minute-race', icon: Icons.timer_rounded, keys: ['minuteRaceBest'], kind: BestKind.plain, quran: false),
@@ -465,6 +469,7 @@ String bestLabel(BestKind kind, int best) => best <= 0
         BestKind.ofTen => 'أفضل نتيجة: ${toAr(best)} من ١٠',
         BestKind.rounds => 'أفضل سلسلة بلا خطأ: ${toAr(best)}',
         BestKind.plain => 'أفضل نتيجة: ${toAr(best)}',
+        BestKind.days => 'أطول سلسلة أيام: ${toAr(best)}',
       };
 
 /// «اختباراتي»: every quiz and game of the app in one place, with the best score kept for each.

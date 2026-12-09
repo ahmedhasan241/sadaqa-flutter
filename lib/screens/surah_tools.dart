@@ -507,6 +507,27 @@ class _QuizPageState extends State<QuizPage> {
         const SizedBox(height: S.sm),
         LinearProgressIndicator(value: (at + (picked == null ? 0 : 1)) / qs.length, minHeight: 6, borderRadius: BorderRadius.circular(9)),
         const SizedBox(height: S.md),
+        QuestionView(q: q, picked: picked, onPick: _pick),
+        if (picked != null) ...[
+          const SizedBox(height: S.sm),
+          AppButton(at == qs.length - 1 ? 'النتيجة' : 'السؤال التالي', icon: Icons.arrow_forward_rounded, iconEnd: true, onPressed: () => setState(() {
+                at++;
+                picked = null;
+              })),
+        ],
+      ];
+}
+
+/// A question in its box and its options under it. Once [picked] is set the right option turns green, a wrong
+/// pick red, and the question's note is shown.
+class QuestionView extends StatelessWidget {
+  final SurahQuestion q;
+  final String? picked;
+  final void Function(String option) onPick;
+  const QuestionView({super.key, required this.q, required this.picked, required this.onPick});
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
           padding: const EdgeInsets.all(S.md),
           decoration: BoxDecoration(color: C.paper, borderRadius: BorderRadius.circular(R.lg), border: Border.all(color: C.border)),
@@ -532,7 +553,7 @@ class _QuizPageState extends State<QuizPage> {
           Padding(
             padding: const EdgeInsets.only(bottom: S.sm),
             child: AppCard(
-              onTap: picked == null ? () => _pick(o) : null,
+              onTap: picked == null ? () => onPick(o) : null,
               color: picked == null
                   ? null
                   : o == q.answer
@@ -556,14 +577,7 @@ class _QuizPageState extends State<QuizPage> {
               ]),
             ),
           ),
-        if (picked != null) ...[
-          const SizedBox(height: S.sm),
-          AppButton(at == qs.length - 1 ? 'النتيجة' : 'السؤال التالي', icon: Icons.arrow_forward_rounded, iconEnd: true, onPressed: () => setState(() {
-                at++;
-                picked = null;
-              })),
-        ],
-      ];
+      ]);
 }
 
 /// Ten questions on the quarters of [juz] and the juz' around it: given a quarter, pick its first words, or

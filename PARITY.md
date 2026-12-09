@@ -956,7 +956,7 @@ All six are computed from what the app already holds (the tracker log, the musha
   - It reuses the quiz page: `QuizPage` takes a new optional `top` widget for the chips; on the web a `ChipBar` sits above `SurahQuiz`.
 - The three are in «المزيد» and in search. **Tests.** `test/review_tools_test.dart` (13): the month's counts (this month, a past one, a coming one, a leap February), 300 event picks, a hundred rounds of missing words checked against the mushaf, routes and search entries, and the three screens in both themes. Full suite: 513.
 
-## New in v1.51.0 (app and web): fifteen more tools from what the app already holds
+## New in v1.51.0 (app and web): eighteen more tools from what the app already holds
 
 No new religious text was added: the ayahs are the mushaf's, the descriptions are the titles the app's own stories already give.
 
@@ -1031,3 +1031,14 @@ No new religious text was added: the ayahs are the mushaf's, the descriptions ar
   - `pickSurahs` (web `src/gameTools.ts`) picks any four of the 114.
 - The three are in «المزيد» and in search, and in «اختباراتي» (seventeen entries now). **Tests.** `test/game_tools_test.dart` (10): sixty rounds of statements checked against their questions (true and false about as often), the race's sources, three hundred rounds of surahs, routes, search and quiz entries, and the three screens in both themes. Full suite: 610.
   - The older test «اختبار السور counts a right answer» failed once in a full run: on a short surface a long first ayah left the options outside what the list builds. Its surface is tall now.
+- **«مِن أي سورة؟»** (/which-surah, `screens/daily_tools.dart` `WhichSurahScreen`; web `app/which-surah.tsx`): ten ayahs of ten surahs, each asking which surah it is from.
+  - `whichSurahAt` asks only an ayah whose words are found once in the whole mushaf (`ayahCounts`, letters only): the same words in two surahs would have two answers. Ayahs over 140 letters are left out.
+  - The three other surahs are of the eight nearest in the mushaf (`nearSurahs`). «جزء عمّ» or «كل المصحف» (`whichSurahAmma`) through `ScopedAyahQuiz`; in the last juz' the options are from it too. Best `whichSurahBest` / `whichSurahBestAmma`.
+- **«تحدي اليوم»** (/daily-challenge, `DailyChallengeScreen`; web `app/daily-challenge.tsx`): five questions a day, the first five of `mixedQuestions`.
+  - The day's questions are made once and kept with the answers given so far (`dailyChallenge`: `d`, `qs` in the shape «أخطائي» keeps, `picks`), so the day is the same on every opening, goes on from where it was left, and cannot be played again once done.
+  - Done: the score, each question with the answer given (and the right one when wrong), and the days: `dailyChallengeRun` (`last`, `run`, `best`, `days`). `runAfter` adds a day to the run when yesterday was done, else starts at one; `runNow` still counts the run the day after. `dailyChallengeBest` is the longest run, for «اختباراتي» (`BestKind.days`, «أطول سلسلة أيام»).
+  - A wrong answer goes to «أخطائي». The question box and its options are now a widget of their own, `QuestionView` (`surah_tools.dart`; web exported from `SurahQuiz.tsx`), used by `QuizPage` and here.
+- **«احزر السورة»** (/guess-surah, `GuessSurahScreen`; web `app/guess-surah.tsx`): a surah described one clue at a time, to be guessed from four surahs near each other.
+  - `surahClues`: the number of its ayahs, the juz' it starts in, the mushaf page it starts on, the surah it comes after. All counted from the mushaf.
+  - `guessPoints`: four points with one clue, one with all four; a wrong guess earns nothing and names the surah. Five surahs a game (twenty points); best `guessSurahBest`.
+- The three are in «المزيد» and in search, and in «اختباراتي» (twenty entries now). **Tests.** `test/daily_tools_test.dart` (14): a hundred rounds of each scope with every ayah checked to be in its surah and nowhere else, repeated ayahs refused, the days in a row across months, the clues of all 114 surahs, the surahs offered, routes, search and quiz entries, and the three screens in both themes (the challenge over four days). Full suite: 630.

@@ -48,6 +48,7 @@ import 'screens/seerah.dart';
 import 'screens/my_duas.dart';
 import 'screens/feelings.dart';
 import 'screens/sahaba.dart';
+import 'screens/daily_tools.dart';
 import 'screens/family_quiz.dart';
 import 'screens/game_tools.dart';
 import 'screens/kids.dart';
@@ -221,6 +222,9 @@ Widget? routeFor(String path) {
     '/true-false' => const TrueFalseScreen(),
     '/minute-race' => const MinuteRaceScreen(),
     '/surah-order' => const SurahOrderScreen(),
+    '/which-surah' => const WhichSurahScreen(),
+    '/daily-challenge' => const DailyChallengeScreen(),
+    '/guess-surah' => const GuessSurahScreen(),
     '/weekly-report' => const WeeklyReportScreen(),
     '/sleep-sunnah' => const SleepSunnahScreen(),
     '/sadaqat-log' => const SadaqatLogScreen(),
