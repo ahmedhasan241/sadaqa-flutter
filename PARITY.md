@@ -956,7 +956,7 @@ All six are computed from what the app already holds (the tracker log, the musha
   - It reuses the quiz page: `QuizPage` takes a new optional `top` widget for the chips; on the web a `ChipBar` sits above `SurahQuiz`.
 - The three are in «المزيد» and in search. **Tests.** `test/review_tools_test.dart` (13): the month's counts (this month, a past one, a coming one, a leap February), 300 event picks, a hundred rounds of missing words checked against the mushaf, routes and search entries, and the three screens in both themes. Full suite: 513.
 
-## New in v1.51.0 (app and web): nine more tools from what the app already holds
+## New in v1.51.0 (app and web): twelve more tools from what the app already holds
 
 No new religious text was added: the ayahs are the mushaf's, the descriptions are the titles the app's own stories already give.
 
@@ -1003,3 +1003,16 @@ No new religious text was added: the ayahs are the mushaf's, the descriptions ar
   - «اختبرني فيها» asks ten of them with their options shuffled. A right answer there takes the question out of the list; a wrong one is not added again. A question can also be removed by hand, or all cleared.
   - Not kept: mistakes in the games that are not `QuizPage` («وصّل», «رتّب الآيات», «رتّب أحداث السيرة», the mutashabihat and tajweed quizzes).
 - The three are in «المزيد» and in search; «اختباراتي» has buttons to «أخطائي» and «بطاقات المراجعة». **Tests.** `test/revise_tools_test.dart` (14): the three decks, the queue, the pages in scope, the ayahs on a page, a hundred rounds of questions that stay on the pages read, the mistakes store, routes and search entries, and the three screens used in both themes.
+- **«الاختبار المنوّع»** (/mixed-quiz, `screens/progress_tools.dart` `MixedQuizScreen`; web `app/mixed-quiz.tsx`): ten questions, a few from each quiz, in a mixed order.
+  - `mixedShare` (web `MIXED_SHARE`): two from the surahs quiz, two from the names, two from the glossary, one each from the prophets, the companions, «الكلمة الناقصة» and «الآية التالية» (both from the last juz').
+  - It calls the makers of those quizzes, so their rules hold here too. Best score `mixedQuizBest`. (Named «المنوّع» because «اختبار شامل» is already the quiz of «موضوعات القرآن».)
+- **«اختبر سورة»** (/surah-test, `SurahTestScreen`; web `app/surah-test.tsx`, /surah-test?s=36): up to ten questions from one surah, a word left out or the ayah that follows.
+  - `surahTestQuestions` gives the surah's ayahs to `ayahQuestions` (`revise_tools.dart`; web `src/reviseTools.ts`), the same maker «اختبر ما قرأت» uses.
+  - «السورة السابقة»/«السورة التالية», or «اختر سورة» for the list of 114 (a sheet in the app; a searchable list in the page on the web). The surah is remembered in `surahTestSurah`; best score `surahTestBest`.
+  - Every surah gives at least one question; surahs with long ayahs give fewer than ten (ayahs over 140 letters are not asked): الكوثر one, الممتحنة two.
+  - «بطاقات السور» has an «اختبرني في هذه السورة» button on each surah.
+- **«تقدّمي في القراءة»** (/reading-progress, `ReadingProgressScreen`; web `app/reading-progress.tsx`): how much is read of each reading set, counted from the keys the sections already keep.
+  - `readSets` (web `READ_SETS`): قصص الأنبياء (25), قصص الصحابة (32), قصص القرآن (20), قصص من السنة (34), الشمائل (14), أحكام التجويد (31); and the 22 books of «موضوعات القرآن» as one row.
+  - `readCount` counts only ids still in the data. `nextUp` picks what to go on with: of the sets begun and not finished, the one with the least left; else the first not finished.
+  - A row opens its section; the counts are read again on return.
+- The three are in «المزيد» and in search; the two quizzes are in «اختباراتي» (fourteen entries now). **Tests.** `test/progress_tools_test.dart` (13): a hundred mixed rounds, every surah's questions, the read counts and `nextUp`, the sets' lists, routes and search entries, and the three screens used in both themes.

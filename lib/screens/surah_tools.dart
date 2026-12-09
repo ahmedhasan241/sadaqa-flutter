@@ -5,6 +5,7 @@ import '../data/prayer_surahs.dart';
 import '../data/repo.dart';
 import '../routes.dart';
 import '../services/mistakes.dart';
+import 'progress_tools.dart' show SurahTestScreen;
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
@@ -267,6 +268,11 @@ class _SurahCardsScreenState extends State<SurahCardsScreen> {
           AppButton('اقرأها في المصحف', icon: Icons.menu_book_rounded, onPressed: () {
             Navigator.pop(ctx);
             go(context, MushafScreen(page: s.firstPage));
+          }),
+          const SizedBox(height: S.sm),
+          AppButton('اختبرني في هذه السورة', icon: Icons.quiz_rounded, outline: true, onPressed: () {
+            Navigator.pop(ctx);
+            go(context, SurahTestScreen(surah: s.n));
           }),
           const SizedBox(height: S.sm),
           Text(_source, style: mutedStyle.copyWith(fontSize: 12)),

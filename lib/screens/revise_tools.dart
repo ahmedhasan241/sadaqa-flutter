@@ -198,10 +198,13 @@ List<(SurahFacts, int)> ayahsOnPages(SurahData d, Set<int> pages) => [
 /// Up to ten questions from the ayahs on [pages]: a word left out, or the ayah that follows. Each ayah is
 /// asked the kind there is less of so far, and the other kind when that one does not suit it (a short ayah
 /// has no word worth leaving out), so the two stay near even where the ayahs allow.
-List<SurahQuestion> readQuestions(SurahData d, math.Random r, Set<int> pages) {
+List<SurahQuestion> readQuestions(SurahData d, math.Random r, Set<int> pages) => ayahQuestions(d, r, ayahsOnPages(d, pages));
+
+/// Up to ten questions from [ayahs], taken in a random order: see [readQuestions].
+List<SurahQuestion> ayahQuestions(SurahData d, math.Random r, List<(SurahFacts, int)> ayahs) {
   final out = <SurahQuestion>[];
   var words = 0;
-  for (final (s, a) in ayahsOnPages(d, pages)..shuffle(r)) {
+  for (final (s, a) in ayahs.toList()..shuffle(r)) {
     if (out.length == 10) break;
     SurahQuestion? next() => s.ayahs >= 5 ? nextAyahAt(d, r, s, a) : null;
     final wordFirst = words * 2 <= out.length;
