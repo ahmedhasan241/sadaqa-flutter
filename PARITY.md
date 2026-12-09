@@ -956,7 +956,7 @@ All six are computed from what the app already holds (the tracker log, the musha
   - It reuses the quiz page: `QuizPage` takes a new optional `top` widget for the chips; on the web a `ChipBar` sits above `SurahQuiz`.
 - The three are in «المزيد» and in search. **Tests.** `test/review_tools_test.dart` (13): the month's counts (this month, a past one, a coming one, a leap February), 300 event picks, a hundred rounds of missing words checked against the mushaf, routes and search entries, and the three screens in both themes. Full suite: 513.
 
-## New in v1.51.0 (app and web): twenty-one more tools from what the app already holds
+## New in v1.51.0 (app and web): twenty-four more tools from what the app already holds
 
 No new religious text was added: the ayahs are the mushaf's, the descriptions are the titles the app's own stories already give.
 
@@ -1054,3 +1054,12 @@ No new religious text was added: the ayahs are the mushaf's, the descriptions ar
   - `reviewSteps`: the challenge is done when today's kept challenge has all its answers; «أخطائي» when nothing is kept or a review round was finished today; the other two when their quiz is in today's log (by title, so the titles 'مراجعة أخطائي', 'اختبر ما قرأت', 'الاختبار المنوّع' must stay as they are, or change here too).
   - Opening a step and coming back reads the day again.
 - The three are in «المزيد» and in search; «خاتمة الآية» is in «اختباراتي» (twenty-one entries now), which also has buttons to «مراجعتي اليوم» and «سجلّ الاختبارات». **Tests.** `test/routine_tools_test.dart` (15): the halves, a hundred rounds of each scope with every opening and ending checked against the mushaf, the log's counts and its ninety days, the week and totals, what makes each step done, routes and entries, and the three screens in both themes (a whole quiz answered right and found in the log; a step done after coming back).
+- **«متى أختم؟»** (/khatma-forecast, `screens/insight_tools.dart` `KhatmaForecastScreen`; web `app/khatma-forecast.tsx`, `src/insightTools.ts`): the mushaf pages left to read and when they end.
+  - `forecastOf`: pages read are the different pages in the reading log (`pagesRead`, 120 days); the pace is the pages logged in the last 7 and the last 30 days. `daysToFinish` rounds up with whole numbers (no fractions, so the app and the site agree).
+  - A pace that would show as nothing reads «أقل من ٠٫١» (`paceLabel`); an end more than three years away (`forecastLimit`) is said so, with no date.
+  - `pagesPerDay`: the pages a day that end the rest in 30, 60 or 90 days. With every page read, only the hero is shown.
+- **«قراءتي بالسور»** (/surah-progress, `SurahProgressScreen`; web `app/surah-progress.tsx`): the 114 surahs, each with the pages read of the pages it lies on (`surahProgress`), filtered by «الكل / ناقصة / مكتملة / لم تبدأ».
+  - A surah is complete when all its pages are in the log; short surahs share a page, so one page can complete several. Tapping a surah opens the mushaf at its first page not read.
+- **«أيامي في الأسبوع»** (/week-pattern, `WeekPatternScreen`; web `app/week-pattern.tsx`): the average of each day of the week over the last eight weeks (`weekdayPattern`, Saturday first), for prayers logged, mushaf pages, habits done and quiz questions answered (`weekValue`).
+  - The highest day is named and its bar is gold; the lowest is shown unless all days are equal (`weekdayEnds`, the first of equals). The tasbih is not a measure: the site keeps no daily tasbih count.
+- The three are in «المزيد» and in search. **Tests.** `test/insight_tools_test.dart` (13): the log's cleaning, the pace and the rounding, the surahs against the mushaf's pages, the fifty-six days, each measure, routes and search, and the three screens in both themes (empty, with reading, a page only, every page read; the filters; the best day of three measures).
