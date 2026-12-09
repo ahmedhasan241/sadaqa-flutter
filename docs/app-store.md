@@ -13,7 +13,7 @@
    - مفيش Capabilities محتاجة. دوس Continue ثم Register.
 2. **اعمل التطبيق في App Store Connect.** من appstoreconnect.apple.com افتح Apps، ودوس **+** ثم New App.
    - Platform: iOS
-   - Name: `غَرْس` (لو الاسم محجوز جرّب `غَرْس - Ghars`)
+   - Name: `غَرْس - Ghars` (`غَرْس` لوحده محجوز). التطبيق اتعمل يوم ٩ ديسمبر ٢٠٢٦ ورقمه عند Apple ‏6844809621.
    - Primary Language: Arabic
    - Bundle ID: `com.sadaqa.ghars`
    - SKU: `ghars-ios`
@@ -34,7 +34,8 @@
    | `ASC_KEY_P8` | افتح ملف `.p8` بالـ Notepad وانسخ النص كله، ومعاه سطري BEGIN وEND |
 
 6. **ارفع البناء.** من Actions › iOS › Run workflow علّم على **upload** ودوس Run.
-   - البناء بيظهر في App Store Connect › TestFlight بعد ١٥–٣٠ دقيقة.
+   - البناء بيظهر في App Store Connect › TestFlight بعد ١٥–٣٠ دقيقة. أول بناء نجح: 1.47.0 (58.8).
+   - لو Apple رفض البناء في المعالجة، السبب بيظهر في TestFlight › Build Uploads لما تدوس على «Failed».
    - بعدها تقدر تجربه على آيفونك من تطبيق TestFlight.
 7. **إرسال للمراجعة.** املأ الصفحة باللي تحت، وارفع الصور (القسم ٤)، واختار البناء، ثم **Add for Review** و**Submit**. الخطوة دي إنت اللي تعملها.
 
