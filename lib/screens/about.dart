@@ -5,7 +5,7 @@ import '../theme.dart';
 import '../widgets/ui.dart';
 
 /// Shown in «المزيد» and here; keep in step with `version:` in pubspec.yaml.
-const appVersion = '1.52.0';
+const appVersion = '1.52.1';
 
 /// The full policy, also linked from the App Store listing.
 const privacyUrl = 'https://sadaqa-zeta.vercel.app/privacy';
