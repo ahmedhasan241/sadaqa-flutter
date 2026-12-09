@@ -48,6 +48,7 @@ class _ProphetsScreenState extends State<ProphetsScreen> {
         colors: const [Color(0xFF7A5A2E), Color(0xFF3F2C12)],
         stats: [(l.length, 'نبيًّا ورسولًا'), (read.length, 'قصة قرأتها')],
       ),
+      AppButton('اختبار: مَن هو؟', icon: Icons.person_search_rounded, outline: true, onPressed: () => go(context, routeFor('/who-is')!)),
       for (var i = 0; i < l.length; i++)
         AppCard(
           padding: const EdgeInsets.all(S.md),

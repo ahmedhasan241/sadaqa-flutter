@@ -955,3 +955,25 @@ All six are computed from what the app already holds (the tracker log, the musha
   - «جزء عمّ» or «كل المصحف» (remembered in `missingWordAmma`), each with its own best score. After an answer the whole ayah is shown.
   - It reuses the quiz page: `QuizPage` takes a new optional `top` widget for the chips; on the web a `ChipBar` sits above `SurahQuiz`.
 - The three are in «المزيد» and in search. **Tests.** `test/review_tools_test.dart` (13): the month's counts (this month, a past one, a coming one, a leap February), 300 event picks, a hundred rounds of missing words checked against the mushaf, routes and search entries, and the three screens in both themes. Full suite: 513.
+
+## New in v1.51.0 (app and web): three more tools from what the app already holds
+
+No new religious text was added: the ayahs are the mushaf's, the descriptions are the titles the app's own stories already give.
+
+- **«الآية التالية»** (/next-ayah, `screens/study_tools.dart` `NextAyahScreen`; web `app/next-ayah.tsx`): ten ayahs, each asking which ayah follows it, with four ayahs of the same surah to choose from.
+  - The ayah asked about is found once in its surah: an ayah repeated in a surah (الرحمن, المرسلات) has more than one ayah after it, so it is never asked.
+  - The wrong options are the nearest other ayahs of the surah (three of the six nearest), which is where a slip of memory lands. Ayahs longer than 120 letters are left out.
+  - «جزء عمّ» or «كل المصحف» (`nextAyahAmma`), each with its own best score. After an answer the ayah's number is shown.
+  - The chips and the quiz are one widget shared with «الكلمة الناقصة»: `ScopedAyahQuiz` (`review_tools.dart`; web `src/components/ScopedAyahQuiz.tsx`). Options that are whole ayahs wrap in the mushaf font (`quranOptions` with `wrapOptions`).
+- **«مَن هو؟»** (/who-is, `WhoIsScreen`; web `app/who-is.tsx`): ten questions, each a description («خليل الرحمن», «سيف الله المسلول») and four names; «الأنبياء» or «الصحابة».
+  - The descriptions are the `title` of each story in `prophets.json` and `sahaba.json`; after an answer the story's `summary` is shown.
+  - `whoSkip` (web `WHO_SKIP`): ten whose title would fit more than one of them are never asked about (Idris and Yusuf are both «الصِّدّيق», Dawud was a prophet and a king as Sulayman was, and so on). They still appear as wrong options.
+  - `whoApart`: Ibrahim and the Prophet ﷺ are never offered against each other, since he ﷺ said Allah took him as a khalil too.
+  - Women companions are offered against women, men against men. The question only goes from the description to the name: the other way round would ask which of several true descriptions fits best.
+  - «قصص الأنبياء» and «قصص الصحابة» each have an «اختبار: مَن هو؟» button (the web's opens /who-is?g=sahaba).
+- **«حصاد السنة»** (/year-report, `YearReportScreen`; web `app/year-report.tsx`): the twelve months of a year beside each other.
+  - The share of the year's prayers that were logged, full days, prayers in congregation, the best month, a bar for each month, and each habit's days in the year.
+  - Tapping a month opens its «حصاد الشهر» (`MonthReportScreen(year, month)`; web /month-report?y=2026&m=11). «حصاد الشهر» has a «حصاد السنة» button.
+  - «السنة السابقة»/«السنة التالية» go from the first logged year to this one. Pages read are not shown: the reading log keeps 120 days only.
+  - The counting is `yearReport` (web `src/studyTools.ts`), twelve `monthReport`s.
+- The three are in «المزيد» and in search. **Tests.** `test/study_tools_test.dart` (13): a hundred rounds of next ayahs checked against the mushaf, the people lists and a hundred rounds of «مَن هو؟», the year's counts, routes and search entries, and the three screens in both themes. Full suite: 532.

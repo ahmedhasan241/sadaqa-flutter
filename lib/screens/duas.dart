@@ -321,6 +321,7 @@ class _DuaShelfScreenState extends State<DuaShelfScreen> {
 const searchPlaces = <(String, String, IconData, String)>[
   ('تقريري الأسبوعي', 'تقرير اسبوعي اسبوع ملخص صلوات اذكار قران صفحات انجاز مقارنه الاسبوع الماضي', Icons.assessment_rounded, '/weekly-report'),
   ('حصاد الشهر', 'حصاد الشهر تقرير شهري ملخص صلوات عادات صفحات مقارنه الشهر الماضي احصائيات', Icons.insights_rounded, '/month-report'),
+  ('حصاد السنة', 'حصاد السنه تقرير سنوي ملخص صلوات عادات شهور مقارنه احصائيات العام', Icons.calendar_view_month_rounded, '/year-report'),
   ('سنن النوم', 'سنن النوم اذكار النوم قبل النوم الوضوء النوم علي الشق الايمن المعوذات ايه الكرسي', Icons.bedtime_rounded, '/sleep-sunnah'),
   ('سجلّ صدقاتي', 'سجل صدقات صدقه صدقاتي تصدق مال طعام كسوه كلمه طيبه ابتسامه اماطه الاذي', Icons.volunteer_activism_rounded, '/sadaqat-log'),
   ('غِراس الجنة', 'غراس الجنه غرس شجر شجره نخله نخل جنه حديقه بستان حديقتي تسبيح سبحان الله العظيم وبحمده', Icons.park_rounded, '/garden'),
@@ -337,6 +338,7 @@ const searchPlaces = <(String, String, IconData, String)>[
   ('موضع آية', 'موضع ايه رقم الايه اين الايه صفحه جزء حزب ربع اذهب الي ايه ايه عشوائيه', Icons.my_location_rounded, '/ayah-finder'),
   ('رتّب الآيات', 'رتب الايات ترتيب لعبه حفظ مراجعه جزء عم تسميع', Icons.sort_rounded, '/ayah-order'),
   ('الكلمة الناقصة', 'الكلمه الناقصه اكمل الايه لعبه حفظ مراجعه جزء عم تسميع اختبار', Icons.space_bar_rounded, '/missing-word'),
+  ('الآية التالية', 'الايه التاليه ما بعدها اكمل لعبه حفظ مراجعه جزء عم تسميع اختبار', Icons.skip_next_rounded, '/next-ayah'),
   ('سور الصلوات', 'سور الصلوات ما يقرا في الصلاه الفجر الجمعه العيد المغرب العشاء الوتر سنه الفجر ركعتي الطواف السجده الانسان الاعلي الغاشيه', Icons.auto_stories_rounded, '/prayer-surahs'),
   ('اتجاه القبلة', 'قبله بوصله اتجاه', Icons.explore_rounded, '/qibla'),
   ('مواقيت الصلاة وجدول الشهر', 'مواقيت صلاه جدول شهر امساكيه ضحي منتصف الليل ثلث الليل الاخير اوقات النهي الكراهه', Icons.schedule_rounded, '/prayer-times'),
@@ -398,6 +400,7 @@ const searchPlaces = <(String, String, IconData, String)>[
   ('قصص الأنبياء', 'قصص قصه الانبياء الرسل نبي ادم نوح ابراهيم موسي عيسي يوسف يونس ايوب سليمان داود', Icons.auto_stories_rounded, '/prophets'),
   ('السيرة النبوية', 'سيره نبويه النبي محمد الرسول غزوات بدر احد زوجات امهات المؤمنين اولاده الهجره', Icons.mosque_rounded, '/seerah'),
   ('رتّب أحداث السيرة', 'رتب احداث السيره ترتيب لعبه الخط الزمني تواريخ غزوات الهجره', Icons.timeline_rounded, '/seerah-order'),
+  ('مَن هو؟', 'من هو اختبار الانبياء الصحابه القاب لقب خليل الرحمن الفاروق سيف الله لعبه', Icons.person_search_rounded, '/who-is'),
   ('حاسبة الزكاة', 'زكاه مال ذهب نصاب', Icons.calculate_rounded, '/zakat'),
   ('المصحف', 'قران مصحف قراءه', Icons.menu_book_rounded, '/mushaf'),
   ('ختمة القرآن', 'ختمه ختم ورد', Icons.workspace_premium_rounded, '/khatma'),

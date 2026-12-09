@@ -503,7 +503,7 @@ class _QuizPageState extends State<QuizPage> {
               child: Row(children: [
                 Expanded(
                   child: q.wrapOptions
-                      ? Text(o, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15, height: 1.6))
+                      ? Text(o, style: q.quranOptions ? quranStyle.copyWith(fontSize: 19, height: 1.9) : const TextStyle(fontWeight: FontWeight.w600, fontSize: 15, height: 1.6))
                       : FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: AlignmentDirectional.centerStart,

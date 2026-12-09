@@ -69,7 +69,9 @@ MonthReport monthReport(Map<String, dynamic> all, Map<String, int> pages, int ye
 /// «حصاد الشهر»: a month of what was logged in «متابعة العبادات» and read in the mushaf, beside the month
 /// before it. Nothing is stored: it is counted from the logs each time.
 class MonthReportScreen extends StatefulWidget {
-  const MonthReportScreen({super.key});
+  /// The month to open on; the month we are in when left out.
+  final int? year, month;
+  const MonthReportScreen({super.key, this.year, this.month});
   @override
   State<MonthReportScreen> createState() => _MonthReportScreenState();
 }
@@ -83,8 +85,8 @@ class _MonthReportScreenState extends State<MonthReportScreen> {
   void initState() {
     super.initState();
     final n = DateTime.now();
-    year = n.year;
-    month = n.month;
+    year = widget.year ?? n.year;
+    month = widget.month ?? n.month;
     Future.wait([Tracker.all(), QuranTools.pagesReadByDay()]).then((v) {
       if (mounted) {
         setState(() {
@@ -180,6 +182,7 @@ class _MonthReportScreenState extends State<MonthReportScreen> {
           Text('سجل القراءة يحتفظ بآخر ١٢٠ يومًا فقط، فالشهور الأقدم تظهر بلا صفحات.', style: mutedStyle.copyWith(fontSize: 12.5)),
         ]),
       ),
+      AppButton('حصاد السنة', icon: Icons.calendar_view_month_rounded, outline: true, onPressed: () => go(context, routeFor('/year-report')!)),
       AppButton('تقريري الأسبوعي', icon: Icons.bar_chart_rounded, outline: true, onPressed: () => go(context, routeFor('/weekly-report')!)),
       Text('الحصاد يعرض ما سجّلته أنت فقط، وهو محفوظ على هاتفك.', style: mutedStyle.copyWith(fontSize: 12)),
     ]);
@@ -398,20 +401,35 @@ List<SurahQuestion> missingWordQuestions(SurahData d, math.Random r, {required b
   return out;
 }
 
-class MissingWordScreen extends StatefulWidget {
+class MissingWordScreen extends StatelessWidget {
   const MissingWordScreen({super.key});
   @override
-  State<MissingWordScreen> createState() => _MissingWordScreenState();
+  Widget build(BuildContext context) => ScopedAyahQuiz(
+        title: 'الكلمة الناقصة',
+        scopeKey: 'missingWordAmma',
+        bestKey: 'missingWordBest',
+        make: (d, r, amma) => missingWordQuestions(d, r, juzAmma: amma),
+      );
 }
 
-class _MissingWordScreenState extends State<MissingWordScreen> {
+/// A ten-question quiz over ayahs, with chips to ask from the last juz' or from the whole mushaf. The choice
+/// is kept in [scopeKey]; the best score in [bestKey], and in «[bestKey]Amma» for the last juz'.
+class ScopedAyahQuiz extends StatefulWidget {
+  final String title, scopeKey, bestKey;
+  final List<SurahQuestion> Function(SurahData d, math.Random r, bool juzAmma) make;
+  const ScopedAyahQuiz({super.key, required this.title, required this.scopeKey, required this.bestKey, required this.make});
+  @override
+  State<ScopedAyahQuiz> createState() => _ScopedAyahQuizState();
+}
+
+class _ScopedAyahQuizState extends State<ScopedAyahQuiz> {
   SurahData? data;
   bool juzAmma = true;
 
   @override
   void initState() {
     super.initState();
-    Future.wait([SurahData.load(), Store.get<bool>('missingWordAmma', true)]).then((v) {
+    Future.wait([SurahData.load(), Store.get<bool>(widget.scopeKey, true)]).then((v) {
       if (mounted) {
         setState(() {
           data = v[0] as SurahData;
@@ -424,17 +442,17 @@ class _MissingWordScreenState extends State<MissingWordScreen> {
   @override
   Widget build(BuildContext context) {
     final d = data;
-    if (d == null) return const LoadingPage(title: 'الكلمة الناقصة');
+    if (d == null) return LoadingPage(title: widget.title);
     return QuizPage(
       key: ValueKey(juzAmma),
-      title: 'الكلمة الناقصة',
-      bestKey: juzAmma ? 'missingWordBestAmma' : 'missingWordBest',
-      make: (r) => missingWordQuestions(d, r, juzAmma: juzAmma),
+      title: widget.title,
+      bestKey: juzAmma ? '${widget.bestKey}Amma' : widget.bestKey,
+      make: (r) => widget.make(d, r, juzAmma),
       top: ChipBar<bool>(
         items: const [(true, 'جزء عمّ'), (false, 'كل المصحف')],
         value: juzAmma,
         onChanged: (v) {
-          Store.set('missingWordAmma', v);
+          Store.set(widget.scopeKey, v);
           setState(() => juzAmma = v);
         },
       ),

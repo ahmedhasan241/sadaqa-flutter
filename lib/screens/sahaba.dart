@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/ui.dart';
 import 'prophets.dart';
+import 'study_tools.dart' show WhoIsScreen;
 
 const sahabaColors = [Color(0xFF2D6E8E), Color(0xFF173E52)];
 
@@ -57,6 +58,7 @@ class _SahabaScreenState extends State<SahabaScreen> {
         colors: sahabaColors,
         stats: [(all.length, 'صحابيًّا وصحابية'), (read.length, 'قصة قرأتها')],
       ),
+      AppButton('اختبار: مَن هو؟', icon: Icons.person_search_rounded, outline: true, onPressed: () => go(context, const WhoIsScreen(sahaba: true))),
       TextField(
         onChanged: (v) => setState(() => query = v.trim()),
         decoration: const InputDecoration(hintText: 'ابحث باسم الصحابي أو لقبه', prefixIcon: Icon(Icons.search_rounded)),
