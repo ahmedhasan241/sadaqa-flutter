@@ -956,7 +956,7 @@ All six are computed from what the app already holds (the tracker log, the musha
   - It reuses the quiz page: `QuizPage` takes a new optional `top` widget for the chips; on the web a `ChipBar` sits above `SurahQuiz`.
 - The three are in «المزيد» and in search. **Tests.** `test/review_tools_test.dart` (13): the month's counts (this month, a past one, a coming one, a leap February), 300 event picks, a hundred rounds of missing words checked against the mushaf, routes and search entries, and the three screens in both themes. Full suite: 513.
 
-## New in v1.51.0 (app and web): twenty-four more tools from what the app already holds
+## New in v1.51.0 (app and web): twenty-seven more tools from what the app already holds
 
 No new religious text was added: the ayahs are the mushaf's, the descriptions are the titles the app's own stories already give.
 
@@ -1063,3 +1063,10 @@ No new religious text was added: the ayahs are the mushaf's, the descriptions ar
 - **«أيامي في الأسبوع»** (/week-pattern, `WeekPatternScreen`; web `app/week-pattern.tsx`): the average of each day of the week over the last eight weeks (`weekdayPattern`, Saturday first), for prayers logged, mushaf pages, habits done and quiz questions answered (`weekValue`).
   - The highest day is named and its bar is gold; the lowest is shown unless all days are equal (`weekdayEnds`, the first of equals). The tasbih is not a measure: the site keeps no daily tasbih count.
 - The three are in «المزيد» and in search. **Tests.** `test/insight_tools_test.dart` (13): the log's cleaning, the pace and the rounding, the surahs against the mushaf's pages, the fifty-six days, each measure, routes and search, and the three screens in both themes (empty, with reading, a page only, every page read; the filters; the best day of three measures).
+- **«أهداف الأسبوع»** (/week-goals, `screens/journal_tools.dart` `WeekGoalsScreen`; web `app/week-goals.tsx`, `src/journalTools.ts`): four goals from Saturday to Friday: prayers logged, mushaf pages, habits done, quiz questions.
+  - The person picks each target from a few offered ones (`goalKinds`; storage `weekGoals` {prayers, pages, habits, quiz}; a kept value that is not offered falls back to the starting one). Nothing is ticked by hand: `goalProgress` counts the week so far and the week before from the same logs as «أيامي في الأسبوع» (`weekValue`).
+  - Under each bar: what is left and the share of a day up to Friday; the share is left out when a day cannot carry it (`dayMax`: five prayers, nine habits), so the page never asks for twelve prayers a day.
+- **«سجلّ يومي»** (/day-log, `DayLogScreen`; web `app/day-log.tsx`, `?d=2026-12-01` opens on a day): everything logged on one day: each prayer (not logged / prayed / in congregation), the habits done, the mushaf pages as runs («١ إلى ٣، ٧», `rangesLabel`), and the quizzes of the quiz log.
+  - `PrevNextBar` moves a day back or forth; today has no day after it, and a day in the future opens on today. Read-only: logging stays in «متابعة العبادات».
+- **«يوميات القراءة»** (/reading-log, `ReadingLogScreen`; web `app/reading-log.tsx`): every day with pages read in the kept log (120 days), newest first, under its month with the month's total; a day opens «سجلّ يومي» on it.
+- The three are in «المزيد» and in search. **Tests.** `test/journal_tools_test.dart` (13): the runs of pages, the week's start and days left across a month's start, the targets, the progress and the days it asks about, the line under the bar, a day's log, the days read, routes and search, and the three screens in both themes (a target picked and kept; a day back and forth; a day opened from the list).
