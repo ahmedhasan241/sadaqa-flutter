@@ -74,6 +74,7 @@ import 'screens/extra_tools.dart';
 import 'screens/life_tools.dart';
 import 'screens/record_tools.dart';
 import 'screens/review_tools.dart';
+import 'screens/revise_tools.dart';
 import 'screens/study_tools.dart';
 import 'screens/surah_tools.dart';
 import 'screens/sadaqat_log.dart';
@@ -209,6 +210,9 @@ Widget? routeFor(String path) {
     '/records' => const RecordsScreen(),
     '/match' => const MatchScreen(),
     '/my-quizzes' => const MyQuizzesScreen(),
+    '/flashcards' => const FlashcardsScreen(),
+    '/read-quiz' => const ReadQuizScreen(),
+    '/mistakes' => const MistakesScreen(),
     '/weekly-report' => const WeeklyReportScreen(),
     '/sleep-sunnah' => const SleepSunnahScreen(),
     '/sadaqat-log' => const SadaqatLogScreen(),

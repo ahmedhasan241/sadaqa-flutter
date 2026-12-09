@@ -956,7 +956,7 @@ All six are computed from what the app already holds (the tracker log, the musha
   - It reuses the quiz page: `QuizPage` takes a new optional `top` widget for the chips; on the web a `ChipBar` sits above `SurahQuiz`.
 - The three are in «المزيد» and in search. **Tests.** `test/review_tools_test.dart` (13): the month's counts (this month, a past one, a coming one, a leap February), 300 event picks, a hundred rounds of missing words checked against the mushaf, routes and search entries, and the three screens in both themes. Full suite: 513.
 
-## New in v1.51.0 (app and web): six more tools from what the app already holds
+## New in v1.51.0 (app and web): nine more tools from what the app already holds
 
 No new religious text was added: the ayahs are the mushaf's, the descriptions are the titles the app's own stories already give.
 
@@ -990,3 +990,16 @@ No new religious text was added: the ayahs are the mushaf's, the descriptions ar
   - A score out of ten, a run of rounds without a mistake, or a bare number (`BestKind`). A quiz with two scopes shows the better of its two scores.
   - The list is `quizEntries` (web `QUIZ_ENTRIES`): add a new quiz there.
 - The three are in «المزيد» and in search. **Tests.** `test/record_tools_test.dart` (17): the runs and totals, an empty log, the three sets of pairs, 300 rounds of each, the quiz list, routes and search entries, and the three screens in both themes. Full suite: 555.
+- **«بطاقات المراجعة»** (/flashcards, `screens/revise_tools.dart` `FlashcardsScreen`; web `app/flashcards.tsx`): a card shows a name or a term; turn it, then «أعرفها» or «أراجعها لاحقًا».
+  - Three decks (remembered in `flashDeck`): the 99 names with their meanings, the 342 terms of the glossary, and the 57 prophets and companions with their title and summary.
+  - The cards known are kept per deck in `flashKnown`, so a deck is picked up where it was left; «ابدأ من جديد» empties the deck's list. A card sent back goes to the end of the queue.
+  - The decks are `nameCards`, `glossaryCards`, `peopleCards`; the queue is `flashQueue` (web `src/reviseTools.ts`).
+- **«اختبر ما قرأت»** (/read-quiz, `ReadQuizScreen`; web `app/read-quiz.tsx`): up to ten questions from the mushaf pages the reading log (`pagesRead`) says were read today, or in the last seven days (`readQuizWeek`).
+  - Two kinds by turns: a word left out of an ayah, or the ayah that follows. Each ayah is asked the kind there is less of so far, and the other kind when that one does not suit it.
+  - For this the two older quizzes were split: `missingWordAt(surah, ayah)` and `nextAyahAt(surah, ayah)` build one question (or null), and the ten-question makers call them.
+  - With no pages read the screen says so and offers «افتح المصحف». The best score is `readQuizBest`; the quiz is in «اختباراتي» (twelve entries now).
+- **«أخطائي»** (/mistakes, `MistakesScreen`; web `app/mistakes.tsx`): every question answered wrongly in a `QuizPage` quiz (web `SurahQuiz`) is kept with its right answer.
+  - Store `quizMistakes`: the newest 60, each once (`services/mistakes.dart`; web `src/mistakes.ts`), with the title of the quiz it came from. `QuizPage` got `logMistakes` and `onRight`; the web's `SurahQuiz` got a required `title`.
+  - «اختبرني فيها» asks ten of them with their options shuffled. A right answer there takes the question out of the list; a wrong one is not added again. A question can also be removed by hand, or all cleared.
+  - Not kept: mistakes in the games that are not `QuizPage` («وصّل», «رتّب الآيات», «رتّب أحداث السيرة», the mutashabihat and tajweed quizzes).
+- The three are in «المزيد» and in search; «اختباراتي» has buttons to «أخطائي» and «بطاقات المراجعة». **Tests.** `test/revise_tools_test.dart` (14): the three decks, the queue, the pages in scope, the ayahs on a page, a hundred rounds of questions that stay on the pages read, the mistakes store, routes and search entries, and the three screens used in both themes.

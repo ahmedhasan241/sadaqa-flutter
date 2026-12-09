@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/prayer_surahs.dart';
 import '../data/repo.dart';
 import '../routes.dart';
+import '../services/mistakes.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
@@ -387,6 +388,19 @@ class SurahQuestion {
   /// The options are sentences: let them wrap instead of shrinking onto one line.
   final bool wrapOptions;
   const SurahQuestion({required this.ask, required this.answer, required this.options, this.quran, this.note, this.quranOptions = false, this.wrapOptions = false});
+
+  /// As «أخطائي» keeps it: [title] is the quiz it was asked in.
+  Map<String, dynamic> toJson(String title) => {'t': title, 'ask': ask, 'quran': quran, 'answer': answer, 'options': options, 'note': note, 'qo': quranOptions, 'wo': wrapOptions};
+
+  factory SurahQuestion.fromJson(Map m) => SurahQuestion(
+        ask: '${m['ask'] ?? ''}',
+        answer: '${m['answer'] ?? ''}',
+        options: [for (final o in (m['options'] as List? ?? const [])) '$o'],
+        quran: m['quran'] as String?,
+        note: m['note'] as String?,
+        quranOptions: m['qo'] == true,
+        wrapOptions: m['wo'] == true,
+      );
 }
 
 /// Four options: the answer and three others, shuffled.
@@ -401,7 +415,11 @@ class QuizPage extends StatefulWidget {
   final List<SurahQuestion> Function(math.Random) make;
   /// Shown above the questions, e.g. chips that choose what is asked about.
   final Widget? top;
-  const QuizPage({super.key, required this.title, required this.bestKey, required this.make, this.top});
+  /// A wrong answer is kept for «أخطائي».
+  final bool logMistakes;
+  /// Called with a question answered right (the review of «أخطائي» drops it from the list).
+  final void Function(SurahQuestion q)? onRight;
+  const QuizPage({super.key, required this.title, required this.bestKey, required this.make, this.top, this.logMistakes = true, this.onRight});
   @override
   State<QuizPage> createState() => _QuizPageState();
 }
@@ -433,6 +451,11 @@ class _QuizPageState extends State<QuizPage> {
       picked = a;
       if (right) score++;
     });
+    if (right) {
+      widget.onRight?.call(qs[at]);
+    } else if (widget.logMistakes) {
+      Mistakes.add(qs[at].toJson(widget.title));
+    }
     if (at == qs.length - 1 && score > best) {
       best = score;
       await Store.set(widget.bestKey, score);

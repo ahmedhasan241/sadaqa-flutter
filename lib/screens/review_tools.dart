@@ -10,7 +10,7 @@ import '../services/tracker.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/ui.dart';
-import 'surah_tools.dart' show QuizPage, SurahData, SurahQuestion;
+import 'surah_tools.dart' show QuizPage, SurahData, SurahFacts, SurahQuestion;
 
 // ───────────────────────────── حصاد الشهر ─────────────────────────────
 
@@ -358,6 +358,41 @@ class SeerahOrderScreenState extends State<SeerahOrderScreen> {
 final _letters = RegExp('[ء-يٱ]');
 String _bareWord(String s) => s.replaceAll(RegExp('[^ء-يٱ]'), '').replaceAll('ٱ', 'ا');
 
+/// The ayah with one word left out and four words of its surah to choose from, or null when the ayah does not
+/// suit: too long, or with no word worth asking about.
+SurahQuestion? missingWordAt(SurahData d, math.Random r, SurahFacts s, int a) {
+  final text = d.ayah(s.n, a)?.$2;
+  if (text == null || text.length > 140) return null;
+  final words = text.split(' ');
+  // Words worth asking about: real words of three letters or more, found once in the ayah.
+  final bare = [for (final w in words) _bareWord(w)];
+  final asked = [
+    for (var i = 0; i < words.length; i++)
+      if (_letters.hasMatch(words[i]) && bare[i].length >= 3 && bare.where((b) => b == bare[i]).length == 1) i,
+  ];
+  if (words.where(_letters.hasMatch).length < 4 || asked.isEmpty) return null;
+  final at = asked[r.nextInt(asked.length)];
+  // Wrong options: other words of the same surah that are not in this ayah.
+  final others = <String, String>{};
+  for (var x = 1; x <= s.ayahs; x++) {
+    if (x == a) continue;
+    for (final w in (d.ayah(s.n, x)?.$2 ?? '').split(' ')) {
+      final b = _bareWord(w);
+      if (b.length >= 3 && !bare.contains(b)) others.putIfAbsent(b, () => w);
+    }
+  }
+  if (others.length < 3) return null;
+  final wrong = (others.values.toList()..shuffle(r)).take(3);
+  return SurahQuestion(
+    ask: 'ما الكلمة الناقصة من الآية ${toAr(a)} من سورة ${s.short}؟',
+    quran: [for (var i = 0; i < words.length; i++) i == at ? '.....' : words[i]].join(' '),
+    answer: words[at],
+    options: [words[at], ...wrong]..shuffle(r),
+    note: '﴿$text﴾',
+    quranOptions: true,
+  );
+}
+
 /// «الكلمة الناقصة»: ten ayahs, each with one word left out and four words of its surah to choose from. With
 /// [juzAmma] the ayahs come from the last juz' only.
 List<SurahQuestion> missingWordQuestions(SurahData d, math.Random r, {required bool juzAmma}) {
@@ -367,36 +402,9 @@ List<SurahQuestion> missingWordQuestions(SurahData d, math.Random r, {required b
   for (var tries = 0; out.length < 10 && tries < 2000; tries++) {
     final s = pool[r.nextInt(pool.length)];
     final a = 1 + r.nextInt(s.ayahs);
-    final text = d.ayah(s.n, a)?.$2;
-    if (text == null || text.length > 140 || !seen.add(s.n * 1000 + a)) continue;
-    final words = text.split(' ');
-    // Words worth asking about: real words of three letters or more, found once in the ayah.
-    final bare = [for (final w in words) _bareWord(w)];
-    final asked = [
-      for (var i = 0; i < words.length; i++)
-        if (_letters.hasMatch(words[i]) && bare[i].length >= 3 && bare.where((b) => b == bare[i]).length == 1) i,
-    ];
-    if (words.where(_letters.hasMatch).length < 4 || asked.isEmpty) continue;
-    final at = asked[r.nextInt(asked.length)];
-    // Wrong options: other words of the same surah that are not in this ayah.
-    final others = <String, String>{};
-    for (var x = 1; x <= s.ayahs; x++) {
-      if (x == a) continue;
-      for (final w in (d.ayah(s.n, x)?.$2 ?? '').split(' ')) {
-        final b = _bareWord(w);
-        if (b.length >= 3 && !bare.contains(b)) others.putIfAbsent(b, () => w);
-      }
-    }
-    if (others.length < 3) continue;
-    final wrong = (others.values.toList()..shuffle(r)).take(3);
-    out.add(SurahQuestion(
-      ask: 'ما الكلمة الناقصة من الآية ${toAr(a)} من سورة ${s.short}؟',
-      quran: [for (var i = 0; i < words.length; i++) i == at ? '.....' : words[i]].join(' '),
-      answer: words[at],
-      options: [words[at], ...wrong]..shuffle(r),
-      note: '﴿$text﴾',
-      quranOptions: true,
-    ));
+    if (!seen.add(s.n * 1000 + a)) continue;
+    final q = missingWordAt(d, r, s, a);
+    if (q != null) out.add(q);
   }
   return out;
 }

@@ -8,11 +8,42 @@ import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/ui.dart';
 import 'review_tools.dart';
-import 'surah_tools.dart' show QuizPage, SurahData, SurahQuestion;
+import 'surah_tools.dart' show QuizPage, SurahData, SurahFacts, SurahQuestion;
 
 // ───────────────────────────── الآية التالية ─────────────────────────────
 
 String _bare(String s) => s.replaceAll(RegExp('[^ء-يٱ]'), '').replaceAll('ٱ', 'ا');
+
+/// Which ayah follows ayah [a] of [s], with four ayahs of the surah to choose from; null when the ayah does not
+/// suit: the last of its surah, too long, or found twice in its surah.
+SurahQuestion? nextAyahAt(SurahData d, math.Random r, SurahFacts s, int a, {int longest = 120}) {
+  if (a < 1 || a >= s.ayahs) return null;
+  final texts = [for (var x = 1; x <= s.ayahs; x++) d.ayah(s.n, x)?.$2 ?? ''];
+  final text = texts[a - 1], next = texts[a];
+  if (text.isEmpty || next.isEmpty || text.length > longest || next.length > longest) return null;
+  final bare = [for (final t in texts) _bare(t)];
+  // An ayah found twice in its surah (as in الرحمن and المرسلات) has more than one ayah after it.
+  if (bare.where((b) => b == bare[a - 1]).length != 1 || bare[a] == bare[a - 1]) return null;
+  // Wrong options: the nearest other ayahs of the surah, which is where a slip of memory lands.
+  final near = [
+    for (var x = 1; x <= s.ayahs; x++)
+      if (x != a && x != a + 1 && texts[x - 1].isNotEmpty && texts[x - 1].length <= longest && bare[x - 1] != bare[a] && bare[x - 1] != bare[a - 1]) x,
+  ]..sort((x, y) => (x - a - 1).abs().compareTo((y - a - 1).abs()));
+  final wrong = <String, String>{};
+  for (final x in near.take(6).toList()..shuffle(r)) {
+    if (wrong.length < 3) wrong.putIfAbsent(bare[x - 1], () => texts[x - 1]);
+  }
+  if (wrong.length < 3) return null;
+  return SurahQuestion(
+    ask: 'ما الآية التي تأتي بعد هذه الآية من سورة ${s.short}؟',
+    quran: text,
+    answer: next,
+    options: [next, ...wrong.values]..shuffle(r),
+    note: 'هي الآية ${toAr(a + 1)} من سورة ${s.short}.',
+    quranOptions: true,
+    wrapOptions: true,
+  );
+}
 
 /// «الآية التالية»: ten ayahs, each asking which ayah follows it, with four ayahs of the same surah to choose
 /// from. With [juzAmma] the ayahs come from the last juz' only.
@@ -24,32 +55,10 @@ List<SurahQuestion> nextAyahQuestions(SurahData d, math.Random r, {required bool
     final s = pool[r.nextInt(pool.length)];
     final a = 1 + r.nextInt(s.ayahs - 1);
     if (seen.contains(s.n * 1000 + a)) continue;
-    final texts = [for (var x = 1; x <= s.ayahs; x++) d.ayah(s.n, x)?.$2 ?? ''];
-    final text = texts[a - 1], next = texts[a];
-    if (text.isEmpty || next.isEmpty || text.length > longest || next.length > longest) continue;
-    final bare = [for (final t in texts) _bare(t)];
-    // An ayah found twice in its surah (as in الرحمن and المرسلات) has more than one ayah after it.
-    if (bare.where((b) => b == bare[a - 1]).length != 1 || bare[a] == bare[a - 1]) continue;
-    // Wrong options: the nearest other ayahs of the surah, which is where a slip of memory lands.
-    final near = [
-      for (var x = 1; x <= s.ayahs; x++)
-        if (x != a && x != a + 1 && texts[x - 1].isNotEmpty && texts[x - 1].length <= longest && bare[x - 1] != bare[a] && bare[x - 1] != bare[a - 1]) x,
-    ]..sort((x, y) => (x - a - 1).abs().compareTo((y - a - 1).abs()));
-    final wrong = <String, String>{};
-    for (final x in near.take(6).toList()..shuffle(r)) {
-      if (wrong.length < 3) wrong.putIfAbsent(bare[x - 1], () => texts[x - 1]);
-    }
-    if (wrong.length < 3) continue;
+    final q = nextAyahAt(d, r, s, a, longest: longest);
+    if (q == null) continue;
     seen.add(s.n * 1000 + a);
-    out.add(SurahQuestion(
-      ask: 'ما الآية التي تأتي بعد هذه الآية من سورة ${s.short}؟',
-      quran: text,
-      answer: next,
-      options: [next, ...wrong.values]..shuffle(r),
-      note: 'هي الآية ${toAr(a + 1)} من سورة ${s.short}.',
-      quranOptions: true,
-      wrapOptions: true,
-    ));
+    out.add(q);
   }
   return out;
 }

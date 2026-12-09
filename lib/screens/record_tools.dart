@@ -442,6 +442,7 @@ const quizEntries = <QuizEntry>[
   (title: 'اختبار السور', route: '/surah-quiz', icon: Icons.quiz_rounded, keys: ['surahQuizBest'], kind: BestKind.ofTen, quran: true),
   (title: 'الكلمة الناقصة', route: '/missing-word', icon: Icons.space_bar_rounded, keys: ['missingWordBest', 'missingWordBestAmma'], kind: BestKind.ofTen, quran: true),
   (title: 'الآية التالية', route: '/next-ayah', icon: Icons.skip_next_rounded, keys: ['nextAyahBest', 'nextAyahBestAmma'], kind: BestKind.ofTen, quran: true),
+  (title: 'اختبر ما قرأت', route: '/read-quiz', icon: Icons.fact_check_rounded, keys: ['readQuizBest'], kind: BestKind.plain, quran: true),
   (title: 'رتّب الآيات', route: '/ayah-order', icon: Icons.sort_rounded, keys: ['ayahOrderBest'], kind: BestKind.rounds, quran: true),
   (title: 'المتشابهات', route: '/mutashabihat', icon: Icons.compare_rounded, keys: ['mutashBest'], kind: BestKind.plain, quran: true),
   (title: 'أحكام التجويد', route: '/tajweed', icon: Icons.record_voice_over_rounded, keys: ['tajweedBest'], kind: BestKind.plain, quran: true),
@@ -534,6 +535,8 @@ class _MyQuizzesScreenState extends State<MyQuizzesScreen> {
       for (final q in quizEntries.where((q) => q.quran)) row(q),
       const SectionTitle('العلم والسيرة'),
       for (final q in quizEntries.where((q) => !q.quran)) row(q),
+      AppButton('أخطائي', icon: Icons.rule_rounded, outline: true, onPressed: () => go(context, routeFor('/mistakes')!)),
+      AppButton('بطاقات المراجعة', icon: Icons.style_rounded, outline: true, onPressed: () => go(context, routeFor('/flashcards')!)),
       Text('النتائج محفوظة على هاتفك فقط.', style: mutedStyle.copyWith(fontSize: 12)),
     ]);
   }
