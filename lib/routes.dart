@@ -72,6 +72,7 @@ import 'screens/weekly_report.dart';
 import 'screens/sleep_sunnah.dart';
 import 'screens/extra_tools.dart';
 import 'screens/life_tools.dart';
+import 'screens/review_tools.dart';
 import 'screens/surah_tools.dart';
 import 'screens/sadaqat_log.dart';
 import 'screens/nawawi_hifz.dart';
@@ -197,6 +198,9 @@ Widget? routeFor(String path) {
     '/habit-map' => const HabitMapScreen(),
     '/glossary-quiz' => const GlossaryQuizScreen(),
     '/ayah-order' => const AyahOrderScreen(),
+    '/month-report' => const MonthReportScreen(),
+    '/seerah-order' => const SeerahOrderScreen(),
+    '/missing-word' => const MissingWordScreen(),
     '/weekly-report' => const WeeklyReportScreen(),
     '/sleep-sunnah' => const SleepSunnahScreen(),
     '/sadaqat-log' => const SadaqatLogScreen(),

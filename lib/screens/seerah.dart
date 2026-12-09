@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../data/repo.dart';
+import '../routes.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/ui.dart';
@@ -46,6 +47,7 @@ class _SeerahScreenState extends State<SeerahScreen> {
         icon: Icons.mosque_rounded,
         stats: [(events, 'حدثًا'), (((d['battles'] as List?) ?? const []).length, 'غزوة')],
       ),
+      AppButton('رتّب أحداث السيرة', icon: Icons.timeline_rounded, outline: true, onPressed: () => go(context, routeFor('/seerah-order')!)),
       ChipBar<String>(
         items: const [('timeline', 'الخط الزمني'), ('profile', 'التعريف به ﷺ'), ('wives', 'أمهات المؤمنين'), ('children', 'أولاده'), ('battles', 'الغزوات')],
         value: tab,

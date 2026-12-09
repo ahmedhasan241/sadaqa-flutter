@@ -399,7 +399,9 @@ List<String> _options(String answer, Iterable<String> pool, math.Random r) {
 class QuizPage extends StatefulWidget {
   final String title, bestKey;
   final List<SurahQuestion> Function(math.Random) make;
-  const QuizPage({super.key, required this.title, required this.bestKey, required this.make});
+  /// Shown above the questions, e.g. chips that choose what is asked about.
+  final Widget? top;
+  const QuizPage({super.key, required this.title, required this.bestKey, required this.make, this.top});
   @override
   State<QuizPage> createState() => _QuizPageState();
 }
@@ -443,6 +445,7 @@ class _QuizPageState extends State<QuizPage> {
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       body: ListView(padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 48), children: [
+        if (widget.top != null) ...[widget.top!, const SizedBox(height: S.md)],
         if (done) ...[
           HeroBanner(
             kicker: 'النتيجة',

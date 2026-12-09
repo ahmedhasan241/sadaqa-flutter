@@ -127,6 +127,7 @@ class _WeeklyReportScreenState extends State<WeeklyReportScreen> {
         ),
       AppButton('شارك تقريري', icon: Icons.ios_share_rounded, onPressed: () => _share(r)),
       AppButton('متابعة العبادات', icon: Icons.checklist_rounded, outline: true, onPressed: () => _open(const TrackerScreen())),
+      AppButton('حصاد الشهر', icon: Icons.insights_rounded, outline: true, onPressed: () => go(context, routeFor('/month-report')!)),
       Text(
         'الدرجة من ١٠٠: نصفها للصلوات، وخُمسها لأذكار الصباح والمساء، وخُمسها لوردك من القرآن، وعُشرها للعادات الأخرى. بياناتك محفوظة على هذا الجهاز فقط.',
         textAlign: TextAlign.center,

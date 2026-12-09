@@ -906,7 +906,7 @@ Not taken: voice-counted tasbih, a video maker, a home-widget designer, Warsh/Sh
 | Hadith search paging | `screens/hadith.dart`, server `GET /api/hadith/search?offset=` | «عرض المزيد من النتائج» loads the next 50 (server keeps up to 400 per answer). |
 | Data | `quiz.json` | Quiz questions 225 → 360 (40 per topic). |
 
-## New in v1.50.0 (app and web): six tools computed from what the app already holds
+## New in v1.50.0 (app and web): nine tools computed from what the app already holds
 
 All six are computed from what the app already holds (the tracker log, the mushaf, the names and the glossary): no new religious text was added.
 
@@ -940,3 +940,18 @@ All six are computed from what the app already holds (the tracker log, the musha
   - `pickRun` only takes four different ayahs, and prefers short ones (110 letters at most).
 - The six are in «المزيد» and in search (`searchPlaces`, web `src/search.ts`). «رتّب الآيات» is not on the Quran tab, to keep its rows full.
 - **Tests.** `test/extra_tools_test.dart` (13): the habit runs, a hundred glossary rounds, 300 ayah runs checked against the mushaf, routes and search entries, and the three screens in both themes (a round of «رتّب الآيات» with a mistake, then one without). `test/life_tools_test.dart` (16): the map's counts, span and weakest prayer; the age of someone born 1 January 2000 and 300 random birth dates; a hundred quiz rounds; routes and search entries; the three screens in both themes. On the web: `tsc`, lint, and a contrast audit of the new and edited pages in both themes.
+- **«حصاد الشهر»** (/month-report, `screens/review_tools.dart` `MonthReportScreen`; web `app/month-report.tsx`): a month of the tracker log and the reading log.
+  - The share of the month's prayers that were logged, full days, prayers in congregation, each prayer's days, each habit's days, and the pages read.
+  - The month we are in is counted up to today; a past month whole. «الشهر السابق»/«الشهر التالي» (`PrevNextBar`) go from the first logged month to this one.
+  - The hero compares the prayers' share with the month before. Habit day counts are only compared between whole months (nine days against thirty would be unfair), so the month we are in shows none.
+  - The reading log keeps 120 days, and the screen says so. Nothing is stored: `monthReport` and `firstLoggedMonth` (web `src/reviewTools.ts`) count from the logs each time.
+  - «تقريري الأسبوعي» has a «حصاد الشهر» button, and the other way round.
+- **«رتّب أحداث السيرة»** (/seerah-order, `SeerahOrderScreen`; web `app/seerah-order.tsx`): four of the 64 events of the Seerah timeline, shuffled; tap them from the earliest to the latest.
+  - The order is the order of `seerah.json` itself. `pickEvents` leaves at least one event between each two, since neighbours can be days apart.
+  - A wrong tap turns the card red and counts a mistake. Once done, each event shows its date (`when`) from the same file, and «افتح السيرة النبوية» opens the timeline.
+  - The best run of rounds without a mistake is kept (`seerahOrderBest`). «السيرة النبوية» has a «رتّب أحداث السيرة» button.
+- **«الكلمة الناقصة»** (/missing-word, `MissingWordScreen`; web `app/missing-word.tsx`): ten ayahs, each with one word left out (shown as five dots) and four words to choose from.
+  - The word asked about has three letters or more and is found once in its ayah. The three wrong words are from the same surah and not in that ayah (`missingWordQuestions`).
+  - «جزء عمّ» or «كل المصحف» (remembered in `missingWordAmma`), each with its own best score. After an answer the whole ayah is shown.
+  - It reuses the quiz page: `QuizPage` takes a new optional `top` widget for the chips; on the web a `ChipBar` sits above `SurahQuiz`.
+- The three are in «المزيد» and in search. **Tests.** `test/review_tools_test.dart` (13): the month's counts (this month, a past one, a coming one, a leap February), 300 event picks, a hundred rounds of missing words checked against the mushaf, routes and search entries, and the three screens in both themes. Full suite: 513.
