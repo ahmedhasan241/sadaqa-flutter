@@ -202,6 +202,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
     if (s == AppLifecycleState.resumed) {
+      Appearance.apply(); // «داكن ليلًا فقط» follows the clock
       _followLocation();
       HomeWidget.update(); // keeps 30 days ahead in the widget
     }
@@ -246,18 +247,18 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         builder: (_, v, child) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 8 * (1 - v)), child: child)),
         child: IndexedStack(index: tab, children: pages),
       ),
-      // v1.32: a floating deep-emerald dock; the picked tab glows gold.
+      // A floating dock. v1.51: a light card on the light look (it was a deep olive bar), the picked tab
+      // on a soft olive pill; on the dark look a night card whose picked tab glows clay.
       bottomNavigationBar: Container(
         color: C.bg,
         padding: EdgeInsets.fromLTRB(14, 4, 14, 10 + MediaQuery.paddingOf(context).bottom),
         child: Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: C.dark ? C.card : null,
-            gradient: C.dark ? null : const LinearGradient(colors: [Color(0xFF4A5D23), Color(0xFF2F3C17)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+            color: C.card,
             borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: C.dark ? C.hairline : const Color(0x22FFFFFF)),
-            boxShadow: C.dark ? null : const [BoxShadow(color: Color(0x3A0A3F37), blurRadius: 22, offset: Offset(0, 8))],
+            border: Border.all(color: C.hairline),
+            boxShadow: C.dark ? null : const [BoxShadow(color: Color(0x1A2A3514), blurRadius: 22, offset: Offset(0, 8))],
           ),
           child: SizedBox(
             height: 64,
@@ -271,7 +272,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               ])
                 Expanded(
                   child: InkWell(
-                    splashColor: Colors.white.withValues(alpha: 0.06),
+                    splashColor: C.primary.withValues(alpha: 0.06),
                     highlightColor: Colors.transparent,
                     onTap: () {
                       if (tab != i) HapticFeedback.selectionClick();
@@ -282,7 +283,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                         duration: const Duration(milliseconds: 220),
                         curve: Curves.easeOutCubic,
                         padding: EdgeInsets.symmetric(horizontal: tab == i ? 18 : 0, vertical: 3),
-                        decoration: BoxDecoration(color: tab == i ? C.gold.withValues(alpha: 0.2) : Colors.transparent, borderRadius: BorderRadius.circular(16)),
+                        decoration: BoxDecoration(color: tab == i ? (C.dark ? C.gold.withValues(alpha: 0.2) : C.primarySoft) : Colors.transparent, borderRadius: BorderRadius.circular(16)),
                         // The picked icon hops and grows a little.
                         child: AnimatedScale(
                           scale: tab == i ? 1.12 : 1,
@@ -292,7 +293,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                             offset: Offset(0, tab == i ? -0.06 : 0),
                             duration: const Duration(milliseconds: 450),
                             curve: Curves.elasticOut,
-                            child: Icon(tab == i ? on : icon, size: 23, color: tab == i ? C.goldLight : (C.dark ? C.muted : Colors.white.withValues(alpha: 0.62))),
+                            child: Icon(tab == i ? on : icon, size: 23, color: tab == i ? (C.dark ? C.goldLight : C.primary) : C.muted),
                           ),
                         ),
                       ),
@@ -300,7 +301,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                       // Shrinks rather than cuts a long label on narrow phones or with large text.
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: tab == i ? FontWeight.w800 : FontWeight.w500, color: tab == i ? (C.dark ? C.gold : C.goldLight) : (C.dark ? C.muted : Colors.white.withValues(alpha: 0.62))))),
+                        child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: tab == i ? FontWeight.w800 : FontWeight.w500, color: tab == i ? (C.dark ? C.gold : C.primary) : C.muted))),
                       ),
                     ]),
                   ),

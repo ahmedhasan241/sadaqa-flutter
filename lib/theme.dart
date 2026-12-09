@@ -7,38 +7,41 @@ class C {
   static bool dark = false;
   // «غَرْس» palette (v1.33): olive for the brand, clay as the warm accent (still called `gold`
   // so call sites keep their names), sand pages; a deep olive night for the dark look.
-  static Color get primary => dark ? const Color(0xFFA8BF7A) : const Color(0xFF4A5D23);
-  static Color get primaryDark => dark ? const Color(0xFF2A3516) : const Color(0xFF34431A);
-  static Color get primarySoft => dark ? const Color(0xFF262D1A) : const Color(0xFFE9EDDC);
+  // v1.51 made it easier on the eye: a lighter olive, softer ink, paler pages and tints, and a dark
+  // look that is less black. Text still keeps 4.5:1 on every surface (test/contrast_test.dart).
+  static Color get primary => dark ? const Color(0xFFA8BF7A) : const Color(0xFF556B2C);
+  static Color get primaryDark => dark ? const Color(0xFF2A3516) : const Color(0xFF3D4E20);
+  static Color get primarySoft => dark ? const Color(0xFF2B3320) : const Color(0xFFEDF1E2);
   static Color get gold => dark ? const Color(0xFFE39A72) : const Color(0xFFA84B26);
-  static Color get goldSoft => dark ? const Color(0xFF3A2A20) : const Color(0xFFF6E3D8);
-  static Color get bg => dark ? const Color(0xFF12140F) : const Color(0xFFF6F1E7);
-  static Color get card => dark ? const Color(0xFF1B1E16) : const Color(0xFFFFFFFF);
+  static Color get goldSoft => dark ? const Color(0xFF3C2D24) : const Color(0xFFF8E9DF);
+  static Color get bg => dark ? const Color(0xFF181B14) : const Color(0xFFF8F5EE);
+  static Color get card => dark ? const Color(0xFF21251C) : const Color(0xFFFFFFFF);
   /// The thin edge around cards and panels (v1.32).
-  static Color get hairline => dark ? const Color(0xFF2A2F22) : const Color(0xFFE7E0D0);
-  static Color get paper => dark ? const Color(0xFF191C14) : const Color(0xFFFFFCF6);
-  static Color get text => dark ? const Color(0xFFECEDE4) : const Color(0xFF1F2416);
-  static Color get muted => dark ? const Color(0xFFA3A89A) : const Color(0xFF66695B);
-  static Color get border => dark ? const Color(0xFF2E3326) : const Color(0xFFE7DFCF);
+  static Color get hairline => dark ? const Color(0xFF30362A) : const Color(0xFFEBE5D8);
+  static Color get paper => dark ? const Color(0xFF1E2219) : const Color(0xFFFFFDF8);
+  static Color get text => dark ? const Color(0xFFE4E6DB) : const Color(0xFF2A2F22);
+  static Color get muted => dark ? const Color(0xFFA7AC9E) : const Color(0xFF66695B);
+  static Color get border => dark ? const Color(0xFF343A2D) : const Color(0xFFEAE3D5);
   static Color get danger => dark ? const Color(0xFFE2726A) : const Color(0xFFB4413A);
   static Color get sky => dark ? const Color(0xFF63A9C9) : const Color(0xFF2D6E8E);
-  static Color get skySoft => dark ? const Color(0xFF16303B) : const Color(0xFFE2EEF4);
+  static Color get skySoft => dark ? const Color(0xFF1B333D) : const Color(0xFFE6F0F5);
   static Color get rose => dark ? const Color(0xFFD9877D) : const Color(0xFF9E4A41);
-  static Color get roseSoft => dark ? const Color(0xFF3A2523) : const Color(0xFFF7E7E3);
+  static Color get roseSoft => dark ? const Color(0xFF3B2927) : const Color(0xFFF8EBE8);
   static const onPrimaryMuted = Color(0xFFE6ECD6);
   /// Secondary white text on a deep fill or banner: 90% so it keeps 4.5:1 (white70 dropped to ~3.5:1).
   static const onFillSoft = Color(0xE6FFFFFF);
   /// Cream for text on olive or dark banners (stays light on both themes).
   static const goldLight = Color(0xFFF7EBDD);
-  /// Light clay for icons and marks on olive or dark banners (stays bright in both modes).
-  static const goldOnDark = Color(0xFFF0A27E);
+  /// Light clay for icons and marks on olive or dark banners (stays bright in both modes). Paler since
+  /// v1.51, so a mark still keeps 3:1 on the lighter olive fill.
+  static const goldOnDark = Color(0xFFF6B897);
   /// Tint for a done / selected card.
-  static Color get doneTint => dark ? const Color(0xFF1E2616) : const Color(0xFFF3F6EA);
+  static Color get doneTint => dark ? const Color(0xFF252D1C) : const Color(0xFFF4F7EC);
   static Color pick(Color light, Color darkColor) => dark ? darkColor : light;
 
   /// Solid fills that carry white text on both themes. The plain accents get lighter on the dark
   /// theme (so they read as text there), which made white button text on them fade.
-  static const primaryFill = Color(0xFF4A5D23), goldFill = Color(0xFFA9532F), skyFill = Color(0xFF2D6E8E), roseFill = Color(0xFFB0574E);
+  static const primaryFill = Color(0xFF556B2C), goldFill = Color(0xFFA9532F), skyFill = Color(0xFF2D6E8E), roseFill = Color(0xFFB0574E);
 
   /// The fill for white text, for an accent colour (other colours pass through).
   static Color fill(Color c) => c == primary ? primaryFill : c == gold ? goldFill : c == sky ? skyFill : c == rose ? roseFill : c;
@@ -64,14 +67,15 @@ class C {
 }
 
 /// Hero gradients (top → bottom).
-/// Banner gradients. The light end stays dark enough for cream and white text (v1.33.2).
+/// Banner gradients. The light end stays dark enough for cream and white text (v1.33.2); the dark end
+/// was lifted in v1.51 so the banners sit lighter on the page.
 class G {
-  static const primary = [Color(0xFF536729), Color(0xFF2F3C17)];
-  static const gold = [Color(0xFF984B29), Color(0xFF7A361B)];
-  static const night = [Color(0xFF24486B), Color(0xFF12273D)];
-  static const rose = [Color(0xFF954A41), Color(0xFF73302A)];
-  static const sky = [Color(0xFF2D6680), Color(0xFF1A4357)];
-  static const dusk = [Color(0xFF3F5527), Color(0xFF26331A)];
+  static const primary = [Color(0xFF536729), Color(0xFF425420)];
+  static const gold = [Color(0xFF984B29), Color(0xFF874023)];
+  static const night = [Color(0xFF2A507A), Color(0xFF1D3D5E)];
+  static const rose = [Color(0xFF954A41), Color(0xFF823B34)];
+  static const sky = [Color(0xFF2D6680), Color(0xFF23556B)];
+  static const dusk = [Color(0xFF465B2C), Color(0xFF364820)];
 }
 
 class F {
@@ -95,7 +99,7 @@ const cardShadow = [
   BoxShadow(color: Color(0x082A3514), blurRadius: 2, offset: Offset(0, 1)),
   BoxShadow(color: Color(0x0D2A3514), blurRadius: 20, offset: Offset(0, 8)),
 ];
-const raisedShadow = [BoxShadow(color: Color(0x1F2A3514), blurRadius: 20, offset: Offset(0, 6))];
+const raisedShadow = [BoxShadow(color: Color(0x172A3514), blurRadius: 20, offset: Offset(0, 6))];
 
 ThemeData buildTheme() {
   final base = ThemeData(
@@ -103,7 +107,7 @@ ThemeData buildTheme() {
     fontFamily: F.ui,
     brightness: C.dark ? Brightness.dark : Brightness.light,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: const Color(0xFF4A5D23),
+      seedColor: const Color(0xFF556B2C),
       brightness: C.dark ? Brightness.dark : Brightness.light,
       primary: C.primary,
       onPrimary: Colors.white,
@@ -126,7 +130,7 @@ ThemeData buildTheme() {
       elevation: 0,
       // A soft shadow appears under the title once the page scrolls under it.
       scrolledUnderElevation: 3,
-      shadowColor: C.dark ? Colors.black : const Color(0x33113C32),
+      shadowColor: C.dark ? Colors.black : const Color(0x1F2A3514),
       surfaceTintColor: Colors.transparent,
       centerTitle: false,
       titleSpacing: 4,

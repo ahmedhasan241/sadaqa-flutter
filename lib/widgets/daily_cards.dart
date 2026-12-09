@@ -324,7 +324,6 @@ class _TopicOfDayCardState extends State<TopicOfDayCard> {
     final book = widget.book;
     final k = widget.pick(items.length, DateTime.now());
     final it = items[k];
-    const gold = Color(0xFFF2C46D);
     return AppCard(
       gradient: LinearGradient(colors: book.colors, begin: Alignment.topRight, end: Alignment.bottomLeft),
       shine: true,
@@ -332,14 +331,15 @@ class _TopicOfDayCardState extends State<TopicOfDayCard> {
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(widget.kicker, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: gold, fontWeight: FontWeight.w800, fontSize: 13)),
+            // White, not the daily gold: a book's own banner can be too light at its top for gold text (3:1).
+            Text(widget.kicker, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
             const SizedBox(height: 4),
             Text('${it['title']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18, height: 1.5)),
             Text([if (groups[it['g']] != null) groups[it['g']]!, topicRef(it)].join(' — '), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
             const SizedBox(height: 6),
             Text('${it['body']}', maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.onPrimaryMuted, fontSize: 13.5, height: 1.7)),
             const SizedBox(height: 6),
-            Text('${widget.more} ←', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: gold, fontWeight: FontWeight.w700, fontSize: 12.5)),
+            Text('${widget.more} ←', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5)),
           ]),
         ),
         const SizedBox(width: S.md),

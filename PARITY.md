@@ -956,7 +956,7 @@ All six are computed from what the app already holds (the tracker log, the musha
   - It reuses the quiz page: `QuizPage` takes a new optional `top` widget for the chips; on the web a `ChipBar` sits above `SurahQuiz`.
 - The three are in «المزيد» and in search. **Tests.** `test/review_tools_test.dart` (13): the month's counts (this month, a past one, a coming one, a leap February), 300 event picks, a hundred rounds of missing words checked against the mushaf, routes and search entries, and the three screens in both themes. Full suite: 513.
 
-## New in v1.51.0 (app and web): thirty-six more tools from what the app already holds
+## New in v1.51.0 (app and web): thirty-eight more tools from what the app already holds, and a softer look
 
 No new religious text was added: the ayahs are the mushaf's, the descriptions are the titles the app's own stories already give.
 
@@ -1089,3 +1089,14 @@ No new religious text was added: the ayahs are the mushaf's, the descriptions ar
 - **«دقّتي في الاختبارات»** (/quiz-accuracy, `QuizAccuracyScreen`; web `app/quiz-accuracy.tsx`): the share of right answers in each quiz, the weakest first or the most asked (`quizAccuracy`); a row opens its quiz.
   - New kept totals: `QuizLog.add` (web `addQuizLog`) now also adds each finished quiz to `quizTotals` (title → n rounds, q asked, r right), with no ninety-day limit. The count starts from this version: earlier rounds are not in it, and the page says so.
 - The three are in «المزيد» and in search. **Tests.** `test/hifz_tools_test.dart` (11): the memorized set without what is not in the mushaf, questions only from what is memorized and the next ayah only when memorized, the juz' counts, the totals kept by the quiz log and their two orders, routes and search, and the three screens in both themes (the empty state and a quiz from forty ayahs; a whole juz', a begun one and a juz' opened; the weakest first, then the most asked).
+- **A softer look (both themes).** The user asked for colours that are easier on the eye and lighter. Changed at the source (`lib/theme.dart`, web `src/theme.ts`), so every screen follows:
+  - Light: olive `primary` and `primaryFill` #4A5D23 → #556B2C, ink #1F2416 → #2A2F22, page #F6F1E7 → #F8F5EE, paler tints (`primarySoft`, `goldSoft`, `skySoft`, `roseSoft`, `doneTint`), hairlines and borders, softer shadows.
+  - Dark: less black: page #12140F → #181B14, card #1B1E16 → #21251C, ink #ECEDE4 → #E4E6DB, with tints and borders to match.
+  - Banners (`G`): the light end is unchanged (it is the limit for cream text at 4.5:1); the dark end is lifted, so banners sit lighter. `goldOnDark` is paler (#F6B897) so marks keep 3:1 on the lighter olive fill.
+  - The bottom dock is a light card on the light theme (it was a deep olive bar): the picked tab is olive on a soft olive pill, the others muted. Dark theme unchanged.
+  - The prayer hero's frame and the «ذكر اليوم» card are a shade lighter (`heroFrame`, `heroFrameLight`).
+  - Fixed on the way: «وصية اليوم» and «سنة من سنن الله» wrote their kicker and link in gold on banners too light for it (now white); icons in dark clay on dark banners in the light theme («سبّح الآن» share button, the library cards of «أحبابنا», and on the web the stats of «رحلتك مع غَرْس») now use `goldOnDark`; the tracker's day counter on the picked day is cream.
+- **«خطة الحفظ»** (/hifz-plan, `screens/plan_tools.dart` `HifzPlanScreen`; web `app/hifz-plan.tsx`, `src/planTools.ts`): a target (the whole mushaf or one juz') and 3, 5, 10 or 20 ayahs a day give what is left (`planLeft`), the days it takes (`planDays`), the day it ends (`planEnd`), and today's portion as runs of one surah (`planPortion`). Counted from `hifz.memorized`; the choice is kept in `hifzPlan` {juz, pace}.
+- **«بداية الجزء»** (/juz-start, `JuzStartScreen`; web `app/juz-start.tsx`): ten of the thirty juz': the surah a juz' begins in (four near surahs), or which juz' begins in a surah (asked only of a surah one juz' begins in). Best score `juzStartBest`; it is in «اختباراتي» (twenty-six entries now).
+- **«داكن ليلًا فقط»** (settings, «المظهر»): a fourth look, `themeMode: 'night'`: dark from 18:00 to 06:00 by the device's clock (`Appearance.isNight`, web `isNightHour`). The app re-checks when it is opened or resumed; the web when the page loads.
+- The two screens are in «المزيد» and in search. **Tests.** `test/plan_tools_test.dart` (9): the target, what is left and the days; the portion as runs; the juz' quiz's two kinds and their right answers; the night hours and the look they give; routes and search; and the two screens in both themes. `test/contrast_test.dart` passes on every route with the new colours.

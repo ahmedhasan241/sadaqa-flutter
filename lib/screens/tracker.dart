@@ -180,7 +180,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Text(weekdays[d.weekday % 7], maxLines: 1, style: TextStyle(fontSize: 10.5, color: dateKey(d) == dateKey(day) ? C.onFillSoft : C.muted)),
                   Text(toAr(d.day), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17, color: dateKey(d) == dateKey(day) ? Colors.white : C.text)),
-                  Text('${toAr(_count(dateKey(d)))}/٥', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: dateKey(d) == dateKey(day) ? C.goldOnDark : C.muted)),
+                  Text('${toAr(_count(dateKey(d)))}/٥', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: dateKey(d) == dateKey(day) ? C.goldLight : C.muted)),
                 ]),
               ),
             ),

@@ -24,8 +24,8 @@ const _skies = {
 };
 
 /// Deep olive around the arch (the frame of the page).
-const heroFrame = Color(0xFF1E2810);
-const heroFrameLight = Color(0xFF2F3C17);
+const heroFrame = Color(0xFF263218);
+const heroFrameLight = Color(0xFF394A1F);
 
 IconData prayerIcon(String key) => switch (key) {
       'Fajr' => Icons.wb_twilight_rounded,

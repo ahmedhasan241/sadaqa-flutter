@@ -521,7 +521,7 @@ class ChipBar<T> extends StatelessWidget {
                   color: on ? null : (fill ?? C.card),
                   borderRadius: BorderRadius.circular(99),
                   border: Border.all(color: on ? C.primary : C.border),
-                  boxShadow: on ? const [BoxShadow(color: Color(0x33115A4C), blurRadius: 8, offset: Offset(0, 3))] : null,
+                  boxShadow: on ? const [BoxShadow(color: Color(0x1F2A3514), blurRadius: 8, offset: Offset(0, 3))] : null,
                 ),
                 child: AnimatedDefaultTextStyle(
                   duration: const Duration(milliseconds: 220),

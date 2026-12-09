@@ -446,6 +446,7 @@ const quizEntries = <QuizEntry>[
   (title: 'خاتمة الآية', route: '/ayah-ending', icon: Icons.last_page_rounded, keys: ['ayahEndingBest', 'ayahEndingBestAmma'], kind: BestKind.ofTen, quran: true),
   (title: 'مِن أي سورة؟', route: '/which-surah', icon: Icons.travel_explore_rounded, keys: ['whichSurahBest', 'whichSurahBestAmma'], kind: BestKind.ofTen, quran: true),
   (title: 'في أي جزء؟', route: '/which-juz', icon: Icons.explore_rounded, keys: ['whichJuzBest'], kind: BestKind.ofTen, quran: true),
+  (title: 'بداية الجزء', route: '/juz-start', icon: Icons.flag_rounded, keys: ['juzStartBest'], kind: BestKind.ofTen, quran: true),
   (title: 'احزر السورة', route: '/guess-surah', icon: Icons.lightbulb_rounded, keys: ['guessSurahBest'], kind: BestKind.plain, quran: true),
   (title: 'اختبر ما قرأت', route: '/read-quiz', icon: Icons.fact_check_rounded, keys: ['readQuizBest'], kind: BestKind.plain, quran: true),
   (title: 'اختبر سورة', route: '/surah-test', icon: Icons.quiz_rounded, keys: ['surahTestBest'], kind: BestKind.plain, quran: true),

@@ -118,8 +118,8 @@ class _DuaLibraryScreenState extends State<DuaLibraryScreen> {
   @override
   Widget build(BuildContext context) {
     final shelves = <(String, String, String, IconData, List<Color>, Widget)>[
-      ('sunnah', 'جوامع الدعاء من السنة', 'المغفرة والهداية والكرب والشفاء والأهل والثناء — بأسانيد صحيحة', Icons.auto_awesome_rounded, const [Color(0xFF536628), Color(0xFF34431A)], const DuaShelfScreen(id: 'sunnah')),
-      ('quran', 'أدعية من القرآن', 'دعوات الأنبياء و«ربّنا» في كتاب الله', Icons.menu_book_rounded, const [Color(0xFF24486B), Color(0xFF12273D)], const QuranDuasScreen()),
+      ('sunnah', 'جوامع الدعاء من السنة', 'المغفرة والهداية والكرب والشفاء والأهل والثناء — بأسانيد صحيحة', Icons.auto_awesome_rounded, const [Color(0xFF536628), Color(0xFF445622)], const DuaShelfScreen(id: 'sunnah')),
+      ('quran', 'أدعية من القرآن', 'دعوات الأنبياء و«ربّنا» في كتاب الله', Icons.menu_book_rounded, G.night, const QuranDuasScreen()),
       ('hisn', 'حصن المسلم كاملًا', 'أذكار اليوم والليلة وكل المناسبات', Icons.shield_rounded, G.gold, const HisnScreen()),
       ('deceased', 'أدعية للميت', 'من السنة والقرآن، للوالدين والطفل، وعند الدفن والتعزية', Icons.nightlight_round, const [Color(0xFF2B2F5E), Color(0xFF141633)], const DuaShelfScreen(id: 'deceased')),
       ('seasons', 'أدعية المواسم', 'رمضان وليلة القدر وعرفة والأشهر الحرم', Icons.event_rounded, const [Color(0xFF6B4E8A), Color(0xFF3B2A52)], const DuaShelfScreen(id: 'seasons')),
@@ -425,6 +425,7 @@ const searchPlaces = <(String, String, IconData, String)>[
   ('رتّب السور', 'رتب السور ترتيب السور في المصحف لعبه ترتيب قبل بعد', Icons.sort_rounded, '/surah-order'),
   ('مِن أي سورة؟', 'من اي سوره هذه الايه اختبار ايات السور معرفه السوره من ايتها جزء عم', Icons.travel_explore_rounded, '/which-surah'),
   ('في أي جزء؟', 'في اي جزء هذه الايه مكان الايه اجزاء القران اختبار الاجزاء حفظ', Icons.explore_rounded, '/which-juz'),
+  ('بداية الجزء', 'بدايه الجزء في اي سوره يبدا الجزء اختبار الاجزاء', Icons.flag_rounded, '/juz-start'),
   ('تحدي اليوم', 'تحدي اليوم خمسه اسئله كل يوم سلسله ايام متتاليه اختبار يومي منوع', Icons.today_rounded, '/daily-challenge'),
   ('احزر السورة', 'احزر السوره خمن السوره تلميحات عدد الايات الجزء الصفحه لعبه', Icons.lightbulb_rounded, '/guess-surah'),
   ('خاتمة الآية', 'خاتمه الايه بماذا تنتهي الايه اكمل الايه نهايه الايه فواصل الايات اختبار حفظ', Icons.last_page_rounded, '/ayah-ending'),
@@ -474,6 +475,7 @@ const searchPlaces = <(String, String, IconData, String)>[
   ('الحفظ والمراجعة', 'حفظ تحفيظ مراجعه تسميع', Icons.school_rounded, '/hifz'),
   ('اختبر محفوظي', 'اختبر محفوظي اختبار في ما حفظت مراجعه الحفظ تسميع المحفوظ', Icons.psychology_alt_rounded, '/hifz-quiz'),
   ('حفظي بالأجزاء', 'حفظي بالاجزاء كم حفظت من كل جزء تقدم الحفظ اجزاء مكتمله', Icons.view_week_rounded, '/hifz-juz'),
+  ('خطة الحفظ', 'خطه الحفظ كم يوما احتاج لحفظ جزء او القران ورد الحفظ اليومي موعد الختم', Icons.event_available_rounded, '/hifz-plan'),
   ('الإذاعات', 'اذاعه راديو بث مباشر', Icons.radio_rounded, '/radio'),
   ('البودكاست', 'بودكاست حلقات استماع', Icons.podcasts_rounded, '/podcasts'),
   ('دروس ومحاضرات', 'دروس محاضرات يوتيوب فيديو مشايخ علماء', Icons.smart_display_rounded, '/lessons'),

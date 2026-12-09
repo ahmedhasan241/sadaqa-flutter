@@ -2,9 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import 'store.dart';
 
-/// Light or dark look: «تلقائي» follows the phone, or the user fixes one. Saved in Store `themeMode`.
+/// Light or dark look: «تلقائي» follows the phone, «ليلًا فقط» follows the clock, or the user fixes one.
+/// Saved in Store `themeMode`.
 class Appearance {
-  /// 'system' | 'light' | 'dark'
+  /// 'system' | 'night' | 'light' | 'dark'
   static final mode = ValueNotifier<String>('system');
 
   /// Bumped whenever [C.dark] flips, so the app can repaint every screen.
@@ -30,10 +31,13 @@ class Appearance {
     await Store.set('textScale', v);
   }
 
-  /// Picks light or dark from the choice (and the phone's own setting for «تلقائي»).
-  static void apply() {
+  /// «ليلًا فقط»: the hours that get the dark look, from six in the evening to six in the morning.
+  static bool isNight(DateTime t) => t.hour >= 18 || t.hour < 6;
+
+  /// Picks light or dark from the choice (the phone's own setting for «تلقائي», the clock for «ليلًا فقط»).
+  static void apply({DateTime? now}) {
     final phoneDark = WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
-    final dark = mode.value == 'dark' || (mode.value == 'system' && phoneDark);
+    final dark = mode.value == 'dark' || (mode.value == 'system' && phoneDark) || (mode.value == 'night' && isNight(now ?? DateTime.now()));
     if (dark == C.dark) return;
     C.dark = dark;
     changed.value++;

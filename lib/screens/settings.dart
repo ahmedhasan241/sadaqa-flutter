@@ -103,12 +103,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       const SectionTitle('المظهر'),
       AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _choice<String>('الوضع الليلي', Appearance.mode.value, const [('system', 'تلقائي حسب الهاتف'), ('light', '☀️ فاتح'), ('dark', '🌙 داكن')], (m) async {
+          _choice<String>('الوضع الليلي', Appearance.mode.value, const [('system', 'تلقائي حسب الهاتف'), ('night', '🌗 داكن ليلًا فقط'), ('light', '☀️ فاتح'), ('dark', '🌙 داكن')], (m) async {
             await Appearance.set(m);
             if (mounted) setState(() {});
           }),
           const SizedBox(height: 6),
-          Text('الداكن أريح للعين في الليل ويوفّر البطارية في الشاشات الحديثة.', style: mutedStyle),
+          Text('الداكن أريح للعين في الليل ويوفّر البطارية في الشاشات الحديثة. «داكن ليلًا فقط» يجعله داكنًا من ٦ مساءً إلى ٦ صباحًا وفاتحًا في النهار.', style: mutedStyle),
           const SizedBox(height: S.md),
           _choice<double>('حجم الخط في التطبيق', Appearance.textScale.value, const [(0.9, 'صغير'), (1.0, 'عادي'), (1.12, 'كبير'), (1.25, 'كبير جدًا')], (v) async {
             await Appearance.setTextScale(v);

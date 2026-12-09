@@ -5,6 +5,7 @@ import 'screens/seasons.dart';
 import 'screens/hadith.dart';
 import 'screens/hifz.dart';
 import 'screens/hifz_tools.dart';
+import 'screens/plan_tools.dart';
 import 'screens/hisn.dart';
 import 'screens/learn.dart';
 import 'screens/library.dart';
@@ -249,6 +250,8 @@ Widget? routeFor(String path) {
     '/hifz-quiz' => const HifzQuizScreen(),
     '/hifz-juz' => const HifzJuzScreen(),
     '/quiz-accuracy' => const QuizAccuracyScreen(),
+      '/hifz-plan' => const HifzPlanScreen(),
+      '/juz-start' => const JuzStartScreen(),
     '/weekly-report' => const WeeklyReportScreen(),
     '/sleep-sunnah' => const SleepSunnahScreen(),
     '/sadaqat-log' => const SadaqatLogScreen(),

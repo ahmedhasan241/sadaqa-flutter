@@ -156,7 +156,7 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
   Widget _libCard(IconData icon, String title, String sub, VoidCallback onTap) => AppCard(
         onTap: onTap,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(width: 40, height: 40, decoration: BoxDecoration(gradient: const LinearGradient(colors: G.night), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: C.gold, size: 20)),
+          Container(width: 40, height: 40, decoration: BoxDecoration(gradient: const LinearGradient(colors: G.night), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: C.goldOnDark, size: 20)),
           const SizedBox(height: 6),
           Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
           Text(sub, style: mutedStyle.copyWith(fontSize: 12.5)),
