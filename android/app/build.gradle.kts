@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -17,7 +19,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.sadaqa.sadaqa_flutter"
+        // Same id as the iPhone app. The Kotlin classes stay in com.sadaqa.sadaqa_flutter (namespace).
+        applicationId = "com.sadaqa.ghars"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -36,11 +39,26 @@ android {
         abortOnError = false
     }
 
+    // Google Play upload key: android/key.properties (never committed) points at the .jks file.
+    // Without it the release build falls back to the debug key, which is fine for side-loaded APKs only.
+    val keyProps = Properties().apply {
+        val f = rootProject.file("key.properties")
+        if (f.exists()) f.inputStream().use { load(it) }
+    }
+    signingConfigs {
+        if (keyProps.getProperty("storeFile") != null) {
+            create("upload") {
+                storeFile = file(keyProps.getProperty("storeFile"))
+                storePassword = keyProps.getProperty("storePassword")
+                keyAlias = keyProps.getProperty("keyAlias")
+                keyPassword = keyProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
             // Sounds in res/raw and the notification icon are kept by res/raw/keep.xml
             isMinifyEnabled = true
             isShrinkResources = false
