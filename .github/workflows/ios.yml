@@ -81,19 +81,45 @@ jobs:
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive
-          cat > "$RUNNER_TEMP/export.plist" <<EOF
+          options() {
+          cat > "$RUNNER_TEMP/export-$1.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
+            <key>destination</key><string>$1</string>
             <key>teamID</key><string>$APPLE_TEAM_ID</string>
             <key>signingStyle</key><string>automatic</string>
             <key>uploadSymbols</key><true/>
             <key>manageAppVersionAndBuildNumber</key><false/>
           </dict></plist>
           EOF
+          }
+          options export
+          options upload
+          # First an .ipa here, to see what the signing put in it: an iPhone refuses to install an app
+          # whose signature lacks its application-identifier, and TestFlight needs beta-reports-active.
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
+            -exportOptionsPlist "$RUNNER_TEMP/export-export.plist" -exportPath "$RUNNER_TEMP/ipa" "${AUTH[@]}"
+          mkdir -p "$RUNNER_TEMP/ipa/x" && unzip -q "$RUNNER_TEMP"/ipa/*.ipa -d "$RUNNER_TEMP/ipa/x"
+          APP="$(ls -d "$RUNNER_TEMP"/ipa/x/Payload/*.app)"
+          echo "::group::Signature of the exported app"
+          codesign -dvv "$APP" 2>&1 | grep -E "^(Identifier|Authority|TeamIdentifier|Format)" || true
+          codesign -d --entitlements - --xml "$APP" > "$RUNNER_TEMP/ent.plist" 2>/dev/null || true
+          echo "Entitlements:"; plutil -p "$RUNNER_TEMP/ent.plist" || true
+          security cms -D -i "$APP/embedded.mobileprovision" > "$RUNNER_TEMP/profile.plist" 2>/dev/null || true
+          echo "Profile: $(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/profile.plist" 2>/dev/null || echo none)"
+          /usr/libexec/PlistBuddy -c 'Print :Entitlements' "$RUNNER_TEMP/profile.plist" 2>/dev/null || true
+          echo "MinimumOSVersion $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")"
+          for f in "$APP"/Frameworks/*.framework; do codesign -v "$f" 2>/dev/null && echo "signed   $(basename "$f")" || echo "UNSIGNED $(basename "$f")"; done
+          echo "::endgroup::"
+          for k in application-identifier beta-reports-active; do
+            if ! grep -q "<key>$k</key>" "$RUNNER_TEMP/ent.plist"; then
+              echo "::error::The exported app's signature has no $k entitlement, so an iPhone would refuse to install it. Not uploaded."
+              exit 1
+            fi
+          done
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export-upload.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
           rm -f "$KEY"
           echo "### Uploaded build $BUILD to App Store Connect" >> "$GITHUB_STEP_SUMMARY"
