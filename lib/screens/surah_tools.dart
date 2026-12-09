@@ -384,7 +384,9 @@ class SurahQuestion {
   final List<String> options;
   /// The options are words of the Quran, drawn in the mushaf font.
   final bool quranOptions;
-  const SurahQuestion({required this.ask, required this.answer, required this.options, this.quran, this.note, this.quranOptions = false});
+  /// The options are sentences: let them wrap instead of shrinking onto one line.
+  final bool wrapOptions;
+  const SurahQuestion({required this.ask, required this.answer, required this.options, this.quran, this.note, this.quranOptions = false, this.wrapOptions = false});
 }
 
 /// Four options: the answer and three others, shuffled.
@@ -393,16 +395,16 @@ List<String> _options(String answer, Iterable<String> pool, math.Random r) {
   return [answer, ...others.take(3)]..shuffle(r);
 }
 
-/// The quiz page shared by «اختبار السور» and the quarters quiz.
-class _QuizPage extends StatefulWidget {
+/// The quiz page shared by «اختبار السور», the quarters quiz and «اختبار الأسماء الحسنى».
+class QuizPage extends StatefulWidget {
   final String title, bestKey;
   final List<SurahQuestion> Function(math.Random) make;
-  const _QuizPage({required this.title, required this.bestKey, required this.make});
+  const QuizPage({super.key, required this.title, required this.bestKey, required this.make});
   @override
-  State<_QuizPage> createState() => _QuizPageState();
+  State<QuizPage> createState() => _QuizPageState();
 }
 
-class _QuizPageState extends State<_QuizPage> {
+class _QuizPageState extends State<QuizPage> {
   late List<SurahQuestion> qs;
   int at = 0, score = 0, best = 0;
   String? picked;
@@ -497,11 +499,13 @@ class _QuizPageState extends State<_QuizPage> {
               padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.md),
               child: Row(children: [
                 Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(o, maxLines: 1, style: q.quranOptions ? quranStyle.copyWith(fontSize: 19, height: 1.6) : const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                  ),
+                  child: q.wrapOptions
+                      ? Text(o, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15, height: 1.6))
+                      : FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(o, maxLines: 1, style: q.quranOptions ? quranStyle.copyWith(fontSize: 19, height: 1.6) : const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                        ),
                 ),
                 if (picked != null && o == q.answer) Icon(Icons.check_circle_rounded, color: C.primary),
                 if (picked == o && o != q.answer) Icon(Icons.cancel_rounded, color: C.danger),
@@ -526,7 +530,7 @@ class ArbaaQuizScreen extends StatelessWidget {
   const ArbaaQuizScreen({super.key, required this.data, required this.juz});
 
   @override
-  Widget build(BuildContext context) => _QuizPage(
+  Widget build(BuildContext context) => QuizPage(
         title: 'اختبار أوائل الأرباع',
         bestKey: 'arbaaQuizBest',
         make: (r) => arbaaQuestions(data, juz, r),
@@ -556,7 +560,7 @@ class _SurahQuizScreenState extends State<SurahQuizScreen> {
   Widget build(BuildContext context) {
     final d = data;
     if (d == null) return const LoadingPage(title: 'اختبار السور');
-    return _QuizPage(title: 'اختبار السور', bestKey: 'surahQuizBest', make: (r) => surahQuestions(d, r));
+    return QuizPage(title: 'اختبار السور', bestKey: 'surahQuizBest', make: (r) => surahQuestions(d, r));
   }
 }
 

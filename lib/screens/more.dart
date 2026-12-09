@@ -281,6 +281,7 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], icon: Icons.podcasts_rounded, label: 'البودكاست', onTap: () => go(context, const PodcastsScreen())),
           Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.smart_display_rounded, label: 'دروس ومحاضرات', onTap: () => go(context, const LessonsScreen())),
           Tile(colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], icon: Icons.auto_awesome_rounded, label: 'أسماء الله الحسنى', onTap: () => go(context, const NamesScreen())),
+          Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.quiz_rounded, label: 'اختبار الأسماء', onTap: () => go(context, routeFor('/names-quiz')!)),
           Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.quiz_rounded, label: 'اختبر نفسك', onTap: () => go(context, const QuizScreen())),
           Tile(colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], icon: Icons.translate_rounded, label: 'معجم المصطلحات', onTap: () => go(context, const GlossaryScreen())),
           Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.edit_note_rounded, label: 'مفكرة الفوائد', onTap: () => go(context, const FawaidScreen())),
@@ -293,6 +294,8 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFFC2703D), Color(0xFF8A4420)], icon: Icons.emoji_events_rounded, label: 'تحديات إيمانية', onTap: () => go(context, const ChallengesScreen())),
           Tile(colors: const [Color(0xFF7BA05B), Color(0xFF4E7536)], icon: Icons.local_fire_department_rounded, label: 'رحلتي', onTap: () => go(context, const JourneyScreen())),
           Tile(colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], icon: Icons.assessment_rounded, label: 'تقريري الأسبوعي', onTap: () => go(context, routeFor('/weekly-report')!)),
+          Tile(colors: const [Color(0xFF24486B), Color(0xFF12273D)], icon: Icons.calendar_view_month_rounded, label: 'خريطة صلاتي', onTap: () => go(context, routeFor('/prayer-map')!)),
+          Tile(colors: const [Color(0xFF7BA05B), Color(0xFF4E7536)], icon: Icons.hourglass_bottom_rounded, label: 'عمري بالهجري', onTap: () => go(context, routeFor('/hijri-age')!)),
         ]),
       ];
 }

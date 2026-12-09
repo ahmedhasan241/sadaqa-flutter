@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/repo.dart';
+import '../routes.dart';
 import '../services/prayer.dart';
 import '../services/seasons.dart';
 import '../services/store.dart';
@@ -215,6 +216,7 @@ class _DateConverterScreenState extends State<DateConverterScreen> {
           }),
         ),
       ]),
+      AppButton('عمري بالهجري', icon: Icons.hourglass_bottom_rounded, outline: true, onPressed: () => go(context, routeFor('/hijri-age')!)),
       Text(
         'الحساب وفق تقويم أم القرى${offset != 0 ? '، مع تعديل ${offset > 0 ? '+' : '−'}${toAr(offset.abs())} يوم من الإعدادات' : ''}. قد يختلف يومًا عن رؤية الهلال في بلدك.',
         textAlign: TextAlign.center,

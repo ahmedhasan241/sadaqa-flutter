@@ -198,6 +198,7 @@ class _NamesScreenState extends State<NamesScreen> {
   @override
   Widget build(BuildContext context) => AppPage(title: 'أسماء الله الحسنى', children: [
         Text('«إِنَّ لِلَّهِ تِسْعَةً وَتِسْعِينَ اسْمًا، مِائَةً إِلَّا وَاحِدًا، مَنْ أَحْصَاهَا دَخَلَ الْجَنَّةَ» متفق عليه', textAlign: TextAlign.center, style: serifStyle),
+        AppButton('اختبر نفسك في الأسماء', icon: Icons.quiz_rounded, outline: true, onPressed: () => go(context, routeFor('/names-quiz')!)),
         TextField(
           decoration: const InputDecoration(hintText: 'ابحث في الأسماء أو معانيها', prefixIcon: Icon(Icons.search_rounded)),
           onChanged: (v) => setState(() => q = v.trim()),

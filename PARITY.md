@@ -905,3 +905,24 @@ Not taken: voice-counted tasbih, a video maker, a home-widget designer, Warsh/Sh
 | Names of Allah | `screens/misc.dart`, `assets/data/asma.json` (`EVIDENCE`) | An ayah naming Allah by the name (74 of 99; the rest are known from the Sunnah), copied from quran.json. |
 | Hadith search paging | `screens/hadith.dart`, server `GET /api/hadith/search?offset=` | «عرض المزيد من النتائج» loads the next 50 (server keeps up to 400 per answer). |
 | Data | `quiz.json` | Quiz questions 225 → 360 (40 per topic). |
+
+## New in v1.50.0 (app and web): «خريطة صلاتي», «عمري بالهجري» and «اختبار الأسماء الحسنى»
+
+All three are computed from what the app already holds: no new religious text was added.
+
+- **«خريطة صلاتي»** (/prayer-map, `screens/life_tools.dart` `PrayerMapScreen`; web `app/prayer-map.tsx`): the last eighteen weeks as a grid of days, darker the more prayers were logged in «متابعة العبادات».
+  - Whole weeks from a Saturday up to today; tap a day to see its five prayers (and which were in congregation).
+  - «نصيب كل صلاة»: each prayer's share, counted from the first logged day in the window, so days before the user started are not held against them.
+  - The prayer logged least is named only after a week of logging, and only when it really is behind the best.
+  - The counting is `prayerMap` (app and web `src/lifeTools.ts`). «متابعة العبادات» has a «خريطة صلاتي» button.
+- **«عمري بالهجري»** (/hijri-age, `HijriAgeScreen`; web `app/hijri-age.tsx`): the birth date in Hijri, the age on both calendars, the days, Ramadans and Fridays lived, and the day the next Hijri year is complete.
+  - Umm al-Qura calendar, 1938 to today. The app uses a date picker; the web has three number boxes (Arabic digits are accepted).
+  - The date is kept on the device only (`birthDate`), and «امسح تاريخ ميلادي» removes it.
+  - The counting is `hijriAge`. «محوّل التاريخ» has a «عمري بالهجري» button.
+- **«اختبار الأسماء الحسنى»** (/names-quiz, `NamesQuizScreen`; web `app/names-quiz.tsx`): ten questions from the app's own list of names and meanings: the meaning of a name, or the name for a meaning.
+  - Names of one root («الغفار»/«الغفور», «القادر»/«المقتدر») are never offered against each other (`namesClose`).
+  - After an answer, the evidence ayah is shown when the list has one.
+  - It reuses the surah quiz page (`QuizPage`, now public; web `SurahQuiz`), with a new `wrapOptions` so long meanings wrap instead of shrinking.
+  - «أسماء الله الحسنى» has an «اختبر نفسك في الأسماء» button.
+- The three are in «المزيد» and in search (`searchPlaces`, web `src/search.ts`).
+- **Tests.** `test/life_tools_test.dart` (16): the map's counts, span and weakest prayer; the age of someone born 1 January 2000 and 300 random birth dates; a hundred quiz rounds; routes and search entries; the three screens in both themes. On the web: `tsc`, lint, and a contrast audit of the new and edited pages in both themes.

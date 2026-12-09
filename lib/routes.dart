@@ -70,6 +70,7 @@ import 'screens/recite_write.dart';
 import 'screens/reading_stats.dart';
 import 'screens/weekly_report.dart';
 import 'screens/sleep_sunnah.dart';
+import 'screens/life_tools.dart';
 import 'screens/surah_tools.dart';
 import 'screens/sadaqat_log.dart';
 import 'screens/nawawi_hifz.dart';
@@ -189,6 +190,9 @@ Widget? routeFor(String path) {
     '/reading-map' => const ReadingMapScreen(),
     '/ayah-finder' => const AyahFinderScreen(),
     '/prayer-surahs' => const PrayerSurahsScreen(),
+    '/prayer-map' => const PrayerMapScreen(),
+    '/hijri-age' => const HijriAgeScreen(),
+    '/names-quiz' => const NamesQuizScreen(),
     '/weekly-report' => const WeeklyReportScreen(),
     '/sleep-sunnah' => const SleepSunnahScreen(),
     '/sadaqat-log' => const SadaqatLogScreen(),

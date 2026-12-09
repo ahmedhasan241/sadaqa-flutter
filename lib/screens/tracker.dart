@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import '../routes.dart';
 import '../services/notify.dart';
 import '../services/prayer.dart';
 import '../services/tracker.dart';
@@ -194,6 +195,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
       ]),
       SectionTitle('تقويم الشهر'),
       _MonthCard(month: month, day: day, count: _count, onPick: _pick, onMonth: (m) => setState(() => month = m)),
+      AppButton('خريطة صلاتي', icon: Icons.calendar_view_month_rounded, outline: true, onPressed: () => go(context, routeFor('/prayer-map')!)),
       SectionTitle('أوسمتي (${toAr(earned)} من ${toAr(_badges.length)})'),
       AppCard(
         padding: const EdgeInsets.symmetric(vertical: S.md, horizontal: S.sm),
