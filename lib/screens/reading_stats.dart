@@ -109,6 +109,10 @@ class _ReadingStatsScreenState extends State<ReadingStatsScreen> {
         await go(context, const MushafScreen());
         _load();
       }),
+      AppButton('خريطة قراءتي', icon: Icons.grid_view_rounded, outline: true, onPressed: () async {
+        await go(context, routeFor('/reading-map')!);
+        _load();
+      }),
       const SectionTitle('آخر سبعة أيام'),
       AppCard(
         child: SizedBox(

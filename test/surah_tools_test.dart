@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter_localizations/flutter_localizations.dart' hide GlobalMaterialLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadaqa_flutter/data/prayer_surahs.dart';
 import 'package:sadaqa_flutter/data/repo.dart';
 import 'package:sadaqa_flutter/routes.dart';
 import 'package:sadaqa_flutter/screens/duas.dart' show searchPlaces;
@@ -10,9 +11,11 @@ import 'package:sadaqa_flutter/screens/surah_tools.dart';
 import 'package:sadaqa_flutter/services/store.dart';
 import 'package:sadaqa_flutter/theme.dart';
 import 'package:sadaqa_flutter/util/ar.dart';
+import 'package:sadaqa_flutter/widgets/ui.dart' show ChipBar;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// v1.48.0: «بطاقات السور», «أوائل الأرباع», «اختبار السور» and the «الأرباع» tab of the mushaf index.
+/// v1.49.0: «خريطة قراءتي», «موضع آية», «سور الصلوات» and the last-ayah question.
 Widget _app(Widget home) => MaterialApp(
       theme: buildTheme(),
       locale: const Locale('ar'),
@@ -81,6 +84,24 @@ void main() {
       expect(d.surahs.fold(0, (a, s) => a + s.sajdas.length), 15);
     });
 
+    test('where an ayah is: page, juz\' and quarter', () {
+      // Ayat al-Kursi: page 42, juz' 3, the first quarter of hizb 5.
+      expect(d.ayah(2, 255)!.$1, 42);
+      expect(d.juzOf(2, 255), 3);
+      expect(d.quarterOf(2, 255).hizb, 5);
+      expect(d.quarterOf(2, 255).label, 'الحزب ٥');
+      expect(d.ayah(2, 287), isNull);
+      expect(d.ayah(114, 6)!.$1, 604);
+      expect([d.juzOf(1, 1), d.juzOf(114, 6)], [1, 30]);
+      // Every page sits in one juz', and the thirty add up to 604 pages.
+      final byJuz = <int, int>{};
+      for (var p = 1; p <= 604; p++) {
+        byJuz[d.juzOfPage(p)] = (byJuz[d.juzOfPage(p)] ?? 0) + 1;
+      }
+      expect(byJuz.keys.toList()..sort(), List.generate(30, (i) => i + 1));
+      expect(byJuz.values.fold(0, (a, b) => a + b), 604);
+    });
+
     test('quarters: label and juz', () {
       expect(d.quarters[0].label, 'الحزب ١');
       expect(d.quarters[11].label, 'ثلاثة أرباع الحزب ٣');
@@ -104,8 +125,13 @@ void main() {
         expect(qs, hasLength(10));
         for (final q in qs) {
           checkOne(q);
-          // The ayah shown opens exactly one surah.
-          if (q.quran != null) expect(d.surahs.where((s) => s.first == q.quran), hasLength(1));
+          // The ayah shown opens (or closes) exactly one surah, and that is the answer.
+          if (q.quran != null && q.ask.contains('أول')) {
+            expect(d.surahs.where((s) => s.first == q.quran).map((s) => s.short), [q.answer]);
+          }
+          if (q.quran != null && q.ask.contains('آخر')) {
+            expect(d.surahs.where((s) => d.ayah(s.n, s.ayahs)!.$2 == q.quran).map((s) => s.short), [q.answer]);
+          }
         }
       }
     });
@@ -125,8 +151,32 @@ void main() {
     });
   });
 
-  test('the three screens have routes and search entries', () {
-    for (final p in ['/surah-cards', '/arbaa', '/surah-quiz']) {
+  test('«سور الصلوات»: every reference points at a real surah or ayah', () {
+    final groups = {for (final g in prayerSurahGroups) g.$1};
+    expect(prayerSurahs, hasLength(14));
+    for (final e in prayerSurahs) {
+      expect(groups, contains(e.group), reason: e.title);
+      expect(e.source, startsWith('رواه'), reason: e.title);
+      expect(e.refs, isNotEmpty, reason: e.title);
+      for (final r in e.refs) {
+        expect(r.$1, inInclusiveRange(1, 114), reason: e.title);
+        if (r.$2 != null) expect(d.ayah(r.$1, r.$2!), isNotNull, reason: '${e.title} ${r.$1}:${r.$2}');
+      }
+    }
+    // The single ayahs named in the text are the ones the refs open.
+    String plain(int s, int a) => d.ayah(s, a)!.$2.replaceAll(RegExp('[ً-ٰٟۖ-ۭ]'), '').replaceAll('ٱ', 'ا');
+    expect(plain(81, 17), contains('عسعس'));
+    expect(plain(2, 136), startsWith('قولوا'));
+    expect(plain(3, 52), contains('مسلمون'));
+    expect(plain(3, 64), contains('تعالوا'));
+    // A few whole surahs by name.
+    final fri = prayerSurahs.firstWhere((e) => e.title == 'فجر يوم الجمعة');
+    expect(fri.refs.map((r) => r.$1), [32, 76]);
+    expect(prayerSurahs.firstWhere((e) => e.title == 'الوتر').refs.map((r) => r.$1), [87, 109, 112]);
+  });
+
+  test('the new screens have routes and search entries', () {
+    for (final p in ['/surah-cards', '/arbaa', '/surah-quiz', '/reading-map', '/ayah-finder', '/prayer-surahs']) {
       expect(routeFor(p), isNotNull, reason: p);
       expect(searchPlaces.where((x) => x.$4 == p), hasLength(1), reason: p);
     }
@@ -176,15 +226,79 @@ void main() {
       await t.pumpWidget(_app(const SurahQuizScreen()));
       await _settle(t);
       expect(find.text('السؤال ${toAr(1)} من ${toAr(10)}'), findsOneWidget);
-      // The first question shows the first ayah of a surah: tap the surah whose first ayah it is.
-      final shown = d.surahs.firstWhere((s) => find.text(s.first).evaluate().isNotEmpty);
-      // A long ayah can push the options below the fold.
-      await t.ensureVisible(find.text(shown.short));
+      // The first question shows the first ayah of a surah: tap the surah whose first ayah it is. The first
+      // ayahs of Ta-Ha and Ya-Sin are their names too, so an option alone does not count as the ayah shown.
+      final names = d.surahs.map((s) => s.short).toSet();
+      final shown = d.surahs.firstWhere((s) => find.text(s.first).evaluate().length > (names.contains(s.first) ? 1 : 0));
+      // A long ayah can push the options below the fold; the option is the last text with the name.
+      await t.ensureVisible(find.text(shown.short).last);
       await t.pump();
-      await t.tap(find.text(shown.short));
+      await t.tap(find.text(shown.short).last);
       await _settle(t);
       expect(find.text('صحيح: ١'), findsOneWidget);
       expect(find.text('السؤال التالي'), findsOneWidget);
+      expect(_errors(t), isEmpty);
+      await _close(t);
+    });
+
+    testWidgets('$look: «خريطة قراءتي» fills the pages read', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      C.dark = dark;
+      await Store.set('pagesRead', {
+        '2026-12-01': [1, 2, 3],
+        '2026-12-02': [3, 4],
+      });
+      await t.binding.setSurfaceSize(const Size(390, 844));
+      await t.pumpWidget(_app(const ReadingMapScreen()));
+      await _settle(t);
+      expect(find.text('قرأت ٤ من ٦٠٤ صفحة'), findsOneWidget);
+      expect(find.bySemanticsLabel('الجزء ١: قرأت ٤ من ٢١ صفحة'), findsOneWidget);
+      expect(find.bySemanticsLabel('الجزء ٣٠: قرأت ٠ من ٢٣ صفحة'), findsOneWidget);
+      expect(_errors(t), isEmpty);
+      await _close(t);
+    });
+
+    testWidgets('$look: «موضع آية» finds Ayat al-Kursi', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      C.dark = dark;
+      await t.binding.setSurfaceSize(const Size(390, 844));
+      // Tall enough that the whole page is built.
+      await t.binding.setSurfaceSize(const Size(390, 2400));
+      await t.pumpWidget(_app(const AyahFinderScreen()));
+      await _settle(t);
+      await t.enterText(find.byType(TextField).first, '٢:٢٥٥');
+      await _settle(t);
+      expect(find.textContaining('الآية ٢٥٥'), findsWidgets);
+      expect(find.text('٤٢'), findsOneWidget);
+      expect(find.text('الحزب ٥'), findsNothing);
+      expect(find.textContaining('في الحزب ٥'), findsOneWidget);
+      // «سورة» before the name is fine; the ayah after the last of al-Baqara is the first of Al Imran.
+      await t.enterText(find.byType(TextField).first, 'سورة البقرة ٢٨٦');
+      await _settle(t);
+      expect(find.textContaining('الآية ٢٨٦'), findsWidgets);
+      await t.ensureVisible(find.text('التالية'));
+      await t.tap(find.text('التالية'));
+      await _settle(t);
+      expect(find.textContaining('${d.surahs[2].name}، الآية ١'), findsOneWidget);
+      expect(_errors(t), isEmpty);
+      await _close(t);
+    });
+
+    testWidgets('$look: «سور الصلوات» lists and filters', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      C.dark = dark;
+      await t.binding.setSurfaceSize(const Size(390, 844));
+      await t.pumpWidget(_app(const PrayerSurahsScreen()));
+      await _settle(t);
+      // The chips scroll sideways and build lazily.
+      await t.scrollUntilVisible(find.text('المغرب والعشاء'), 120,
+          scrollable: find.descendant(of: find.byType(ChipBar<String>), matching: find.byType(Scrollable)));
+      await t.pump();
+      await t.tap(find.text('المغرب والعشاء'));
+      await _settle(t);
+      expect(find.text('صلاة المغرب'), findsWidgets);
+      expect(find.text('ركعتا سنة الفجر'), findsNothing);
+      expect(find.text(d.surahs[51].short), findsOneWidget);
       expect(_errors(t), isEmpty);
       await _close(t);
     });

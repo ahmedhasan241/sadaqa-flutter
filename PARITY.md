@@ -69,6 +69,38 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 - The three are on the Quran tab (45 tiles, 15 full rows), in «المزيد» › «القرآن الكريم» and in `searchPlaces`.
 - **Tests.** `test/surah_tools_test.dart` (16): the counted facts (114 surahs, 6236 ayahs, 240 quarters, 86 makki, al-Baqara pages 2–49 and juz' 1–3, 15 sajdas), a hundred random rounds of each quiz with clear answers, and the three screens and the index tab in both themes. `flutter analyze`: no issues. `flutter test`: 439 pass.
 
+## New in v1.49.0 (app and web): «خريطة قراءتي», «موضع آية», «سور الصلوات» and a last-ayah question
+
+- **«خريطة قراءتي»** (/reading-map, `screens/surah_tools.dart` `ReadingMapScreen`; web `app/reading-map.tsx`): the 604 pages, juz' by juz', with the pages read filled in.
+  - Read from the same log as «إحصائيات القراءة» (`pagesRead`, the last 120 days).
+  - Tap a juz' to open its first unread page.
+  - A page shared by two juz' goes to the later one (`SurahData.juzOfPage`, web `juzOfPage`), so juz' 1 has 21 pages and juz' 30 has 23.
+  - «إحصائيات القراءة» has a «خريطة قراءتي» button.
+- **«موضع آية»** (/ayah-finder, `AyahFinderScreen`; web `app/ayah-finder.tsx`): a surah and an ayah number show the ayah with its page, juz', hizb, quarter and sajda.
+  - The search box also takes «٢:٢٥٥», «2/255», «البقرة ٢٥٥» or «سورة البقرة ٢٥٥».
+  - «السابقة»/«التالية» cross into the next surah.
+  - Also: «افتحها في المصحف» and «آية عشوائية».
+  - Helpers: `SurahData.ayah`, `juzOf` and `quarterOf`; on the web, `ayahAt` and `quarterOf`.
+- **«سور الصلوات»** (/prayer-surahs, `PrayerSurahsScreen`; web `app/prayer-surahs.tsx`): fourteen authentic reports of what the Prophet ﷺ recited in particular prayers. Each has its hadith reference, and each surah or ayah opens in the mushaf.
+  - Covered: Fajr, the Fajr sunnah, Fajr on Friday, Jumu'ah, the Eids, Maghrib, Isha, Witr and the two rak'ahs after tawaf.
+  - The data is generated from one list into `lib/data/prayer_surahs.dart` and `src/prayerSurahs.ts`. Every number was checked against the hadith text on sunnah.com and dorar.net (Muslim by Fuad Abd al-Baqi's numbering).
+    - Muslim 456 quotes «والليل إذا عسعس» (81:17), not the opening of at-Takwir.
+    - Muslim 727 has 3:52 in one wording and 3:64 in another; both are shown.
+    - The Maghrib-sunnah report (Tirmidhi 431) is left out: its chain has a narrator many graded weak.
+  - On a Friday the screen opens on «الجمعة والعيد».
+- **«اختبار السور»** gains a sixth kind: «هذه آخر آية في أي سورة؟». It asks only about surahs whose last ayah is theirs alone.
+- The three new screens are on the Quran tab (48 tiles, 16 full rows), in «المزيد» › «القرآن الكريم» and in `searchPlaces`; on the web, in «المزيد» and `src/search.ts`.
+- **Web fix:** `PrevNext` (src/stories/ui.tsx), used by the stories, Nawawi and Qudsi pages, had white text on the pale dark-mode accent (2.0:1). Its filled side now uses `deepOf(color)` and its outlined side `inkOf(color)`. `PrevNextBar` takes an optional label («السابقة»/«التالية»).
+- **Tests.** `test/surah_tools_test.dart` now has 24 tests:
+  - Ayat al-Kursi is on page 42, juz' 3, «الحزب ٥»; the thirty juz' add up to 604 pages.
+  - Every prayer-surah reference is a real surah or ayah.
+  - The last-ayah question has one right answer.
+  - The three screens work in both themes.
+  - The old quiz test could pick Ta-Ha or Ya-Sin by mistake (their first ayah is also their name); fixed.
+  - `contrast_test.dart` covers the new routes in both themes.
+  - `flutter analyze`: no issues. `flutter test`: 453 pass.
+  - On the web, a contrast check in both themes of the new pages and of the pages using `PrevNext` found no text below 3:1.
+
 ### The web (sadaqa/, v1.48.0)
 - Same fixes and features: `src/surahTools.ts` (same counting), `src/components/SurahQuiz.tsx`, `app/surah-cards.tsx`, `app/arbaa.tsx`, `app/arbaa-quiz.tsx` (?juz=) and `app/surah-quiz.tsx`. They are in «المزيد» › «القرآن الكريم» and in `SEARCH_PLACES`. `SAJDA_KEYS` is exported from `src/mushaf.ts`.
 - The «الأرباع» tab of `QuranIndexSheet` now marks the current quarter.
