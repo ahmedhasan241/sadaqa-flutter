@@ -77,7 +77,9 @@
 | French | مصر والمغرب العربي وفرنسا | فرنساوي |
 
 #### English (U.K.)
-**Name:** `Ghars: Quran, Athan & Azkar` | **Subtitle:** `Prayer Times, Qibla & Duas`
+**Name:** `Ghars: Muslim Quran & Prayer` | **Subtitle:** `Adhan, Azkar, Qibla & Duas`
+
+> Apple رفض `Ghars: Quran, Athan & Azkar` وكمان `Ghars: Quran, Adhan & Azkar` و`Ghars: Holy Quran & Adhan`، وقال إنهم «already being used». فالأسماء اللي هنا هي اللي اتقبلت فعلًا يوم ٩ ديسمبر ٢٠٢٦، ومحطوطة في App Store Connect.
 
 **Keywords** (١٠٠، عربي **عن قصد**، لأن اللي بيقرا الخانة دي في الدول العربية هو البحث بالعربي):
 ```
@@ -91,7 +93,7 @@
 
 **Name** (٢٧):
 ```
-Ghars: Quran, Athan & Azkar
+Ghars: Quran, Azan & Adhkar
 ```
 **Subtitle** (٢٦):
 ```
@@ -99,18 +101,18 @@ Prayer Times, Qibla & Duas
 ```
 **Keywords** (٩٩):
 ```
-muslim,islam,islamic,adhan,azan,salah,salat,namaz,dua,hisn,tasbih,hadith,tafsir,mushaf,ramadan,kids
+muslim,islam,islamic,adhan,athan,azkar,salah,salat,namaz,dua,tasbih,hadith,tafsir,mushaf,ramadan
 ```
 **Description:** استخدم الوصف الإنجليزي من `docs/google-play.md`، من غير الإيموجي، واشيل منه «home-screen widget» لأن الويدجت مش موجودة على آيفون.
 **Promotional Text:**
 Completely free for the sake of Allah: Quran with tafsir, 150+ reciters, prayer times and athan, azkar and Hisnul Muslim, hadith and a kids corner. No ads, no account.
 
 #### French
-**Name** (٢٩): `Ghars : Coran, Adhan et Azkar`
+**Name**: `Ghars : Saint Coran et Adhan`
 **Subtitle** (٣٠): `Heures de prière, Qibla, Douas`
 **Keywords** (٩٥):
 ```
-musulman,islam,islamique,priere,salat,azan,athan,dua,douaa,tasbih,hadith,tafsir,ramadan,mosquee
+musulman,islam,islamique,priere,salat,azan,athan,azkar,dua,tasbih,hadith,tafsir,ramadan,mosquee
 ```
 **Description:** ترجمة الوصف الإنجليزي، وأول سطر فيها: «L'interface de l'application est en arabe.» علشان محدش ينزّله ويفتكره بالفرنساوي ويقيّمه وحش.
 
