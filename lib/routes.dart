@@ -78,6 +78,7 @@ import 'screens/record_tools.dart';
 import 'screens/progress_tools.dart';
 import 'screens/review_tools.dart';
 import 'screens/revise_tools.dart';
+import 'screens/custom_tools.dart';
 import 'screens/insight_tools.dart';
 import 'screens/journal_tools.dart';
 import 'screens/routine_tools.dart';
@@ -237,6 +238,9 @@ Widget? routeFor(String path) {
     '/week-goals' => const WeekGoalsScreen(),
     '/day-log' => const DayLogScreen(),
     '/reading-log' => const ReadingLogScreen(),
+    '/custom-quiz' => const CustomQuizScreen(),
+    '/week-trend' => const WeekTrendScreen(),
+    '/quiz-badges' => const QuizBadgesScreen(),
     '/weekly-report' => const WeeklyReportScreen(),
     '/sleep-sunnah' => const SleepSunnahScreen(),
     '/sadaqat-log' => const SadaqatLogScreen(),

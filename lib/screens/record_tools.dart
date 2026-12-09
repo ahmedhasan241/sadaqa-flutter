@@ -458,6 +458,7 @@ const quizEntries = <QuizEntry>[
   (title: 'رتّب أحداث السيرة', route: '/seerah-order', icon: Icons.timeline_rounded, keys: ['seerahOrderBest'], kind: BestKind.rounds, quran: false),
   (title: 'تحدي اليوم', route: '/daily-challenge', icon: Icons.today_rounded, keys: ['dailyChallengeBest'], kind: BestKind.days, quran: false),
   (title: 'الاختبار المنوّع', route: '/mixed-quiz', icon: Icons.shuffle_rounded, keys: ['mixedQuizBest'], kind: BestKind.ofTen, quran: false),
+  (title: 'اختبار مخصّص', route: '/custom-quiz', icon: Icons.tune_rounded, keys: ['customQuizBest'], kind: BestKind.plain, quran: false),
   (title: 'صح أم خطأ', route: '/true-false', icon: Icons.rule_folder_rounded, keys: ['trueFalseBest'], kind: BestKind.ofTen, quran: false),
   (title: 'سباق الدقيقة', route: '/minute-race', icon: Icons.timer_rounded, keys: ['minuteRaceBest'], kind: BestKind.plain, quran: false),
   (title: 'وصّل', route: '/match', icon: Icons.compare_arrows_rounded, keys: ['matchBest'], kind: BestKind.rounds, quran: false),
