@@ -38,6 +38,8 @@
 	<string>لتسجيل تلاوتك في شاشة الحفظ ثم الاستماع إليها. التسجيل يبقى على جهازك.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>لحفظ بطاقات الآيات والأدعية ورسومات الأطفال وشهاداتهم في الصور.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>لحفظ بطاقات الآيات والأدعية ورسومات الأطفال وشهاداتهم في الصور. غَرْس لا يقرأ صورك.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
