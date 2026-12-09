@@ -85,7 +85,10 @@ class Notify {
         if (await _handleAction(r)) return;
         final p = r.payload ?? '';
         if (p.startsWith('route|')) pendingRoute.value = p.substring(6);
-        if (p.startsWith('prayer|')) pendingRoute.value = '/';
+        if (p.startsWith('prayer|')) {
+          pendingRoute.value = '/';
+          _continueAdhan(p);
+        }
         if (p.startsWith('alarm|')) pendingRoute.value = alarmRoute(p);
       },
       onDidReceiveBackgroundNotificationResponse: onBackgroundResponse,
@@ -95,6 +98,7 @@ class Notify {
     if (launch?.didNotificationLaunchApp == true && lr != null && !(await _handleAction(lr))) {
       final p = lr.payload ?? '';
       if (p.startsWith('route|')) pendingRoute.value = p.substring(6);
+      if (p.startsWith('prayer|')) _continueAdhan(p);
       if (p.startsWith('alarm|')) pendingRoute.value = alarmRoute(p);
     }
     // A ringing alert played by the app (tapped, or the alarm shown over the lock screen).
@@ -102,6 +106,26 @@ class Notify {
     final r = await Adhan.takeRoute();
     if (r != null) pendingRoute.value = r;
     _ready = true;
+  }
+
+  /// iPhone: the prayer whose adhan the app is playing after its alert was tapped (the bar with «إيقاف»).
+  static final ValueNotifier<String?> continuing = ValueNotifier(null);
+
+  /// iPhone sounds only the first half-minute of an alert. The adhan's alert tapped within five minutes
+  /// (`prayer|day|key|atMs`): the app plays the rest of it, from where the alert's sound stopped.
+  static Future<void> _continueAdhan(String payload) async {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return;
+    final x = payload.split('|');
+    if (x.length < 4) return;
+    final late = DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(int.tryParse(x[3]) ?? 0));
+    if (late.inSeconds < -60 || late > const Duration(minutes: 5)) return;
+    final key = x[2];
+    final s = await NotifySettings.load();
+    final a = await AlertSounds.load();
+    if (s.prayerSound != 'adhan' || a.modeFor(key) == 'silent') return;
+    await Muezzins.init();
+    continuing.value = key;
+    await Adhan.preview(Muezzins.ref(a.muezzinFor(key), fajr: key == 'Fajr'), -1, start: late.inMilliseconds.clamp(0, 29000) / 1000);
   }
 
   /// `alarm|2026-12-06|Fajr|untilMs` → the alarm screen.
@@ -539,6 +563,8 @@ class Notify {
       }
       if (!allowed) return 0;
 
+      final a = await AlertSounds.load();
+      await Muezzins.init();
       final now = DateTime.now();
       final plan = (await _dated(s, await Prayer.days(_iosDays))).where((p) => p.channel != Ch.alarm && p.at.isAfter(now.add(const Duration(seconds: 5)))).toList()
         ..sort((a, b) => a.at.compareTo(b.at));
@@ -549,15 +575,17 @@ class Notify {
       var other = 2000000, count = 0;
       for (final p in plan) {
         if (!keep.contains(p)) continue;
+        final adhan = isAdhan(p);
         try {
           await _plugin.zonedSchedule(
             id: p.id ?? other++,
             scheduledDate: tz.TZDateTime.from(p.at, tz.local),
-            notificationDetails: NotificationDetails(iOS: _darwin(_iosSound(p, s), thread: p.prayerKey != null ? 'prayer' : 'reminders')),
+            notificationDetails: NotificationDetails(iOS: _darwin(_iosSound(p, s, a), thread: p.prayerKey != null ? 'prayer' : 'reminders')),
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
             title: p.title,
-            body: p.body,
-            payload: p.prayerKey != null ? 'prayer|${p.prayerDay}|${p.prayerKey}' : 'route|${p.route ?? '/'}',
+            body: adhan && a.adhanDua ? '${p.body}\nبعد الأذان: ${AlertSounds.dua}' : p.body,
+            // The adhan's own minute rides along, so tapping it soon after plays the rest ([_continueAdhan]).
+            payload: p.prayerKey != null ? 'prayer|${p.prayerDay}|${p.prayerKey}${adhan ? '|${p.at.millisecondsSinceEpoch}' : ''}' : 'route|${p.route ?? '/'}',
           );
           count++;
         } catch (e) {
@@ -583,21 +611,42 @@ class Notify {
     }
   }
 
-  /// The sound a planned alert has on iPhone, chosen the same way as its Android channel.
-  static String _iosSound(Planned p, NotifySettings s) => switch (p.channel) {
-        Ch.prayer => p.prayerKey != null ? s.prayerSound : (s.prayerSound == 'adhan' ? 'chime' : s.prayerSound),
+  /// The sound a planned alert has on iPhone: the prayer's muezzin for the adhan, the sounds chosen in
+  /// «الأذان والمؤذن» before the adhan and the iqama, and otherwise the same as its Android channel.
+  static String _iosSound(Planned p, NotifySettings s, AlertSounds a) => switch (p.channel) {
+        Ch.prayer when p.prayerKey != null => _iosAdhanSound(p.prayerKey!, s, a),
+        _ when p.kind == 'pre' => _iosTone(a.preSound),
+        _ when p.kind == 'iqama' => _iosTone(a.iqamaSound),
+        Ch.prayer => s.prayerSound == 'adhan' ? 'chime' : s.prayerSound,
         Ch.nudge => s.reminderSound == 'silent' ? 'default' : s.reminderSound,
         _ => s.reminderSound,
       };
 
-  /// adhan | chime | salawat play a file bundled in the app (`ios/Runner/*.caf`, 30 s at most);
-  /// silent plays nothing; anything else is the phone's own notification sound.
+  /// The adhan of [prayer] on iPhone: the first half-minute of its muezzin (made when he was downloaded).
+  static String _iosAdhanSound(String prayer, NotifySettings s, AlertSounds a) {
+    if (s.prayerSound != 'adhan') return s.prayerSound;
+    if (a.modeFor(prayer) == 'silent') return 'silent';
+    return Muezzins.alertSound(a.muezzinFor(prayer));
+  }
+
+  /// The sounds iPhone can give the alerts before the adhan and the iqama ([AlertSounds.preSound] …).
+  static const iosTones = [('raw:chime', '🔔 نغمة هادئة'), ('tone:notification', '📱 صوت الهاتف'), ('none', '🔕 صامت')];
+
+  static String _iosTone(String ref) => switch (ref) {
+        'none' => 'silent',
+        'tone:notification' || 'tone:ringtone' || 'tone:alarm' => 'default',
+        _ => 'chime',
+      };
+
+  /// adhan | chime | salawat play a file bundled in the app (`ios/Runner/*.caf`, 30 s at most), and
+  /// NAME.caf one in Library/Sounds (a muezzin's, [Muezzins.alertSound]); silent plays nothing; anything
+  /// else is the phone's own notification sound.
   static DarwinNotificationDetails _darwin(String sound, {String? thread}) => DarwinNotificationDetails(
         presentAlert: true,
         presentBanner: true,
         presentList: true,
         presentSound: sound != 'silent',
-        sound: switch (sound) { 'adhan' => 'adhan.caf', 'chime' => 'chime.caf', 'salawat' => 'salawat.caf', _ => null },
+        sound: sound.endsWith('.caf') ? sound : switch (sound) { 'adhan' => 'adhan.caf', 'chime' => 'chime.caf', 'salawat' => 'salawat.caf', _ => null },
         threadIdentifier: thread,
       );
 
@@ -616,9 +665,17 @@ class Notify {
     final s = await NotifySettings.load();
     final when = tz.TZDateTime.now(tz.local).add(const Duration(seconds: 5));
     if (_ios != null) {
+      final a = await AlertSounds.load();
+      await Muezzins.init();
+      final at = when.millisecondsSinceEpoch;
+      final dhuhr = _iosAdhanSound('Dhuhr', s, a), fajr = _iosAdhanSound('Fajr', s, a);
+      String more(String sound) => sound.endsWith('.caf') ? ' — اضغط عليه ليكمل الأذان' : '';
       final (title, body, sound, payload) = switch (kind) {
         'salawat' => (_salawat['title']!, _salawat['text']!, s.dhikrSound == 'silent' ? 'silent' : 'salawat', 'route|/salawat'),
-        'prayer' => ('🕌 تجربة: حان موعد الصلاة', 'هكذا سيصلك تنبيه الصلاة', s.prayerSound, 'prayer|${dateKey()}|Sample'),
+        'prayer' || 'adhan' => ('🕌 تجربة: حان موعد الصلاة', 'هكذا سيصلك تنبيه الصلاة${more(dhuhr)}', dhuhr, 'prayer|${dateKey()}|Dhuhr|$at'),
+        'fajr' => ('🕌 تجربة: أذان الفجر', 'هكذا سيصلك أذان الفجر${more(fajr)}', fajr, 'prayer|${dateKey()}|Fajr|$at'),
+        'pre' => ('⏳ تجربة: اقترب موعد الصلاة', 'هكذا يصلك التنبيه قبل الأذان', _iosTone(a.preSound), 'route|/adhan'),
+        'iqama' => ('🕌 تجربة: اقتربت الإقامة', 'هكذا يصلك التنبيه قبل الإقامة', _iosTone(a.iqamaSound), 'route|/adhan'),
         _ => ('🔔 تجربة التنبيهات', 'سبحان الله وبحمده، سبحان الله العظيم', s.reminderSound, 'route|/settings'),
       };
       await _plugin.zonedSchedule(id: 4000000, scheduledDate: when, notificationDetails: NotificationDetails(iOS: _darwin(sound)), androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle, title: title, body: body, payload: payload);

@@ -9,6 +9,7 @@ import 'screens/home.dart';
 import 'screens/more.dart';
 import 'screens/quran.dart';
 import 'screens/listen.dart';
+import 'services/adhan.dart';
 import 'services/appearance.dart';
 import 'services/crash.dart';
 import 'services/home_widget.dart';
@@ -149,7 +150,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     pendingRoute.addListener(_openPending);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _openPending());
+    Notify.continuing.addListener(_adhanBar);
+    Adhan.previewState.addListener(_adhanEnded);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _openPending();
+      _adhanBar();
+    });
     // While the app stays open (on a trip), look again every 15 minutes.
     _where = Timer.periodic(const Duration(minutes: 15), (_) => _followLocation());
   }
@@ -158,8 +164,38 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     pendingRoute.removeListener(_openPending);
+    Notify.continuing.removeListener(_adhanBar);
+    Adhan.previewState.removeListener(_adhanEnded);
     _where?.cancel();
     super.dispose();
+  }
+
+  bool _barUp = false;
+
+  /// iPhone: the rest of a tapped adhan plays in the app; this bar stops it (closing the bar stops it too).
+  void _adhanBar() {
+    final key = Notify.continuing.value;
+    if (key == null || _barUp || !mounted) return;
+    final m = ScaffoldMessenger.maybeOf(context);
+    if (m == null) return;
+    _barUp = true;
+    m
+        .showSnackBar(SnackBar(
+          duration: const Duration(minutes: 6),
+          content: Text('🕌 يكمل أذان ${prayerNames[key] ?? 'الصلاة'}'),
+          action: SnackBarAction(label: 'إيقاف', onPressed: () {}),
+        ))
+        .closed
+        .then((r) {
+      _barUp = false;
+      Notify.continuing.value = null;
+      if (r != SnackBarClosedReason.hide) Adhan.stopPreview();
+    });
+  }
+
+  /// The adhan ended (or was stopped elsewhere): the bar goes.
+  void _adhanEnded() {
+    if (_barUp && Adhan.previewState.value == null && mounted) ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar(reason: SnackBarClosedReason.hide);
   }
 
   /// Coming back to the app: re-plan reminders (cheap, keeps prayer times and nudges fresh).

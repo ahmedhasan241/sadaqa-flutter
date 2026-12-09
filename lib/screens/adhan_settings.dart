@@ -11,6 +11,7 @@ import '../services/settings.dart';
 import '../services/sounds.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../util/platform.dart';
 import '../widgets/ui.dart';
 import 'alert_sounds.dart';
 
@@ -69,6 +70,11 @@ class _AdhanScreenState extends State<AdhanScreen> {
   }
 
   Future<void> _test(String kind) async {
+    if (onIOS) {
+      final ok = await Notify.test(kind);
+      if (mounted) setState(() => msg = ok ? 'سيصلك تنبيه تجريبي خلال ٥ ثوانٍ — اقفل الشاشة واسمع الصوت' : 'لم يتم السماح بالتنبيهات من إعدادات الهاتف');
+      return;
+    }
     final ok = await Notify.testSound(kind);
     if (mounted) setState(() => msg = ok ? 'يُرفع الأذان بعد ثوانٍ — المس الهاتف أو افتح تطبيقًا آخر: لن يقف إلا بـ«إيقاف»' : 'لم يتم السماح بالتنبيهات أو المنبهات الدقيقة — افتح «فحص التنبيهات»');
   }
@@ -77,6 +83,7 @@ class _AdhanScreenState extends State<AdhanScreen> {
   Widget build(BuildContext context) {
     final v = a, s = n;
     if (v == null || s == null) return const LoadingPage(title: 'الأذان والمؤذن');
+    if (onIOS) return _ios(v, s);
     const gap = SizedBox(height: S.md);
     final main = _m(v.muezzin);
     return AppPage(title: 'الأذان والمؤذن', children: [
@@ -173,6 +180,104 @@ class _AdhanScreenState extends State<AdhanScreen> {
     ]);
   }
 
+  /// iPhone: an alert plays at most its first half-minute, so the muezzin, each prayer's adhan or silence,
+  /// the sounds before the adhan and the iqama, and the dua are what can be chosen; tapping the adhan's
+  /// alert plays the rest of it in the app.
+  Widget _ios(AlertSounds v, NotifySettings s) {
+    const gap = SizedBox(height: S.md);
+    final main = _m(v.muezzin);
+    Widget tone(String label, String sub, String value, ValueChanged<String> on, String kind) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle.copyWith(fontSize: 12.5)),
+              ]),
+            ),
+            TextButton(onPressed: () => _test(kind), child: const Text('جرّب')),
+          ]),
+          const SizedBox(height: S.xs),
+          ChipBar<String>(items: Notify.iosTones, value: Notify.iosTones.any((t) => t.$1 == value) ? value : 'raw:chime', onChanged: on, fill: C.bg),
+        ]);
+    return AppPage(title: 'الأذان والمؤذن', children: [
+      HeroBanner(
+        kicker: 'المؤذن',
+        title: main.nameAr,
+        subtitle: 'يُرفع أول نصف دقيقة من أذانه مع التنبيه',
+        icon: Icons.mosque_rounded,
+        child: Row(children: [
+          Expanded(
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: C.primaryFill),
+              onPressed: () => _choose('all'),
+              icon: const Icon(Icons.swap_horiz_rounded),
+              label: const Text('غيّر المؤذن'),
+            ),
+          ),
+          const SizedBox(width: S.sm),
+          Expanded(
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54)),
+              onPressed: () => _test('adhan'),
+              icon: const Icon(Icons.play_circle_rounded),
+              label: const Text('جرّب الآن'),
+            ),
+          ),
+        ]),
+      ),
+      if (msg != null) AppCard(color: C.primarySoft, child: Text(msg!, style: const TextStyle(height: 1.6))),
+      if (s.prayerSound != 'adhan')
+        AppCard(
+          color: C.goldSoft,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('صوت تنبيه الصلاة ليس «الأذان» الآن، فلن يُرفع الأذان.', style: TextStyle(fontWeight: FontWeight.w700, height: 1.6)),
+            const SizedBox(height: S.sm),
+            AppButton('اجعل تنبيه الصلاة هو الأذان', icon: Icons.mosque_rounded, onPressed: () async {
+              s.prayerSound = 'adhan';
+              await s.save();
+              setState(() {});
+              Notify.sync();
+            }),
+          ]),
+        ),
+      const SectionTitle('المؤذن'),
+      AppCard(
+        child: Column(children: [
+          _muezzinRow('لكل الصلوات', main, () => _choose('all')),
+          const Divider(height: S.lg),
+          _muezzinRow('لصلاة الفجر', v.fajrMuezzin.isEmpty ? null : _m(v.fajrMuezzin), () => _choose('Fajr'), same: 'نفس المؤذن'),
+          const SizedBox(height: S.sm),
+          Align(alignment: AlignmentDirectional.centerStart, child: TextButton.icon(onPressed: () => _test('fajr'), icon: const Icon(Icons.wb_twilight_rounded), label: const Text('جرّب أذان الفجر'))),
+        ]),
+      ),
+      const SectionTitle('كل صلاة على حدة'),
+      for (final k in _prayers) _prayerCard(v, k),
+      const SectionTitle('قبل الأذان وقبل الإقامة'),
+      AppCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          tone('صوت التنبيه قبل الأذان', s.preReminder > 0 ? 'قبل الأذان بـ${toAr(s.preReminder)} د' : 'متوقف، شغّله من الإعدادات', v.preSound, (x) => _set((a) => a.preSound = x), 'pre'),
+          gap,
+          tone('صوت التنبيه قبل الإقامة', s.iqamaAlert ? 'قبل الإقامة بدقيقتين' : 'متوقف، شغّله من الإعدادات', v.iqamaSound, (x) => _set((a) => a.iqamaSound = x), 'iqama'),
+        ]),
+      ),
+      const SectionTitle('مع الأذان'),
+      AppCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SwitchRow(label: 'دعاء ما بعد الأذان', sub: 'يظهر في إشعار الأذان لتقوله بعده', value: v.adhanDua, onChanged: (x) => _set((a) => a.adhanDua = x)),
+        ]),
+      ),
+      AppCard(
+        color: C.goldSoft,
+        child: const Text(
+          'آيفون لا يسمح لأي تطبيق أن يرفع الأذان كاملًا مع التنبيه، فيُسمَع أول نصف دقيقة منه. '
+          'اضغط على تنبيه الأذان في خلال ٥ دقائق ليكمل الأذان في التطبيق من حيث توقف.\n'
+          'الأذان يُسمع بصوت الرنين في الهاتف، ولا يُسمع لو زر الصامت مفعّل أو وضع التركيز شغّال (إلا لو سمحت لغَرْس في إعدادات التركيز).',
+          style: TextStyle(fontSize: 13.5, height: 1.7),
+        ),
+      ),
+    ]);
+  }
+
   Widget _muezzinRow(String label, Muezzin? m, VoidCallback onTap, {String? same}) => InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(R.md),
@@ -209,7 +314,10 @@ class _AdhanScreenState extends State<AdhanScreen> {
           TextButton(onPressed: () => _choose(k), child: Text(own.isEmpty ? 'مؤذن خاص' : 'غيّره')),
         ]),
         const SizedBox(height: S.xs),
-        ChipBar<String>(items: const [('full', '🕌 كاملًا'), ('short', '⏱ أوله فقط'), ('silent', '🔕 بلا صوت')], value: mode, onChanged: (x) => _set((a) => a.adhanMode = {...a.adhanMode, k: x}), fill: C.bg),
+        // iPhone sounds only the first half-minute anyway: the adhan, or the alert with no sound.
+        onIOS
+            ? ChipBar<String>(items: const [('full', '🕌 الأذان'), ('silent', '🔕 بلا صوت')], value: mode == 'silent' ? 'silent' : 'full', onChanged: (x) => _set((a) => a.adhanMode = {...a.adhanMode, k: x}), fill: C.bg)
+            : ChipBar<String>(items: const [('full', '🕌 كاملًا'), ('short', '⏱ أوله فقط'), ('silent', '🔕 بلا صوت')], value: mode, onChanged: (x) => _set((a) => a.adhanMode = {...a.adhanMode, k: x}), fill: C.bg),
       ]),
     );
   }
@@ -332,7 +440,7 @@ class _MuezzinsScreenState extends State<MuezzinsScreen> {
     final chips = <(String, String)>[
       ('all', 'الكل (${toAr(list.length)})'),
       ('have', 'المحمّلة'),
-      ('fajr', 'معه أذان الفجر'),
+      if (!onIOS) ('fajr', 'معه أذان الفجر'),
       for (final (id, name) in _regions)
         if (groups.contains(id)) (id, name),
     ];
@@ -347,7 +455,13 @@ class _MuezzinsScreenState extends State<MuezzinsScreen> {
         child: Row(children: [
           Icon(Icons.info_rounded, color: C.primary),
           const SizedBox(width: S.sm),
-          Expanded(child: Text('تختار $_targetName — استمع أولًا (يحتاج إنترنت)، وعند الاختيار يُحمَّل مرة واحدة ويعمل بعدها دون إنترنت.', style: const TextStyle(fontSize: 13, height: 1.6))),
+          Expanded(
+            child: Text(
+              'تختار $_targetName — استمع أولًا (يحتاج إنترنت)، وعند الاختيار يُحمَّل مرة واحدة ويعمل بعدها دون إنترنت.'
+              '${onIOS ? ' ومع التنبيه يُسمَع أول نصف دقيقة من أذانه.' : ''}',
+              style: const TextStyle(fontSize: 13, height: 1.6),
+            ),
+          ),
         ]),
       ),
       if (widget.target != 'all' && cur.isNotEmpty)
@@ -392,7 +506,7 @@ class _MuezzinsScreenState extends State<MuezzinsScreen> {
                     [
                       if (m.place.isNotEmpty) m.place,
                       if (m.seconds > 0) '${toAr(m.seconds ~/ 60)}:${toAr(two(m.seconds % 60))} د',
-                      if (m.fajrUrl != null) 'ومعه الفجر',
+                      if (m.fajrUrl != null && !onIOS) 'ومعه الفجر',
                       if (m.low) 'جودة منخفضة',
                       if (!m.bundled && m.bytes > 0) '${toAr((m.bytes / 1048576).toStringAsFixed(1))} م.ب',
                     ].join('، '),
@@ -407,7 +521,8 @@ class _MuezzinsScreenState extends State<MuezzinsScreen> {
                 IconButton(
                   tooltip: 'احذف التسجيل',
                   icon: Icon(Icons.delete_outline_rounded, color: C.muted),
-                  onPressed: () => Muezzins.delete(m.id),
+                  // He may still be chosen for another prayer: the plan falls back to the app's own adhan.
+                  onPressed: () => Muezzins.delete(m.id).then((_) => Notify.sync()),
                 ),
             ]),
             if (p != null) ...[

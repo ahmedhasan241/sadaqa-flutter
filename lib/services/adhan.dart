@@ -10,6 +10,9 @@ import 'package:flutter/services.dart';
 /// touches the phone, opens the notification shade or swipes the alert, and which went with the alert
 /// whenever the reminders were re-planned. Now only «إيقاف» (or turning the phone over, if chosen, or a
 /// phone call) stops them. Each event is a map; see `AdhanService.kt` for its fields.
+///
+/// On iPhone the same channel (ios/Runner/AppDelegate.swift) only plays «استمع» and the rest of an adhan
+/// whose alert was tapped, and turns a downloaded adhan into an alert sound ([makeSound]).
 class Adhan {
   static const _ch = MethodChannel('sadaqa/adhan');
 
@@ -23,7 +26,7 @@ class Adhan {
 
   /// Answers from the native side: the screen a ringing alert wants opened, the preview's state.
   static void listen(void Function(String route) onRoute) {
-    if (_listening || defaultTargetPlatform != TargetPlatform.android) return;
+    if (_listening || !_shares) return;
     _listening = true;
     _ch.setMethodCallHandler((call) async {
       if (call.method == 'route' && call.arguments is String) onRoute(call.arguments as String);
@@ -49,6 +52,23 @@ class Adhan {
       return null;
     }
   }
+
+  static bool get _shares => defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
+
+  /// What iPhone answers too: «استمع» and [makeSound].
+  static Future<T?> _shared<T>(String m, [Map<String, dynamic>? a]) async {
+    if (!_shares) return null;
+    try {
+      return await _ch.invokeMethod<T>(m, a);
+    } catch (e) {
+      debugPrint('adhan $m failed: $e');
+      return null;
+    }
+  }
+
+  /// iPhone: the first half-minute of the recording at [src] made into an alert sound at [dst]
+  /// (Library/Sounds/NAME.caf: besides the app itself, the only place iOS takes an app's alert sounds from).
+  static Future<bool> makeSound(String src, String dst) async => await _shared<bool>('makeSound', {'src': src, 'dst': dst, 'seconds': 29.0}) ?? false;
 
   /// The native side answers (Android, main isolate)?
   static Future<bool> available() async {
@@ -107,16 +127,17 @@ class Adhan {
   /// The screen a ringing alert (tapped, or shown over the lock screen) opened the app with.
   static Future<String?> takeRoute() => _call<String>('takeRoute');
 
-  static Future<void> preview(String sound, int volume) async {
+  /// Plays [sound]; [start] (seconds) is iPhone only, for the rest of a tapped adhan.
+  static Future<void> preview(String sound, int volume, {double start = 0}) async {
     previewing.value = sound;
     previewState.value = 'loading';
-    await _call('preview', {'sound': sound, 'volume': volume});
+    await _shared('preview', {'sound': sound, 'volume': volume, if (start > 0) 'start': start});
   }
 
   static Future<void> stopPreview() async {
     previewing.value = null;
     previewState.value = null;
-    await _call('stopPreview');
+    await _shared('stopPreview');
   }
 
   /// The phone's own tones (type alarm | ringtone | notification): `{ref, name}` or null.

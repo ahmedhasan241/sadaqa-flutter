@@ -235,6 +235,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ]),
       ),
       ],
+      if (onIOS)
+        AppCard(
+          onTap: () async {
+            await go(context, routeFor('/adhan')!);
+            _load();
+          },
+          child: Row(children: [
+            IconCircle(Icons.mosque_rounded, bg: C.goldSoft, color: C.primary),
+            const SizedBox(width: S.md),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('الأذان والمؤذن', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                Text('اختر المؤذن لكل الصلوات أو لكل صلاة', maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle),
+              ]),
+            ),
+            Icon(Icons.chevron_right_rounded, color: C.muted),
+          ]),
+        ),
       AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SwitchRow(label: 'تنبيه عند دخول وقت كل صلاة', sub: 'الفجر، الظهر (الجمعة يوم الجمعة)، العصر، المغرب، العشاء', value: v.prayers, onChanged: (x) => _update((s) => s.prayers = x)),

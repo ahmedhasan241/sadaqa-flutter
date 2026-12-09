@@ -7,7 +7,8 @@ import 'package:flutter/foundation.dart';
 bool get androidAlerts => defaultTargetPlatform == TargetPlatform.android;
 
 /// iPhone: notifications follow [Notify]'s iOS plan, and pictures are saved with «add to Photos» only.
+/// «الأذان والمؤذن» has an iPhone version: the muezzin's first half-minute is the alert's sound.
 bool get onIOS => defaultTargetPlatform == TargetPlatform.iOS;
 
 /// The screens that need [androidAlerts]; search leaves them out elsewhere.
-const androidOnlyRoutes = {'/alarms', '/adhan', '/muezzins', '/alert-sounds', '/custom-alerts', '/alert-check', '/alert-log'};
+const androidOnlyRoutes = {'/alarms', '/alert-sounds', '/custom-alerts', '/alert-check', '/alert-log'};

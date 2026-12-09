@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import 'adhan.dart';
 
 /// A muezzin whose adhan can be chosen: the one shipped in the app, or a recording from a free source
 /// (assets/data/muezzins.json, credited in «عن التطبيق»), downloaded once and played offline after.
@@ -54,6 +55,15 @@ class Muezzins {
   static String? _dir;
   static final Set<String> _have = {};
 
+  /// iPhone: Library/Sounds, where each chosen adhan's first half-minute is kept as an alert sound
+  /// (`m_ID.caf`, made by [Adhan.makeSound] when it is downloaded). The full recording stays in [_dir],
+  /// for «استمع» and for the rest of the adhan when its alert is tapped.
+  static String? _sounds;
+
+  static bool get _ios => defaultTargetPlatform == TargetPlatform.iOS;
+
+  static String _caf(String id) => 'm_$id.caf';
+
   /// Downloads in progress: id → 0..1.
   static final ValueNotifier<Map<String, double>> progress = ValueNotifier(const {});
 
@@ -68,6 +78,15 @@ class Muezzins {
       _dir = d.path;
       for (final f in d.listSync().whereType<File>()) {
         if (f.path.endsWith('.mp3') && f.lengthSync() > 20000) _have.add(f.uri.pathSegments.last);
+      }
+      if (_ios) {
+        final s = Directory('${(await getLibraryDirectory()).path}/Sounds');
+        if (!s.existsSync()) s.createSync(recursive: true);
+        _sounds = s.path;
+        for (final f in s.listSync().whereType<File>()) {
+          final n = f.uri.pathSegments.last;
+          if (n.startsWith('m_') && n.endsWith('.caf') && !n.endsWith('.tmp.caf')) _have.add(n);
+        }
       }
     } catch (e) {
       debugPrint('muezzins init failed: $e');
@@ -94,8 +113,11 @@ class Muezzins {
 
   static String _file(String id, bool fajr) => '$id${fajr ? '_fajr' : ''}.mp3';
 
-  /// Downloaded (always true for the built-in adhan)?
-  static bool has(String id) => id == bundledId || _have.contains(_file(id, false));
+  /// Downloaded (always true for the built-in adhan)? On iPhone also made into an alert sound.
+  static bool has(String id) => id == bundledId || (_have.contains(_file(id, false)) && (!_ios || _have.contains(_caf(id))));
+
+  /// iPhone: the alert sound for this muezzin (the app's own adhan.caf when his isn't here).
+  static String alertSound(String id) => id != bundledId && has(id) ? _caf(id) : 'adhan.caf';
 
   static bool hasFajr(String id) => _have.contains(_file(id, true));
 
@@ -118,9 +140,17 @@ class Muezzins {
     if (progress.value.containsKey(m.id)) return null;
     progress.value = {...progress.value, m.id: 0};
     try {
-      final err = await _get(m.url, _file(m.id, false), (p) => progress.value = {...progress.value, m.id: m.fajrUrl == null ? p : p * 0.7});
+      // A recording already here (iPhone, when its alert sound couldn't be made last time) isn't fetched again.
+      final err = _have.contains(_file(m.id, false)) ? null : await _get(m.url, _file(m.id, false), (p) => progress.value = {...progress.value, m.id: m.fajrUrl == null ? p : p * 0.7});
       if (err != null) return err;
-      if (m.fajrUrl != null) await _get(m.fajrUrl!, _file(m.id, true), (p) => progress.value = {...progress.value, m.id: 0.7 + p * 0.3});
+      if (m.fajrUrl != null && !hasFajr(m.id)) await _get(m.fajrUrl!, _file(m.id, true), (p) => progress.value = {...progress.value, m.id: 0.7 + p * 0.3});
+      if (_ios) {
+        final s = _sounds;
+        if (s == null || !await Adhan.makeSound('$_dir/${_file(m.id, false)}', '$s/${_caf(m.id)}')) {
+          return 'تعذّر تجهيز صوت الأذان، حاول مرة أخرى';
+        }
+        _have.add(_caf(m.id));
+      }
       changed.value++;
       return null;
     } finally {
@@ -170,20 +200,22 @@ class Muezzins {
   static Future<void> delete(String id) async {
     await init();
     if (id == bundledId || _dir == null) return;
-    for (final f in [_file(id, false), _file(id, true)]) {
-      final x = File('$_dir/$f');
+    for (final f in [_file(id, false), _file(id, true), if (_ios) _caf(id)]) {
+      final x = File(_path(f));
       if (x.existsSync()) x.deleteSync();
       _have.remove(f);
     }
     changed.value++;
   }
 
-  /// Megabytes taken by the downloaded recordings.
+  static String _path(String name) => name.endsWith('.caf') ? '$_sounds/$name' : '$_dir/$name';
+
+  /// Megabytes taken by the downloaded recordings (and, on iPhone, their alert sounds).
   static double usedMb() {
     if (_dir == null) return 0;
     var b = 0;
     for (final f in _have) {
-      final x = File('$_dir/$f');
+      final x = File(_path(f));
       if (x.existsSync()) b += x.lengthSync();
     }
     return b / 1048576;

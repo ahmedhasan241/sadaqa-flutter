@@ -2,10 +2,29 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sadaqa_flutter/routes.dart';
+import 'package:sadaqa_flutter/services/muezzins.dart';
 import 'package:sadaqa_flutter/util/platform.dart';
 
 /// The iPhone build: what is hidden there, and what the App Store build needs from ios/.
 void main() {
+  test('iPhone: the muezzin screens are offered, and a muezzin becomes an alert sound under 30 s', () {
+    expect(androidOnlyRoutes, isNot(contains('/adhan')));
+    expect(androidOnlyRoutes, isNot(contains('/muezzins')));
+    expect(routeFor('/adhan'), isNotNull);
+    // Not downloaded (or the app's own): the bundled adhan.caf.
+    expect(Muezzins.alertSound(Muezzins.bundledId), 'adhan.caf');
+    expect(Muezzins.alertSound('ali-ahmed-mulla'), 'adhan.caf');
+    final swift = File('ios/Runner/AppDelegate.swift').readAsStringSync();
+    expect(swift, contains('FlutterMethodChannel(name: "sadaqa/adhan"'));
+    expect(swift, contains('AdhanPlugin.register(with: registrar)'));
+    for (final m in ['preview', 'stopPreview', 'makeSound']) {
+      expect(swift, contains('case "$m":'), reason: m);
+    }
+    final adhan = File('lib/services/adhan.dart').readAsStringSync();
+    final seconds = double.parse(RegExp(r"'seconds': ([\d.]+)").firstMatch(adhan)![1]!);
+    expect(seconds, lessThan(30), reason: 'iOS plays its default sound for an alert sound of 30 s or more');
+  });
+
   test('Android-only alert screens are real routes, hidden on iPhone only', () {
     for (final r in androidOnlyRoutes) {
       expect(routeFor(r), isNotNull, reason: r);
