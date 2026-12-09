@@ -450,6 +450,7 @@ const quizEntries = <QuizEntry>[
   (title: 'اختبر ما قرأت', route: '/read-quiz', icon: Icons.fact_check_rounded, keys: ['readQuizBest'], kind: BestKind.plain, quran: true),
   (title: 'اختبر سورة', route: '/surah-test', icon: Icons.quiz_rounded, keys: ['surahTestBest'], kind: BestKind.plain, quran: true),
   (title: 'اختبر جزءًا', route: '/juz-test', icon: Icons.fact_check_rounded, keys: ['juzTestBest'], kind: BestKind.ofTen, quran: true),
+  (title: 'اختبر محفوظي', route: '/hifz-quiz', icon: Icons.psychology_alt_rounded, keys: ['hifzQuizBest'], kind: BestKind.ofTen, quran: true),
   (title: 'رتّب السور', route: '/surah-order', icon: Icons.sort_rounded, keys: ['surahOrderBest'], kind: BestKind.rounds, quran: true),
   (title: 'رتّب الآيات', route: '/ayah-order', icon: Icons.sort_rounded, keys: ['ayahOrderBest'], kind: BestKind.rounds, quran: true),
   (title: 'المتشابهات', route: '/mutashabihat', icon: Icons.compare_rounded, keys: ['mutashBest'], kind: BestKind.plain, quran: true),

@@ -4,6 +4,7 @@ import 'screens/challenges.dart';
 import 'screens/seasons.dart';
 import 'screens/hadith.dart';
 import 'screens/hifz.dart';
+import 'screens/hifz_tools.dart';
 import 'screens/hisn.dart';
 import 'screens/learn.dart';
 import 'screens/library.dart';
@@ -245,6 +246,9 @@ Widget? routeFor(String path) {
     '/juz-test' => const JuzTestScreen(),
     '/which-juz' => const WhichJuzScreen(),
     '/mistake-map' => const MistakeMapScreen(),
+    '/hifz-quiz' => const HifzQuizScreen(),
+    '/hifz-juz' => const HifzJuzScreen(),
+    '/quiz-accuracy' => const QuizAccuracyScreen(),
     '/weekly-report' => const WeeklyReportScreen(),
     '/sleep-sunnah' => const SleepSunnahScreen(),
     '/sadaqat-log' => const SadaqatLogScreen(),

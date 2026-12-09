@@ -3,13 +3,16 @@ import 'store.dart';
 
 /// What was answered in the quizzes each day, kept on the device under `quizLog` for «سجلّ الاختبارات» and
 /// «مراجعتي اليوم»: date key → n (quizzes finished), q (questions answered), r (answered right), t (the titles
-/// of the quizzes finished that day, each once).
+/// of the quizzes finished that day, each once). Beside it, under `quizTotals`, the totals of each quiz since
+/// the count began, for «دقّتي في الاختبارات»: title → n (rounds finished), q, r.
 class QuizLog {
-  static const _key = 'quizLog';
+  static const _key = 'quizLog', _totalsKey = 'quizTotals';
   /// The newest days kept.
   static const keepDays = 90;
 
   static Future<Map<String, dynamic>> all() async => Map<String, dynamic>.from(await Store.get<Map>(_key, {}));
+
+  static Future<Map<String, dynamic>> totals() async => Map<String, dynamic>.from(await Store.get<Map>(_totalsKey, {}));
 
   /// Counts a finished quiz: [asked] questions, [right] of them answered right.
   static Future<void> add(String title, int asked, int right, {DateTime? now}) async {
@@ -25,5 +28,10 @@ class QuizLog {
       log.remove(old);
     }
     await Store.set(_key, log);
+    final sums = await totals();
+    final was = sums[title] is Map ? sums[title] as Map : const {};
+    int t(String k) => (was[k] as num?)?.toInt() ?? 0;
+    sums[title] = {'n': t('n') + 1, 'q': t('q') + asked, 'r': t('r') + right};
+    await Store.set(_totalsKey, sums);
   }
 }
