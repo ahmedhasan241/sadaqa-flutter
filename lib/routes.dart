@@ -81,6 +81,7 @@ import 'screens/revise_tools.dart';
 import 'screens/custom_tools.dart';
 import 'screens/insight_tools.dart';
 import 'screens/journal_tools.dart';
+import 'screens/juz_tools.dart';
 import 'screens/routine_tools.dart';
 import 'screens/study_tools.dart';
 import 'screens/surah_tools.dart';
@@ -241,6 +242,9 @@ Widget? routeFor(String path) {
     '/custom-quiz' => const CustomQuizScreen(),
     '/week-trend' => const WeekTrendScreen(),
     '/quiz-badges' => const QuizBadgesScreen(),
+    '/juz-test' => const JuzTestScreen(),
+    '/which-juz' => const WhichJuzScreen(),
+    '/mistake-map' => const MistakeMapScreen(),
     '/weekly-report' => const WeeklyReportScreen(),
     '/sleep-sunnah' => const SleepSunnahScreen(),
     '/sadaqat-log' => const SadaqatLogScreen(),

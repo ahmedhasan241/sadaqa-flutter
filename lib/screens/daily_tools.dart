@@ -19,6 +19,9 @@ String _bare(String s) => s.replaceAll(_notLetters, '').replaceAll('ٱ', 'ا');
 
 final _counts = Expando<Map<String, int>>();
 
+/// The ayah's words (letters only) come once in the mushaf.
+bool onceInMushaf(SurahData d, String text) => ayahCounts(d)[_bare(text)] == 1;
+
 /// How many ayahs of the mushaf have each text (letters only).
 Map<String, int> ayahCounts(SurahData d) => _counts[d] ??= () {
       final out = <String, int>{};
