@@ -20,6 +20,10 @@ on:
         description: Sign and upload to App Store Connect (TestFlight)
         type: boolean
         default: false
+      export_only:
+        description: With upload on, sign and check everything but do not send it to Apple
+        type: boolean
+        default: false
   push:
     branches: [master]
     paths: ['ios/**', '.github/workflows/ios.yml']
@@ -59,7 +63,10 @@ jobs:
 
       - name: Build without signing
         if: ${{ !inputs.upload }}
-        run: flutter build ios --release --no-codesign
+        run: |
+          flutter build ios --release --config-only --no-codesign
+          ruby tool/ios_widget.rb
+          flutter build ios --release --no-codesign
 
       - name: Sign and upload
         if: ${{ inputs.upload }}
@@ -87,6 +94,8 @@ jobs:
           echo "Build number $BUILD"
           # The Mac has no certificates, so Flutter must not look for one here.
           flutter build ios --release --config-only --no-codesign --build-number "$BUILD"
+          # The home-screen widgets (ios/GharsWidget) are added to the Xcode project here.
+          ruby tool/ios_widget.rb "$(sed -n 's/^version: \(.*\)+.*$/\1/p' pubspec.yaml)" "$BUILD"
           # The archive is left unsigned: signing it would need a development profile, and Apple makes
           # one only for a team with a registered iPhone. The export below signs it for the App Store
           # with Apple's cloud-managed distribution certificate, which needs no device.
@@ -132,6 +141,22 @@ jobs:
               exit 1
             fi
           done
+          # The widgets read what the app writes into the App Group: both signatures must carry it.
+          APPEX="$APP/PlugIns/GharsWidget.appex"
+          echo "::group::Signature of the widget extension"
+          ls "$APP/PlugIns" || true
+          codesign -d --entitlements - --xml "$APPEX" > "$RUNNER_TEMP/ent-widget.plist" 2>/dev/null || true
+          plutil -p "$RUNNER_TEMP/ent-widget.plist" || true
+          echo "::endgroup::"
+          for f in "$RUNNER_TEMP/ent.plist" "$RUNNER_TEMP/ent-widget.plist"; do
+            if ! grep -q "group.com.sadaqa.ghars" "$f"; then
+              echo "::warning::$(basename "$f") has no App Group: the widgets would show no data."
+            fi
+          done
+          if [ "${{ inputs.export_only }}" = "true" ]; then
+            echo "### Signed and checked build $BUILD (not uploaded)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/export-upload.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
           rm -f "$KEY"

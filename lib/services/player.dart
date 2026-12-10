@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show MethodChannel;
@@ -201,14 +202,16 @@ class Player {
 
   static const _widgetCh = MethodChannel('sadaqa/widget');
 
-  /// Writes what plays for the home-screen widget (Android: NowPlayingWidget.kt) and asks it to redraw.
+  /// Writes what plays for the home-screen widget and asks it to redraw. Android's NowPlayingWidget.kt
+  /// reads the store; the iPhone's (ios/GharsWidget) gets the same JSON over the channel.
   static Future<void> _widget() async {
     if (_callerDriven) return; // single ayahs and adhkar clips don't take the widget
     final t = current.value;
-    await Store.set('nowPlaying', t == null ? null : {'title': t.title, 'subtitle': t.subtitle, 'playing': audio.playing, 'live': t.live});
+    final np = t == null ? null : {'title': t.title, 'subtitle': t.subtitle, 'playing': audio.playing, 'live': t.live};
+    await Store.set('nowPlaying', np);
     try {
-      await _widgetCh.invokeMethod('playing');
-    } catch (_) {} // iPhone, or no widget: nothing to do
+      await _widgetCh.invokeMethod('playing', np == null ? null : jsonEncode(np));
+    } catch (_) {} // no widget: nothing to do
   }
 
   static bool _wired = false;

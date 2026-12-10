@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/services.dart';
 import '../util/ar.dart';
 import 'prayer.dart';
@@ -15,7 +16,7 @@ class HomeWidget {
       final off = await Prayer.hijriOffset();
       final now = DateTime.now();
       final days = [for (var i = 0; i < 30; i++) Prayer.dayFor(c, now.add(Duration(days: i)), hijriOffset: off)];
-      await Store.set('widgetData', {
+      final data = {
         'city': c.name,
         'days': [
           for (final d in days)
@@ -24,8 +25,9 @@ class HomeWidget {
               'h': '${weekdays[d.weekday]} ${toAr(d.hijriDay)} ${hijriMonths[d.hijriMonth - 1]}',
             },
         ],
-      });
-      await _ch.invokeMethod('update');
+      };
+      await Store.set('widgetData', data);
+      await _ch.invokeMethod('update', jsonEncode(data)); // Android reads the store; the iPhone gets it here
     } catch (_) {
       // Not on Android, or no widget on the home screen: nothing to do.
     }

@@ -2,6 +2,7 @@ import AVFoundation
 import Flutter
 import UIKit
 import UserNotifications
+import WidgetKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -19,6 +20,9 @@ import UserNotifications
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AdhanPlugin") {
       AdhanPlugin.register(with: registrar)
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "WidgetPlugin") {
+      WidgetPlugin.register(with: registrar)
     }
   }
 }
@@ -186,5 +190,38 @@ final class AdhanPlugin: NSObject, FlutterPlugin {
   private static func write(_ buffer: AVAudioPCMBuffer, to url: URL, settings: [String: Any]) throws {
     let file = try AVAudioFile(forWriting: url, settings: settings, commonFormat: .pcmFormatFloat32, interleaved: false)
     try file.write(from: buffer)
+  }
+}
+
+/// The iPhone side of «sadaqa/widget» (lib/services/home_widget.dart, lib/services/player.dart): the app
+/// hands over the prayer times and what plays, as JSON text, for the home-screen widgets (ios/GharsWidget),
+/// which read them from the App Group they share with the app.
+final class WidgetPlugin: NSObject, FlutterPlugin {
+  static let group = "group.com.sadaqa.ghars"
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "sadaqa/widget", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(WidgetPlugin(), channel: channel)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    let key: String
+    switch call.method {
+    case "update": key = "widgetData"
+    case "playing": key = "nowPlaying"
+    default:
+      result(FlutterMethodNotImplemented)
+      return
+    }
+    let defaults = UserDefaults(suiteName: WidgetPlugin.group)
+    if let json = call.arguments as? String {
+      defaults?.set(json, forKey: key)
+    } else {
+      defaults?.removeObject(forKey: key)
+    }
+    if #available(iOS 14.0, *) {
+      WidgetCenter.shared.reloadTimelines(ofKind: key == "widgetData" ? "GharsPrayer" : "GharsPlaying")
+    }
+    result(nil)
   }
 }
