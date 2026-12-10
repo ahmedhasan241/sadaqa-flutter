@@ -43,7 +43,11 @@ jobs:
           ls -d /Applications/Xcode*.app
           X="$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -viE 'beta|rc' | sort -V | tail -1 || true)"
           [ -n "$X" ] || X="$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1 || true)"
-          if [ -z "$X" ]; then echo "::error::No Xcode 27 on this runner image"; exit 1; fi
+          if [ -z "$X" ]; then
+            # The macos-26 image has no Xcode 27 yet: keep the image's default Xcode until it does.
+            echo "::warning::No Xcode 27 on this runner image yet; building with the default Xcode"
+            exit 0
+          fi
           sudo xcode-select -s "$X/Contents/Developer"
 
       - name: Versions
