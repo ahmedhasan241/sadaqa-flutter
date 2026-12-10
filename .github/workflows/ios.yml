@@ -103,6 +103,15 @@ jobs:
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive
+          # An unsigned archive carries no entitlements, so the export below would sign it without the
+          # App Group the widgets share with the app. A local (ad-hoc) signature with each target's
+          # entitlements puts them in; the export then asks Apple for profiles that include them.
+          ARC_APP="$(ls -d "$RUNNER_TEMP"/Runner.xcarchive/Products/Applications/*.app)"
+          for f in "$ARC_APP"/Frameworks/*; do codesign --force --sign - "$f"; done
+          if [ -d "$ARC_APP/PlugIns/GharsWidget.appex" ]; then
+            codesign --force --sign - --entitlements ios/GharsWidget/GharsWidget.entitlements "$ARC_APP/PlugIns/GharsWidget.appex"
+          fi
+          codesign --force --sign - --entitlements ios/Runner/Runner.entitlements "$ARC_APP"
           options() {
           cat > "$RUNNER_TEMP/export-$1.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
