@@ -6,6 +6,7 @@ import 'screens/hadith.dart';
 import 'screens/hifz.dart';
 import 'screens/hifz_tools.dart';
 import 'screens/plan_tools.dart';
+import 'screens/calm_tools.dart';
 import 'screens/hisn.dart';
 import 'screens/learn.dart';
 import 'screens/library.dart';
@@ -270,6 +271,8 @@ Widget? routeFor(String path) {
     '/quiz-accuracy' => const QuizAccuracyScreen(),
       '/hifz-plan' => const HifzPlanScreen(),
       '/juz-start' => const JuzStartScreen(),
+      '/calm' => const CalmScreen(),
+      '/blessings' => const BlessingsScreen(),
     '/weekly-report' => const WeeklyReportScreen(),
     '/sleep-sunnah' => const SleepSunnahScreen(),
     '/sadaqat-log' => const SadaqatLogScreen(),

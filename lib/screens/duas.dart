@@ -476,6 +476,8 @@ const searchPlaces = <(String, String, IconData, String)>[
   ('اختبر محفوظي', 'اختبر محفوظي اختبار في ما حفظت مراجعه الحفظ تسميع المحفوظ', Icons.psychology_alt_rounded, '/hifz-quiz'),
   ('حفظي بالأجزاء', 'حفظي بالاجزاء كم حفظت من كل جزء تقدم الحفظ اجزاء مكتمله', Icons.view_week_rounded, '/hifz-juz'),
   ('خطة الحفظ', 'خطه الحفظ كم يوما احتاج لحفظ جزء او القران ورد الحفظ اليومي موعد الختم', Icons.event_available_rounded, '/hifz-plan'),
+  ('لحظة سكينة', 'لحظه سكينه تنفس هدوء استرخاء قلق توتر ذكر', Icons.spa_rounded, '/calm'),
+  ('نعم اليوم', 'نعم اليوم الحمد الشكر امتنان دفتر النعم اكتب ثلاث نعم', Icons.favorite_rounded, '/blessings'),
   ('الإذاعات', 'اذاعه راديو بث مباشر', Icons.radio_rounded, '/radio'),
   ('البودكاست', 'بودكاست حلقات استماع', Icons.podcasts_rounded, '/podcasts'),
   ('قنوات ودروس يوتيوب', 'دروس محاضرات يوتيوب فيديو مشايخ علماء قنوات قراء برامج اشتراك', Icons.smart_display_rounded, '/youtube'),

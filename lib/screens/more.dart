@@ -177,6 +177,8 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFF5A6F2C), Color(0xFF3F501E)], icon: Icons.park_rounded, label: 'غِراس الجنة', onTap: () => go(context, routeFor('/garden')!)),
           Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.all_inclusive_rounded, label: 'أعمالٌ يجري أجرها', onTap: () => go(context, routeFor('/lasting-deeds')!)),
           Tile(colors: const [Color(0xFF3F5527), Color(0xFF364820)], icon: Icons.volunteer_activism_rounded, label: 'سجلّ صدقاتي', onTap: () => go(context, routeFor('/sadaqat-log')!)),
+          Tile(colors: const [Color(0xFF2D6680), Color(0xFF23556B)], icon: Icons.spa_rounded, label: 'لحظة سكينة', onTap: () => go(context, routeFor('/calm')!)),
+          Tile(colors: const [Color(0xFF984B29), Color(0xFF874023)], icon: Icons.favorite_rounded, label: 'نِعَم اليوم', onTap: () => go(context, routeFor('/blessings')!)),
         ]),
         ('القرآن الكريم', 'more-quran', 6, [
           Tile(colors: const [Color(0xFF557A2E), Color(0xFF2E4A17)], icon: Icons.menu_book_rounded, label: 'المصحف', onTap: () => go(context, const MushafScreen())),

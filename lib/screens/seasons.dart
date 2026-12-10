@@ -7,6 +7,7 @@ import '../services/seasons.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/share_card.dart';
+import '../widgets/live_countdown.dart';
 import '../widgets/ui.dart';
 import 'plans.dart';
 
@@ -338,19 +339,11 @@ class _RamadanScreenState extends State<RamadanScreen> {
   Map? seasons;
   Map<String, List<String>> log = {};
   int offset = 0;
-  Timer? timer;
 
   @override
   void initState() {
     super.initState();
     _load();
-    timer = Timer.periodic(const Duration(seconds: 1), (_) => mounted ? setState(() {}) : null);
-  }
-
-  @override
-  void dispose() {
-    timer?.cancel();
-    super.dispose();
   }
 
   Future<void> _load() async {
@@ -367,7 +360,6 @@ class _RamadanScreenState extends State<RamadanScreen> {
     final info = ramadanInfo(offset);
     final ram = c['ramadan'];
     final last10 = info.during && info.day >= 20;
-    final left = info.start.difference(DateTime.now());
     final dailyRam = (ram['acts'] as List).where((a) => a['daily'] == true).toList();
     final done = doneOn(log, 'ramadan');
     Widget box(int v, String l) => Expanded(
@@ -388,7 +380,13 @@ class _RamadanScreenState extends State<RamadanScreen> {
           kicker: 'العدّ التنازلي',
           title: info.eid ? 'عيد مبارك 🎉' : 'اقترب رمضان',
           subtitle: 'يبدأ تقريبًا ${weekdays[info.start.weekday % 7]} ${toAr(info.start.day)} ${gregMonths[info.start.month - 1]} — حسب تقويم أم القرى، وقد يختلف يومًا حسب بلدك',
-          child: left.isNegative ? null : Row(children: [box(left.inDays, 'يوم'), box(left.inHours % 24, 'ساعة'), box(left.inMinutes % 60, 'دقيقة'), box(left.inSeconds % 60, 'ثانية')]),
+          // Only the four boxes tick each second, not the whole page.
+          child: info.start.isBefore(DateTime.now())
+              ? null
+              : Ticking(builder: (_) {
+                  final left = info.start.difference(DateTime.now());
+                  return Row(children: [box(left.inDays, 'يوم'), box(left.inHours % 24, 'ساعة'), box(left.inMinutes % 60, 'دقيقة'), box(left.inSeconds % 60, 'ثانية')]);
+                }),
         ),
       if (info.during) ...[
         const SectionTitle('يومك في رمضان'),

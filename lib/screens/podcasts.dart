@@ -77,7 +77,7 @@ class PodcastCover extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: Stack(children: [
-        p['image'] != null ? Image.network(p['image'], width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, _, _) => ph) : ph,
+        p['image'] != null ? Image.network(p['image'], width: size, height: size, fit: BoxFit.cover, cacheWidth: (size * 3).round(), errorBuilder: (_, _, _) => ph) : ph,
         if (p['video'] == 1 || p['video'] == true)
           PositionedDirectional(
             top: 6,
@@ -155,7 +155,7 @@ class EpisodeRow extends StatelessWidget {
         ClipRRect(
           borderRadius: BorderRadius.circular(10),
           child: e['image'] != null
-              ? Image.network(e['image'], width: 64, height: 64, fit: BoxFit.cover, errorBuilder: (_, _, _) => _ph())
+              ? Image.network(e['image'], width: 64, height: 64, fit: BoxFit.cover, cacheWidth: 192, errorBuilder: (_, _, _) => _ph())
               : _ph(),
         ),
         const SizedBox(width: S.md),
@@ -508,7 +508,7 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: p['image'] != null
-                ? Image.network(p['image'], width: 60, height: 60, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox(width: 60, height: 60))
+                ? Image.network(p['image'], width: 60, height: 60, fit: BoxFit.cover, cacheWidth: 180, errorBuilder: (_, _, _) => const SizedBox(width: 60, height: 60))
                 : Container(width: 60, height: 60, color: C.primarySoft, child: Icon(Icons.podcasts_rounded, color: C.primary)),
           ),
           const SizedBox(width: S.md),
@@ -611,7 +611,7 @@ class _PodcastScreenState extends State<PodcastScreen> {
           Row(children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(14),
-              child: p['image'] != null ? Image.network(p['image'], width: 88, height: 88, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox(width: 88)) : const SizedBox(width: 88, height: 88),
+              child: p['image'] != null ? Image.network(p['image'], width: 88, height: 88, fit: BoxFit.cover, cacheWidth: 264, errorBuilder: (_, _, _) => const SizedBox(width: 88)) : const SizedBox(width: 88, height: 88),
             ),
             const SizedBox(width: S.md),
             Expanded(
@@ -696,7 +696,7 @@ class _PodcastSearchScreenState extends State<PodcastSearchScreen> {
         child: Row(children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
-            child: image != null ? Image.network(image, width: 52, height: 52, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox(width: 52)) : const SizedBox(width: 52, height: 52),
+            child: image != null ? Image.network(image, width: 52, height: 52, fit: BoxFit.cover, cacheWidth: 156, errorBuilder: (_, _, _) => const SizedBox(width: 52)) : const SizedBox(width: 52, height: 52),
           ),
           const SizedBox(width: S.md),
           Expanded(

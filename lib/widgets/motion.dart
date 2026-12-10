@@ -210,11 +210,14 @@ class _LoopState extends State<Loop> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
+  // v1.55: its own layer, so a bobbing icon repaints only itself and not the card or list around it.
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-        animation: c,
-        child: widget.child,
-        builder: (ctx, child) => widget.builder(ctx, widget.reverse ? Curves.easeInOutSine.transform(c.value) : c.value, child),
+  Widget build(BuildContext context) => RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: c,
+          child: widget.child,
+          builder: (ctx, child) => widget.builder(ctx, widget.reverse ? Curves.easeInOutSine.transform(c.value) : c.value, child),
+        ),
       );
 }
 
@@ -297,24 +300,53 @@ class Pop extends StatelessWidget {
 }
 
 /// A band of light that sweeps across its parent every few seconds (clip the parent).
-class Shine extends StatelessWidget {
+/// v1.55: it rests on a timer between sweeps, so no frames are drawn while nothing moves (the old
+/// version ran a 60 fps loop the whole time and drew an empty box most of it).
+class Shine extends StatefulWidget {
   final int everyMs, delayMs;
   final double opacity;
   const Shine({super.key, this.everyMs = 4200, this.delayMs = 0, this.opacity = 0.35});
   @override
+  State<Shine> createState() => _ShineState();
+}
+
+class _ShineState extends State<Shine> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer(Duration(milliseconds: widget.delayMs + widget.everyMs), _sweep);
+  }
+
+  void _sweep() {
+    if (!mounted) return;
+    final still = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    // Only sweep while this screen is the one in front (tickers are off for covered routes).
+    if (!still && TickerMode.valuesOf(context).enabled) c.forward(from: 0);
+    _t = Timer(Duration(milliseconds: widget.everyMs + 1100), _sweep);
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final total = everyMs + 1100;
+    final opacity = widget.opacity;
     return Positioned.fill(
       child: IgnorePointer(
-        child: LayoutBuilder(builder: (context, box) {
+        child: RepaintBoundary(
+          child: LayoutBuilder(builder: (context, box) {
           final w = box.maxWidth, band = math.max(60.0, w * 0.35);
-          return Loop(
-            period: Duration(milliseconds: total),
-            delay: Duration(milliseconds: delayMs),
-            reverse: false,
-            builder: (_, t, _) {
-              // Rest for most of the cycle, then sweep.
-              final p = ((t * total - everyMs) / 1100).clamp(0.0, 1.0);
+          return AnimatedBuilder(
+            animation: c,
+            builder: (_, _) {
+              final p = c.value;
               if (p <= 0 || p >= 1) return const SizedBox.shrink();
               final x = -band * 1.5 + (w + band * 2) * Curves.easeInOut.transform(p);
               return Stack(clipBehavior: Clip.none, children: [
@@ -335,7 +367,8 @@ class Shine extends StatelessWidget {
               ]);
             },
           );
-        }),
+          }),
+        ),
       ),
     );
   }

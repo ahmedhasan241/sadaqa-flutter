@@ -134,7 +134,7 @@ class VideoRow extends StatelessWidget {
         child: Row(children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
-            child: Image.network('https://i.ytimg.com/vi/$id/mqdefault.jpg', width: 112, height: 63, fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(width: 112, height: 63, color: C.roseSoft)),
+            child: Image.network('https://i.ytimg.com/vi/$id/mqdefault.jpg', width: 112, height: 63, fit: BoxFit.cover, cacheWidth: 336, errorBuilder: (_, _, _) => Container(width: 112, height: 63, color: C.roseSoft)),
           ),
           const SizedBox(width: S.md),
           Expanded(
