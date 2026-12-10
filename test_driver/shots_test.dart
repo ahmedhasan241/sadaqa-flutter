@@ -16,9 +16,20 @@ const shots = [
   ('08-deceased', '/deceased'),
   ('09-kids', '/kids'),
   ('10-tasbih', '/tasbih'),
+  ('11-kin', '/kin'),
+  ('12-calm', '/calm'),
 ];
 
+/// On Android (the Google Play pictures) set ADB_SERIAL to the emulator's serial, e.g.
+/// `ADB_SERIAL=emulator-5554 flutter drive ... -d emulator-5554`; the shots are taken with adb.
+Future<void> _adbShot(String serial, String file) async {
+  final r = await Process.run('adb', ['-s', serial, 'exec-out', 'screencap', '-p'], stdoutEncoding: null);
+  if (r.exitCode != 0) throw Exception('screencap failed: ${r.stderr}');
+  File(file).writeAsBytesSync(r.stdout as List<int>);
+}
+
 Future<void> main() async {
+  final adb = Platform.environment['ADB_SERIAL'];
   final udid = Platform.environment['SIM_UDID'] ?? 'booted';
   final out = Directory(Platform.environment['SHOTS_DIR'] ?? 'screenshots')..createSync(recursive: true);
   final driver = await FlutterDriver.connect();
@@ -28,6 +39,11 @@ Future<void> main() async {
     await Future<void>.delayed(const Duration(seconds: 6));
     for (final (name, route) in shots) {
       await driver.requestData(route);
+      if (adb != null) {
+        await _adbShot(adb, '${out.path}/$name.png');
+        stdout.writeln('saved $name ($route)');
+        continue;
+      }
       final r = await Process.run('xcrun', ['simctl', 'io', udid, 'screenshot', '--type=png', '${out.path}/$name.png']);
       if (r.exitCode != 0) throw Exception('screenshot $name failed: ${r.stderr}');
       stdout.writeln('saved $name ($route)');

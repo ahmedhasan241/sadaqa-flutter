@@ -21,6 +21,15 @@ Future<void> main() async {
   Player.wire();
   await Appearance.load();
   await Store.set('lastPage', 562); // al-Mulk, its title at the top of the page
+  // «صلة الرحم» with a few sample relatives, so its picture shows what the page does.
+  String ago(int days) => DateTime.now().subtract(Duration(days: days)).toIso8601String().substring(0, 10);
+  await Store.set('kin', [
+    {'id': 's1', 'name': 'أمي', 'rel': 'أم', 'every': 7, 'log': [ago(9), ago(1)]},
+    {'id': 's2', 'name': 'جدتي', 'rel': 'جدة', 'every': 7, 'log': [ago(16), ago(9)]},
+    {'id': 's3', 'name': 'خالتي فاطمة', 'rel': 'خالة', 'every': 14, 'log': [ago(17)]},
+    {'id': 's4', 'name': 'أخي محمد', 'rel': 'أخ', 'every': 7, 'log': [ago(10), ago(3)]},
+    {'id': 's5', 'name': 'عمي محمود', 'rel': 'عم', 'every': 30, 'log': [ago(12)]},
+  ]);
   await Prayer.setCity(const City('مكة المكرمة', 'SA', 21.4225, 39.8262));
   await loadRecentTiles();
   runApp(const SadaqaApp());
