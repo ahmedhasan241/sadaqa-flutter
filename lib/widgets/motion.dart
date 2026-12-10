@@ -22,6 +22,7 @@ final _routeOpened = Expando<DateTime>();
 class _FadeInState extends State<FadeIn> with SingleTickerProviderStateMixin {
   late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
   late final Animation<double> a = CurvedAnimation(parent: c, curve: Curves.easeOutQuart);
+  late final Animation<double> fade = CurvedAnimation(parent: c, curve: const Interval(0, 0.55));
   bool started = false, tardy = false;
 
   @override
@@ -52,13 +53,14 @@ class _FadeInState extends State<FadeIn> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     if (MediaQuery.of(context).disableAnimations) return widget.child;
-    return AnimatedBuilder(
-      animation: a,
-      builder: (_, child) => Opacity(
-        opacity: (c.value / 0.55).clamp(0.0, 1.0),
-        child: Transform.translate(offset: Offset(0, (tardy ? 8 : 22) * (1 - a.value)), child: Transform.scale(scale: (tardy ? 0.99 : 0.96) + (tardy ? 0.01 : 0.04) * a.value, child: child)),
+    // FadeTransition changes the layer's opacity without rebuilding, and draws nothing extra once opaque.
+    return FadeTransition(
+      opacity: fade,
+      child: AnimatedBuilder(
+        animation: a,
+        builder: (_, child) => Transform.translate(offset: Offset(0, (tardy ? 8 : 22) * (1 - a.value)), child: Transform.scale(scale: (tardy ? 0.99 : 0.96) + (tardy ? 0.01 : 0.04) * a.value, child: child)),
+        child: widget.child,
       ),
-      child: widget.child,
     );
   }
 }

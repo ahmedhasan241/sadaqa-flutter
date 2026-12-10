@@ -74,8 +74,19 @@ class QuranTools {
   static Future<String> ayahAudioUrl(int s, int a) async => 'https://cdn.islamic.network/quran/audio/128/ar.alafasy/${await globalAyah(s, a)}.mp3';
 
   /// Tafsir of one page ({"s:a": text}), fetched once and kept on the phone.
-  static Future<Map<String, String>> tafsirPage(int page, String edition) async {
+  /// One load per page and edition while the app is open: the tafsir sheet rebuilds often, and the
+  /// same future keeps it from fetching again or flickering.
+  static final _tafsirPages = <String, Future<Map<String, String>>>{};
+
+  static Future<Map<String, String>> tafsirPage(int page, String edition) {
     final key = 'tafsirp-$edition-$page';
+    return _tafsirPages[key] ??= _tafsirPage(key, page, edition)..catchError((Object _) {
+      _tafsirPages.remove(key); // try again next time
+      return <String, String>{};
+    });
+  }
+
+  static Future<Map<String, String>> _tafsirPage(String key, int page, String edition) async {
     final cached = await Store.get<Map?>(key, null);
     if (cached != null) return Map<String, String>.from(cached);
     final r = await http.get(Uri.parse('https://api.alquran.cloud/v1/page/$page/$edition')).timeout(const Duration(seconds: 20));

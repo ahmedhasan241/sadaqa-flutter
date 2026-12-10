@@ -27,11 +27,16 @@ final navKey = GlobalKey<NavigatorState>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Crash.install();
-  await Notify.init();
-  await Player.init();
-  Player.wire();
-  await Appearance.load();
-  await loadRecentTiles();
+  // The look and the recent tiles load while the audio service and the reminders start (the adhan
+  // a tapped alert goes on with needs the audio service, so reminders wait for it).
+  await Future.wait([
+    Player.init().then((_) {
+      Player.wire();
+      return Notify.init();
+    }),
+    Appearance.load(),
+    loadRecentTiles(),
+  ]);
   runApp(const SadaqaApp());
   Player.restore(); // the last surah or episode is back on the bar, paused where it stopped
   Review.noteOpen(); // counts days of use, so the rating prompt never comes too early

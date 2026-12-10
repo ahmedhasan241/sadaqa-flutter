@@ -11,6 +11,10 @@ class Store {
   /// whole settings file over the platform channel hundreds of times when a screen opened (iPhone lag).
   static DateTime _reloaded = DateTime.fromMillisecondsSinceEpoch(0);
   static Future<void>? _reloading;
+
+  /// Writes made while a reload is on its way: the reload brings back the values from before them, so they
+  /// are put back once it lands (a score saved as the quiz log was read showed the old one for seconds).
+  static final _during = <String, String>{};
   static const _fresh = Duration(seconds: 3);
 
   /// Read everything again on the next [get] (the app came back to the front).
@@ -19,9 +23,16 @@ class Store {
   static Future<SharedPreferences> _fresher() async {
     final p = await _prefs;
     if (DateTime.now().difference(_reloaded) > _fresh) {
-      _reloading ??= p.reload().whenComplete(() {
+      _reloading ??= p.reload().then((_) async {
+        final again = Map.of(_during);
+        _during.clear();
+        for (final e in again.entries) {
+          await p.setString(e.key, e.value);
+        }
+      }).whenComplete(() {
         _reloaded = DateTime.now();
         _reloading = null;
+        _during.clear();
       });
       await _reloading;
     }
@@ -39,5 +50,10 @@ class Store {
     }
   }
 
-  static Future<void> set(String key, Object? value) async => (await _prefs).setString(key, jsonEncode(value));
+  static Future<void> set(String key, Object? value) async {
+    final raw = jsonEncode(value);
+    final p = await _prefs;
+    if (_reloading != null) _during[key] = raw; // checked once the store is open: a reload may have begun meanwhile
+    await p.setString(key, raw);
+  }
 }
