@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="prayer_widget_description">الصلاة القادمة والعدّ التنازلي ومواقيت اليوم</string>
+    <string name="now_playing_widget_description">ما يُتلى الآن مع أزرار التشغيل والسابق والتالي</string>
 </resources>

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../services/prayer.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import 'live_countdown.dart';
 import 'motion.dart';
 
 /// Colours of the sky behind the arch: they follow the time of day (dawn, day, golden hour, night).
@@ -166,8 +167,9 @@ class PrayerHero extends StatelessWidget {
                           child: Column(mainAxisSize: MainAxisSize.min, children: [
                             const Text('متبقٍّ', style: TextStyle(color: C.onPrimaryMuted, fontSize: 12)),
                             FittedBox(
-                              child: Text(
-                                countdown(left),
+                              child: LiveCountdown(
+                                to: nextAt,
+                                format: countdown,
                                 textDirection: TextDirection.ltr,
                                 style: TextStyle(
                                   color: soon ? const Color(0xFFFFE3CF) : Colors.white,
@@ -215,7 +217,13 @@ class PrayerHero extends StatelessWidget {
                             child: Row(mainAxisSize: MainAxisSize.min, children: [
                               Pulse(child: Icon(Icons.check_circle_outline_rounded, color: C.goldOnDark, size: 18)),
                               const SizedBox(width: 6),
-                              Text('حان وقت ${prayerNames[dueKey]}، اضغط هنا إذا صلّيت', maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                              // Narrow phones and large text: the line shrinks instead of running off the chip.
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text('حان وقت ${prayerNames[dueKey]}، اضغط هنا إذا صلّيت', maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                                ),
+                              ),
                             ]),
                           ),
                         ),

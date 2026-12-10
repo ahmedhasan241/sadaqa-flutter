@@ -113,6 +113,24 @@ Widget? routeFor(String path) {
   if (p.startsWith('/plans/')) return PlanScreen(id: p.substring(7));
   if (p.startsWith('/seasons/')) return SeasonScreen(id: p.substring(9));
   if (p == '/feelings') return FeelingsScreen(initial: Uri.parse(path).queryParameters['f']);
+  // What the player bar opens: the reciter or the podcast of what plays.
+  if (p == '/reciter') {
+    final q = Uri.parse(path).queryParameters;
+    return ReciterById(id: q['id'] ?? '', moshafId: int.tryParse(q['m'] ?? ''));
+  }
+  if (p == '/podcast') {
+    final id = int.tryParse(Uri.parse(path).queryParameters['id'] ?? '');
+    return id == null ? const PodcastsScreen() : PodcastScreen(id: id);
+  }
+  // What the player bar opens: the reciter or the podcast of what plays.
+  if (p == '/reciter') {
+    final q = Uri.parse(path).queryParameters;
+    return ReciterById(id: q['id'] ?? '', moshafId: int.tryParse(q['m'] ?? ''));
+  }
+  if (p == '/podcast') {
+    final id = int.tryParse(Uri.parse(path).queryParameters['id'] ?? '');
+    return id == null ? const PodcastsScreen() : PodcastScreen(id: id);
+  }
   return switch (p) {
     '/tasbih' => const TasbihScreen(),
     '/garden' => const GardenScreen(),

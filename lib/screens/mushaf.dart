@@ -327,7 +327,7 @@ class _MushafScreenState extends State<MushafScreen> {
               await _stopRecite();
               final r = await Reciters.choice();
               final s = ((q!['pages'] as List)[page - 1] as List).first[0] as int;
-              final tracks = [for (var n = s; n <= 114; n++) Track(id: 'mushaf-$n', title: surahName(n), subtitle: r['name'], url: surahUrl(r['server'], n))];
+              final tracks = [for (var n = s; n <= 114; n++) Track(id: 'mushaf-$n', title: surahName(n), subtitle: r['name'], url: surahUrl(r['server'], n), route: '/mushaf')];
               await Player.play(tracks.first, queue: tracks);
             }),
             const SizedBox(height: S.sm),

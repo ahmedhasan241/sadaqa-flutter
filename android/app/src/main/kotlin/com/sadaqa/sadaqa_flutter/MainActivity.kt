@@ -54,6 +54,9 @@ class MainActivity : AudioServiceActivity() {
             if (call.method == "update") {
                 PrayerWidget.updateAll(applicationContext)
                 result.success(null)
+            } else if (call.method == "playing") {
+                NowPlayingWidget.updateAll(applicationContext)
+                result.success(null)
             } else {
                 result.notImplemented()
             }

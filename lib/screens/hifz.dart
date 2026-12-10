@@ -260,6 +260,7 @@ class _HifzSessionState extends State<HifzSession> {
             title: 'حفظ: ${shortSurah(name)} — آية ${toAr(x)} (${toAr(k)}/${toAr(reps)})',
             subtitle: '${r.$2} · المقطع ${toAr(round)}/${(cfg!['rangeRepeat'] as num) >= 99 ? '∞' : toAr(rounds)}',
             url: 'https://cdn.islamic.network/quran/audio/${r.$3}/${r.$1}/${start + x}.mp3',
+            route: '/hifz',
           ));
         }
       }

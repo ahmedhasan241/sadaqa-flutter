@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
+import '../data/repo.dart';
 import 'store.dart';
 
 class Moshaf {
@@ -108,7 +108,7 @@ Moshaf _bundled(Map m, int id) => Moshaf(id, '${m['name']}', '${m['server'] ?? '
 /// radio sheikhs…), bundled with the app: `assets/data/extra_reciters.json` (Internet Archive, TvQuran and
 /// the reciter's own site; only the surahs whose files were checked).
 Future<List<Reciter>> extraReciters() async {
-  final j = jsonDecode(await rootBundle.loadString('assets/data/extra_reciters.json')) as Map;
+  final j = await Repo.load('extra_reciters') as Map; // decoded once, off the UI thread
   var id = 800000;
   return [
     for (final r in j['reciters'] as List)
@@ -119,7 +119,7 @@ Future<List<Reciter>> extraReciters() async {
 /// Recitations in another riwaya by reciters mp3quran already has (al-Juhani, Yusuf bin Nuh… in ad-Duri
 /// 'an Abi 'Amr), from `attach` in `assets/data/extra_reciters.json`: `to` is the reciter's mp3quran id.
 Future<List<(String to, String name, Moshaf moshaf)>> attachedRecitations() async {
-  final j = jsonDecode(await rootBundle.loadString('assets/data/extra_reciters.json')) as Map;
+  final j = await Repo.load('extra_reciters') as Map; // decoded once, off the UI thread
   var id = 850000;
   return [
     for (final a in (j['attach'] as List? ?? const []))

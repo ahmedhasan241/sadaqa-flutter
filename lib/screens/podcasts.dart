@@ -127,7 +127,7 @@ void playEpisode(BuildContext context, Map e) {
   if ((e['videoId'] as String?)?.isNotEmpty == true) {
     go(context, WatchScreen(videoId: e['videoId'], title: e['title'], channel: e['podcastTitle'] ?? ''));
   } else {
-    Player.play(Track(id: 'ep-${e['id']}', title: e['title'], subtitle: e['podcastTitle'] ?? '', url: e['audioUrl']));
+    Player.play(Track(id: 'ep-${e['id']}', title: e['title'], subtitle: e['podcastTitle'] ?? '', url: e['audioUrl'], route: e['podcastId'] == null ? '/podcasts' : '/podcast?id=${e['podcastId']}'));
   }
 }
 

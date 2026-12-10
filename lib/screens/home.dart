@@ -17,6 +17,7 @@ import '../util/ar.dart';
 import '../util/platform.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import '../widgets/motion.dart';
+import '../widgets/live_countdown.dart';
 import '../widgets/prayer_hero.dart';
 import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
@@ -94,8 +95,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }, onError: (_) {});
     Prayer.changed.addListener(_load);
     WidgetsBinding.instance.addObserver(this);
-    timer = Timer.periodic(const Duration(seconds: 1), (_) => mounted ? setState(() {}) : null);
+    // The countdowns tick by themselves (LiveCountdown). The rest of the screen is rebuilt once a minute,
+    // or right when the next prayer or an iqama comes, and only while it is on screen.
+    timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || !TickerMode.valuesOf(context).enabled) return;
+      final n = DateTime.now();
+      final b = _boundary;
+      if (n.minute != _builtMinute || (b != null && !n.isBefore(b))) setState(() {});
+    });
   }
+
+  /// The minute the screen was last built in, and the next moment it must change (a prayer or an iqama).
+  int _builtMinute = -1;
+  DateTime? _boundary;
 
   /// Back in the app: a «صلّيت» button pressed in the notification (or a new day) changed what to show.
   @override
@@ -325,6 +337,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }
       if (prayed.contains(dueKey)) dueKey = null;
     }
+    _builtMinute = now.minute;
+    _boundary = [nextAt, iqAt].whereType<DateTime>().fold<DateTime?>(null, (a, x) => a == null || x.isBefore(a) ? x : a);
     final span = (prevAt != null && nextAt != null) ? nextAt.difference(prevAt).inSeconds : 0;
     final progress = span > 0 ? now.difference(prevAt!).inSeconds / span : 0.0;
 
@@ -407,7 +421,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             ),
             if (iqKey != null && !prayed.contains(iqKey)) ...[
-              _IqamaCard(prayer: prayerNames[iqKey]!, left: iqAt!.difference(now), progress: now.difference(iqFrom!).inSeconds / (_iq(iqKey) * 60), onTap: () => _iqamaSheet(iqKey!)),
+              _IqamaCard(prayer: prayerNames[iqKey]!, at: iqAt!, progress: now.difference(iqFrom!).inSeconds / (_iq(iqKey) * 60), onTap: () => _iqamaSheet(iqKey!)),
               const SizedBox(height: S.md),
             ] else
               const SizedBox(height: S.sm),
@@ -916,14 +930,13 @@ class _ZikrCard extends StatelessWidget {
 /// The few minutes between an adhan and its iqama: a live countdown with a bar that fills up.
 class _IqamaCard extends StatelessWidget {
   final String prayer;
-  final Duration left;
+  final DateTime at;
   final double progress;
   final VoidCallback onTap;
-  const _IqamaCard({required this.prayer, required this.left, required this.progress, required this.onTap});
+  const _IqamaCard({required this.prayer, required this.at, required this.progress, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    final s = left.inSeconds.clamp(0, 99 * 60);
     return PressScale(
       onTap: onTap,
       child: Container(
@@ -943,7 +956,10 @@ class _IqamaCard extends StatelessWidget {
                 const Text('اضغط لضبط وقت الإقامة', maxLines: 1, style: TextStyle(color: C.onFillSoft, fontSize: 12)),
               ]),
             ),
-            Text('${toAr(two(s ~/ 60))}:${toAr(two(s % 60))}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 30, fontFeatures: [FontFeature.tabularFigures()])),
+            LiveCountdown(to: at, format: (l) {
+              final s = l.inSeconds.clamp(0, 99 * 60);
+              return '${toAr(two(s ~/ 60))}:${toAr(two(s % 60))}';
+            }, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 30, fontFeatures: [FontFeature.tabularFigures()])),
           ]),
           const SizedBox(height: S.sm),
           ClipRRect(

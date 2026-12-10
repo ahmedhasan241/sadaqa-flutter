@@ -3,12 +3,33 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Small JSON key-value store on the phone (settings, tracker, favourites…).
 class Store {
-  static SharedPreferences? _p;
-  static Future<SharedPreferences> get _prefs async => _p ??= await SharedPreferences.getInstance();
+  // getInstance is cached by the plugin itself (and renewed when tests reset the values).
+  static Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
+
+  /// A background isolate (the notification buttons) may write while the app is away, so the values
+  /// are read again from the phone — but at most every few seconds. Reloading on every read sent the
+  /// whole settings file over the platform channel hundreds of times when a screen opened (iPhone lag).
+  static DateTime _reloaded = DateTime.fromMillisecondsSinceEpoch(0);
+  static Future<void>? _reloading;
+  static const _fresh = Duration(seconds: 3);
+
+  /// Read everything again on the next [get] (the app came back to the front).
+  static void invalidate() => _reloaded = DateTime.fromMillisecondsSinceEpoch(0);
+
+  static Future<SharedPreferences> _fresher() async {
+    final p = await _prefs;
+    if (DateTime.now().difference(_reloaded) > _fresh) {
+      _reloading ??= p.reload().whenComplete(() {
+        _reloaded = DateTime.now();
+        _reloading = null;
+      });
+      await _reloading;
+    }
+    return p;
+  }
 
   static Future<T> get<T>(String key, T fallback) async {
-    final p = await _prefs;
-    await p.reload(); // a background isolate (notification buttons) may have written meanwhile
+    final p = await _fresher();
     final raw = p.getString(key);
     if (raw == null) return fallback;
     try {

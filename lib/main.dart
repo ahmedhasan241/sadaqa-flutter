@@ -19,6 +19,7 @@ import 'widgets/ui.dart' show loadRecentTiles;
 import 'services/player.dart';
 import 'services/prayer.dart';
 import 'services/review.dart';
+import 'services/store.dart';
 import 'theme.dart';
 
 final navKey = GlobalKey<NavigatorState>();
@@ -32,6 +33,7 @@ Future<void> main() async {
   await Appearance.load();
   await loadRecentTiles();
   runApp(const SadaqaApp());
+  Player.restore(); // the last surah or episode is back on the bar, paused where it stopped
   Review.noteOpen(); // counts days of use, so the rating prompt never comes too early
   // Once the first screen is up: find where the phone is (prayer times follow it), then plan the reminders.
   Future.delayed(const Duration(seconds: 2), () async {
@@ -204,9 +206,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
     if (s == AppLifecycleState.resumed) {
+      Store.invalidate(); // notification buttons may have written while the app was away
       Appearance.apply(); // «داكن ليلًا فقط» follows the clock
       _followLocation();
       HomeWidget.update(); // keeps 30 days ahead in the widget
+    } else if (s == AppLifecycleState.paused) {
+      Player.saveNow(); // the app may be swiped away from the recent apps now
     }
   }
 

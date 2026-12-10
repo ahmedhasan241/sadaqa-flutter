@@ -174,6 +174,7 @@ class _KidsTeacherScreenState extends State<KidsTeacherScreen> {
             title: x == 0 ? 'سورة $name — البسملة' : 'سورة $name — آية ${toAr(x)}${reps > 1 ? ' (${toAr(r)}/${toAr(reps)})' : ''}',
             subtitle: t.name,
             url: _teacherUrl(t.folder, s, x),
+            route: '/kids-teacher',
           ),
     ];
     try {

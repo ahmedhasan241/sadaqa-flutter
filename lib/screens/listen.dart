@@ -1,7 +1,9 @@
 import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/repo.dart';
+import '../main.dart' show navKey;
 import '../routes.dart';
+import '../services/notify.dart' show pendingRoute;
 import '../services/player.dart';
 import '../services/reciters.dart';
 import '../theme.dart';
@@ -140,13 +142,16 @@ Widget _tag(String t, Color bg, Color fg) => Container(
 /// One reciter: choose the recitation, play any surah (continues to the next), set as default.
 class ReciterScreen extends StatefulWidget {
   final Reciter reciter;
-  const ReciterScreen({super.key, required this.reciter});
+
+  /// The recitation to show first (the one playing, when opened from the player bar).
+  final int? moshafId;
+  const ReciterScreen({super.key, required this.reciter, this.moshafId});
   @override
   State<ReciterScreen> createState() => _ReciterScreenState();
 }
 
 class _ReciterScreenState extends State<ReciterScreen> {
-  late Moshaf moshaf = widget.reciter.moshaf.first;
+  late Moshaf moshaf = widget.reciter.moshaf.firstWhere((m) => m.id == widget.moshafId, orElse: () => widget.reciter.moshaf.first);
   List<int> surahs = [];
   List names = [];
 
@@ -169,7 +174,7 @@ class _ReciterScreenState extends State<ReciterScreen> {
 
   List<Track> get _tracks => [
         for (final n in surahs)
-          Track(id: '${moshaf.id}-$n', title: '${names.isEmpty ? 'سورة $n' : names[n - 1]['name']}${moshaf.partial ? ' (مختارات)' : ''}', subtitle: widget.reciter.name, url: moshaf.url(n)),
+          Track(id: '${moshaf.id}-$n', title: '${names.isEmpty ? 'سورة $n' : names[n - 1]['name']}${moshaf.partial ? ' (مختارات)' : ''}', subtitle: widget.reciter.name, url: moshaf.url(n), route: '/reciter?id=${Uri.encodeComponent(widget.reciter.id)}&m=${moshaf.id}'),
       ];
 
   @override
@@ -264,7 +269,7 @@ class _RadioScreenState extends State<RadioScreen> {
         for (final x in list)
           AppCard(
             padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.sm),
-            onTap: () => Player.play(Track(id: 'radio-${x['id']}', title: x['name'], subtitle: 'بث مباشر', url: x['url'])),
+            onTap: () => Player.play(Track(id: 'radio-${x['id']}', title: x['name'], subtitle: 'بث مباشر', url: x['url'], route: '/radio')),
             child: Row(children: [
               const IconCircle(Icons.radio_rounded, size: 40),
               const SizedBox(width: S.md),
@@ -314,9 +319,15 @@ Future<void> showSleepTimer(BuildContext context) => showModalBottomSheet(
       ),
     );
 
-/// Bar at the bottom of every screen while something plays.
+/// Bar at the bottom of every screen while something plays (or is paused, or was playing when the app
+/// was last closed). Tapping the title opens the page of what plays (the reciter, the podcast…);
+/// the arrow opens the full player.
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({super.key});
+
+  /// The bar lives above the navigator, so sheets and pages open through the app's navigator.
+  static BuildContext? get _nav => navKey.currentContext;
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<Track?>(
@@ -327,46 +338,47 @@ class MiniPlayer extends StatelessWidget {
           color: C.primaryDark,
           child: SafeArea(
             top: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: 6),
-              child: Row(children: [
-                ValueListenableBuilder<DateTime?>(
-                  valueListenable: Player.sleepAt,
-                  builder: (_, at, _) => IconButton(
-                    tooltip: 'مؤقت النوم',
-                    onPressed: () => showSleepTimer(context),
-                    icon: Icon(at == null ? Icons.bedtime_outlined : Icons.bedtime_rounded, color: at == null ? Colors.white70 : C.gold),
-                  ),
-                ),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                    ValueListenableBuilder<DateTime?>(
-                      valueListenable: Player.sleepAt,
-                      builder: (_, at, _) => at == null
-                          ? Text(t.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.onPrimaryMuted, fontSize: 12))
-                          : StreamBuilder(
-                              stream: Stream.periodic(const Duration(seconds: 10)),
-                              builder: (_, _) => Text('يتوقف بعد ${_minsLeft(at)}', maxLines: 1, style: TextStyle(color: C.gold, fontSize: 12, fontWeight: FontWeight.w700)),
-                            ),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              if (!t.live) const RepaintBoundary(child: _ThinProgress()),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: 6),
+                child: Row(children: [
+                  ValueListenableBuilder<DateTime?>(
+                    valueListenable: Player.sleepAt,
+                    builder: (_, at, _) => IconButton(
+                      tooltip: 'المشغّل',
+                      onPressed: () => _nav == null ? null : showNowPlaying(_nav!),
+                      icon: Icon(Icons.keyboard_arrow_up_rounded, color: at == null ? Colors.white : C.gold, size: 28),
                     ),
-                  ]),
-                ),
-                IconButton(tooltip: 'السابق', onPressed: Player.previous, icon: const Icon(Icons.skip_next_rounded, color: Colors.white)),
-                StreamBuilder<PlayerState>(
-                  stream: Player.audio.playerStateStream,
-                  builder: (_, s) {
-                    final st = s.data;
-                    if (st != null && (st.processingState == ProcessingState.loading || st.processingState == ProcessingState.buffering)) {
-                      return const SizedBox(width: 48, height: 24, child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))));
-                    }
-                    return IconButton(onPressed: Player.toggle, icon: Icon(st?.playing == true ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded, color: Colors.white, size: 34));
-                  },
-                ),
-                IconButton(tooltip: 'التالي', onPressed: Player.next, icon: const Icon(Icons.skip_previous_rounded, color: Colors.white)),
-                IconButton(onPressed: Player.stop, icon: const Icon(Icons.close_rounded, color: Colors.white70)),
-              ]),
-            ),
+                  ),
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(R.sm),
+                      onTap: () => t.route != null ? pendingRoute.value = t.route : (_nav == null ? null : showNowPlaying(_nav!)),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                          ValueListenableBuilder<DateTime?>(
+                            valueListenable: Player.sleepAt,
+                            builder: (_, at, _) => at == null
+                                ? Text(t.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.onPrimaryMuted, fontSize: 12))
+                                : StreamBuilder(
+                                    stream: Stream.periodic(const Duration(seconds: 10)),
+                                    builder: (_, _) => Text('يتوقف بعد ${_minsLeft(at)}', maxLines: 1, style: TextStyle(color: C.gold, fontSize: 12, fontWeight: FontWeight.w700)),
+                                  ),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  ),
+                  IconButton(tooltip: 'السابق', onPressed: Player.previous, icon: const Icon(Icons.skip_next_rounded, color: Colors.white)),
+                  const _PlayPause(size: 34, color: Colors.white),
+                  IconButton(tooltip: 'التالي', onPressed: Player.next, icon: const Icon(Icons.skip_previous_rounded, color: Colors.white)),
+                  IconButton(tooltip: 'إغلاق', onPressed: Player.stop, icon: const Icon(Icons.close_rounded, color: Colors.white70)),
+                ]),
+              ),
+            ]),
           ),
         );
       },
@@ -374,7 +386,177 @@ class MiniPlayer extends StatelessWidget {
   }
 }
 
+class _PlayPause extends StatelessWidget {
+  final double size;
+  final Color color;
+  const _PlayPause({required this.size, required this.color});
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<PlayerState>(
+        stream: Player.audio.playerStateStream,
+        builder: (_, s) {
+          final st = s.data;
+          if (st != null && (st.processingState == ProcessingState.loading || st.processingState == ProcessingState.buffering)) {
+            return SizedBox(width: size + 14, height: size, child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: color))));
+          }
+          return IconButton(
+            tooltip: st?.playing == true ? 'إيقاف مؤقت' : 'تشغيل',
+            onPressed: Player.toggle,
+            icon: Icon(st?.playing == true ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded, color: color, size: size),
+          );
+        },
+      );
+}
+
+/// A hairline across the top of the bar that fills as the track plays.
+class _ThinProgress extends StatelessWidget {
+  const _ThinProgress();
+  @override
+  Widget build(BuildContext context) => StreamBuilder<Duration>(
+        stream: Player.audio.positionStream,
+        builder: (_, s) {
+          final d = Player.audio.duration;
+          final v = (d == null || d.inMilliseconds == 0) ? 0.0 : (s.data ?? Duration.zero).inMilliseconds / d.inMilliseconds;
+          return LinearProgressIndicator(value: v.clamp(0.0, 1.0), minHeight: 2.5, color: C.gold, backgroundColor: Colors.white12);
+        },
+      );
+}
+
+String _clock(Duration d) {
+  final s = d.inSeconds;
+  final h = s ~/ 3600, m = s % 3600 ~/ 60, x = s % 60;
+  return toAr(h > 0 ? '$h:${two(m)}:${two(x)}' : '${two(m)}:${two(x)}');
+}
+
+/// The full player: where in the track (and moving there), 10 seconds back or on, speed, the sleep
+/// timer, and the way to the page of what plays.
+Future<void> showNowPlaying(BuildContext context) => showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: ValueListenableBuilder<Track?>(
+          valueListenable: Player.current,
+          builder: (_, t, _) {
+            if (t == null) return const SizedBox(height: 80);
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(S.lg, 0, S.lg, S.lg),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Center(
+                  child: Container(
+                    width: 96,
+                    height: 96,
+                    decoration: BoxDecoration(gradient: const LinearGradient(colors: G.primary), borderRadius: BorderRadius.circular(R.lg)),
+                    child: Icon(t.live ? Icons.radio_rounded : Icons.graphic_eq_rounded, color: Colors.white, size: 46),
+                  ),
+                ),
+                const SizedBox(height: S.md),
+                Text(t.title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19)),
+                const SizedBox(height: 2),
+                Text(t.subtitle, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle),
+                const SizedBox(height: S.md),
+                if (!t.live)
+                  StreamBuilder<Duration>(
+                    stream: Player.audio.positionStream,
+                    builder: (_, s) {
+                      final d = Player.audio.duration ?? Duration.zero;
+                      final p = s.data ?? Duration.zero;
+                      final max = d.inMilliseconds.toDouble();
+                      return Column(children: [
+                        Slider(
+                          value: max <= 0 ? 0 : p.inMilliseconds.clamp(0, max.toInt()).toDouble(),
+                          max: max <= 0 ? 1 : max,
+                          onChanged: max <= 0 ? null : (v) => Player.audio.seek(Duration(milliseconds: v.toInt())),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: S.md),
+                          child: Row(children: [
+                            Text(_clock(p), style: mutedStyle),
+                            const Spacer(),
+                            Text(_clock(d), style: mutedStyle),
+                          ]),
+                        ),
+                      ]);
+                    },
+                  ),
+                Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                  if (!t.live) IconButton(tooltip: '١٠ ثوانٍ للخلف', onPressed: () => Player.skip(-10), icon: Icon(Icons.replay_10_rounded, color: C.primary, size: 30)),
+                  IconButton(tooltip: 'السابق', onPressed: Player.previous, icon: Icon(Icons.skip_next_rounded, color: C.primary, size: 34)),
+                  _PlayPause(size: 62, color: C.primary),
+                  IconButton(tooltip: 'التالي', onPressed: Player.next, icon: Icon(Icons.skip_previous_rounded, color: C.primary, size: 34)),
+                  if (!t.live) IconButton(tooltip: '١٠ ثوانٍ للأمام', onPressed: () => Player.skip(10), icon: Icon(Icons.forward_10_rounded, color: C.primary, size: 30)),
+                ]),
+                if (!t.live) ...[
+                  const SizedBox(height: S.sm),
+                  StreamBuilder<double>(
+                    stream: Player.audio.speedStream,
+                    builder: (_, s) => Wrap(spacing: 6, runSpacing: 6, alignment: WrapAlignment.center, children: [
+                      for (final v in const [0.75, 1.0, 1.25, 1.5, 2.0])
+                        ChoiceChip(
+                          label: Text('×${toAr(v == v.roundToDouble() ? v.toInt().toString() : v.toString())}'),
+                          selected: ((s.data ?? 1.0) - v).abs() < 0.01,
+                          onSelected: (_) => Player.setSpeed(v),
+                        ),
+                    ]),
+                  ),
+                ],
+                const SizedBox(height: S.md),
+                Row(children: [
+                  Expanded(
+                    child: ValueListenableBuilder<DateTime?>(
+                      valueListenable: Player.sleepAt,
+                      builder: (_, at, _) => AppButton(at == null ? 'مؤقت النوم' : 'بعد ${_minsLeft(at)}', outline: true, icon: Icons.bedtime_rounded, onPressed: () => showSleepTimer(ctx)),
+                    ),
+                  ),
+                  if (t.route != null) ...[
+                    const SizedBox(width: S.sm),
+                    Expanded(
+                      child: AppButton(_routeLabel(t.route!), icon: Icons.open_in_new_rounded, onPressed: () {
+                        Navigator.pop(ctx);
+                        pendingRoute.value = t.route;
+                      }),
+                    ),
+                  ],
+                ]),
+              ]),
+            );
+          },
+        ),
+      ),
+    );
+
+String _routeLabel(String route) => switch (Uri.parse(route).path) {
+      '/reciter' => 'صفحة القارئ',
+      '/podcast' || '/podcasts' => 'صفحة البرنامج',
+      '/radio' => 'الإذاعات',
+      '/mushaf' => 'المصحف',
+      '/hifz' => 'الحفظ',
+      _ => 'افتح الصفحة',
+    };
+
 String _minsLeft(DateTime at) {
   final m = (at.difference(DateTime.now()).inSeconds / 60).ceil().clamp(1, 999);
   return m == 2 ? 'دقيقتين' : arCount(m, minutesN);
+}
+
+/// A reciter's page from its id: what the player bar opens for the surah playing.
+class ReciterById extends StatelessWidget {
+  final String id;
+  final int? moshafId;
+  const ReciterById({super.key, required this.id, this.moshafId});
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Reciter>>(
+        future: Reciters.all(),
+        builder: (context, s) {
+          final r = s.data?.where((x) => x.id == id).firstOrNull;
+          if (r != null) return ReciterScreen(reciter: r, moshafId: moshafId);
+          return Scaffold(
+            appBar: AppBar(title: const Text('القارئ')),
+            body: Center(
+              child: s.connectionState == ConnectionState.done ? Text('تعذّر فتح صفحة القارئ — تحقق من الاتصال', style: mutedStyle) : const CircularProgressIndicator(),
+            ),
+          );
+        },
+      );
 }
