@@ -271,7 +271,7 @@ class _MoreScreenState extends State<MoreScreen> {
         ]),
         ('أدوات ومحفوظات', null, null, [
           Tile(colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], icon: Icons.manage_search_rounded, label: 'البحث الشامل', onTap: () => go(context, const UniversalSearchScreen())),
-          Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.bookmarks_rounded, label: 'المحفوظات', onTap: () => go(context, const SavedScreen())),
+          Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.favorite_rounded, label: 'مفضلاتي', onTap: () => go(context, const SavedScreen())),
           Tile(colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], icon: Icons.event_repeat_rounded, label: 'محوّل التاريخ', onTap: () => go(context, const DateConverterScreen())),
           Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.card_giftcard_rounded, label: 'بطاقات التهنئة', onTap: () => go(context, routeFor('/greetings')!)),
           Tile(colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], icon: Icons.calculate_rounded, label: 'حاسبة الزكاة', onTap: () => go(context, const ZakatScreen())),
@@ -314,7 +314,7 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], icon: Icons.verified_rounded, label: 'التحقق من حديث', onTap: () => go(context, const HadithCheckScreen())),
           Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.lightbulb_rounded, label: 'مواعظ ونصائح', onTap: () => go(context, const NasihaScreen())),
           Tile(colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], icon: Icons.podcasts_rounded, label: 'البودكاست', onTap: () => go(context, const PodcastsScreen())),
-          Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.smart_display_rounded, label: 'دروس ومحاضرات', onTap: () => go(context, const LessonsScreen())),
+          Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.smart_display_rounded, label: 'يوتيوب', onTap: () => go(context, const YoutubeScreen())),
           Tile(colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], icon: Icons.auto_awesome_rounded, label: 'أسماء الله الحسنى', onTap: () => go(context, const NamesScreen())),
           Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.quiz_rounded, label: 'اختبار الأسماء', onTap: () => go(context, routeFor('/names-quiz')!)),
           Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.quiz_rounded, label: 'اختبر نفسك', onTap: () => go(context, const QuizScreen())),

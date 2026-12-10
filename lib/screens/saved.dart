@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import '../data/repo.dart';
 import '../routes.dart';
 import '../services/api.dart';
+import '../services/favs.dart';
+import '../services/player.dart';
 import '../services/quran_tools.dart';
 import '../services/reciters.dart';
 import '../services/store.dart';
@@ -19,10 +21,20 @@ import 'mushaf.dart';
 import 'podcasts.dart';
 import 'quran_duas.dart';
 import 'quran_extra.dart' show shortSurah;
+import 'watch.dart';
 
-enum _Look { quran, serif, plain }
+enum _Look { quran, serif, plain, media }
 
-typedef _Item = ({String title, String sub, _Look look, Widget Function() page});
+/// «القارئ · بقي ١٢ دقيقة» for a long one heard part of the way.
+String _left(Map h, String sub) {
+  final pos = (h['pos'] as num? ?? 0).toInt(), dur = (h['dur'] as num? ?? 0).toInt();
+  if (dur < 180000 || pos < 15000) return sub;
+  final m = ((dur - pos) / 60000).ceil();
+  return [sub, 'بقي ${arCount(m, minutesN)}'].where((x) => x.isNotEmpty).join(' · ');
+}
+
+/// [page] gives the screen to open; null when tapping only plays it (a saved surah or episode).
+typedef _Item = ({String title, String sub, _Look look, Widget? Function() page});
 typedef _Section = ({String id, String title, IconData icon, String hint, List<_Item> items});
 
 /// «المحفوظات»: everything the person starred or saved across the app, in one place — Quran
@@ -56,6 +68,30 @@ class _SavedScreenState extends State<SavedScreen> {
       }
     }
 
+    // What is listened to and watched: right away, from the phone.
+    await Favs.load();
+    await add('audio', 'الصوتيات', Icons.headphones_rounded, 'اضغط القلب في المشغّل أو بجانب أي حلقة', () async => [
+          for (final m in Favs.of('audio'))
+            (title: m.title, sub: m.subtitle, look: _Look.media, page: () {
+              final t = m.asTrack;
+              if (t != null) Player.play(t);
+              return null;
+            }),
+        ]);
+    await add('video', 'الفيديوهات', Icons.smart_display_rounded, 'اضغط القلب بجانب أي فيديو', () async => [
+          for (final m in Favs.of('video')) (title: m.title, sub: m.subtitle, look: _Look.media, page: () => WatchScreen(videoId: m.id, title: m.title, channel: m.subtitle)),
+        ]);
+    await add('channel', 'قنوات يوتيوب', Icons.subscriptions_rounded, 'اضغط «اشترك» في صفحة أي قناة', () async => [
+          for (final m in Favs.of('channel')) (title: m.title, sub: m.subtitle, look: _Look.plain, page: () => ChannelScreen(channel: {'id': m.id, 'name': m.title, 'about': m.subtitle})),
+        ]);
+    await add('history', 'سجل الاستماع', Icons.history_rounded, 'ما تستمع إليه يظهر هنا، وتكمله من حيث توقفت', () async => [
+          for (final h in (await History.all()).take(20))
+            if (Track.fromJson(h['track'] as Map) case final t)
+              (title: t.title, sub: _left(h, t.subtitle), look: _Look.media, page: () {
+                Player.play(t);
+                return null;
+              }),
+        ]);
     await add('quran', 'علامات المصحف', Icons.bookmark_rounded, 'اضغط على أي آية في المصحف ثم «علامة»', () async {
       final b = await QuranTools.bookmarks();
       if (b.isEmpty) return [];
@@ -164,27 +200,29 @@ class _SavedScreenState extends State<SavedScreen> {
   }
 
   Future<void> _open(_Item it) async {
-    await go(context, it.page());
+    final page = it.page();
+    if (page == null) return; // it plays: the player bar shows it
+    await go(context, page);
     _load(); // something may have been unsaved there
   }
 
   @override
   Widget build(BuildContext context) {
-    final total = sections.fold<int>(0, (n, s) => n + s.items.length);
+    final total = sections.where((s) => s.id != 'history').fold<int>(0, (n, s) => n + s.items.length);
     final shown = tab == null ? sections.where((s) => s.items.isNotEmpty).toList() : sections.where((s) => s.id == tab).toList();
-    return AppPage(title: 'المحفوظات', children: [
+    return AppPage(title: 'مفضلاتي', children: [
       HeroBanner(
         kicker: 'كل ما حفظته في مكان واحد',
-        title: 'المحفوظات',
-        subtitle: 'الآيات والأذكار والأدعية والأحاديث والمواضيع والكتب والقرّاء التي حفظتها بالنجمة أو بالعلامة',
-        icon: Icons.bookmarks_rounded,
+        title: 'مفضلاتي',
+        subtitle: 'كل ما حفظته في غَرْس: الآيات والأذكار والأدعية والأحاديث والكتب والقرّاء والحلقات والفيديوهات وقنوات يوتيوب',
+        icon: Icons.favorite_rounded,
         colors: G.gold,
         stats: [if (loaded) (total, 'محفوظ')],
       ),
       if (!loaded) const Center(child: Padding(padding: EdgeInsets.all(S.lg), child: CircularProgressIndicator())),
       if (loaded && total > 0)
         ChipBar<String?>(
-          items: [(null, 'الكل ${toAr(total)}'), for (final s in sections) if (s.items.isNotEmpty) (s.id, '${s.title} ${toAr(s.items.length)}')],
+          items: [(null, 'الكل ${toAr(total)}'), for (final s in sections) if (s.items.isNotEmpty && s.id != 'history') (s.id, '${s.title} ${toAr(s.items.length)}')],
           value: tab,
           onChanged: (v) => setState(() => tab = v),
         ),
@@ -227,6 +265,21 @@ class _SavedScreenState extends State<SavedScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(it.title, maxLines: 4, overflow: TextOverflow.ellipsis, style: serifStyle.copyWith(fontSize: 18)),
               if (it.sub.isNotEmpty) Text(it.sub, style: TextStyle(color: C.primary, fontWeight: FontWeight.w600, fontSize: 12.5)),
+            ]),
+          ),
+        _Look.media => AppCard(
+            onTap: () => _open(it),
+            padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.sm + 2),
+            child: Row(children: [
+              IconCircle(icon, size: 38, color: C.rose, bg: C.roseSoft),
+              const SizedBox(width: S.md),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(it.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+                  if (it.sub.isNotEmpty) Text(it.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle),
+                ]),
+              ),
+              Icon(icon == Icons.smart_display_rounded ? Icons.smart_display_rounded : Icons.play_circle_rounded, color: C.primary, size: 32),
             ]),
           ),
         _Look.plain => AppCard(

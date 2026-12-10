@@ -166,7 +166,7 @@ Widget? routeFor(String path) {
     '/listen' => const ListenScreen(),
     '/radio' => const RadioScreen(),
     '/podcasts' => const PodcastsScreen(),
-    '/lessons' => const LessonsScreen(),
+    '/lessons' || '/youtube' => const YoutubeScreen(),
     '/hadith' => const HadithBooksScreen(),
     '/hadith-check' => const HadithCheckScreen(),
     '/hifz' => const HifzScreen(),

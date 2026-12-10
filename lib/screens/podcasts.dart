@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import '../routes.dart';
 import '../services/api.dart';
+import '../services/favs.dart';
 import '../services/player.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../util/search_match.dart';
+import '../widgets/fav_button.dart';
 import '../widgets/ui.dart';
 import 'watch.dart';
 
@@ -123,6 +125,11 @@ Future<List<int>> pruneFollows(List catalog) async {
   return getFollows();
 }
 
+/// An episode as a «مفضلاتي» item: a video by its YouTube id, a sound by its own id.
+SavedMedia episodeFav(Map e) => (e['videoId'] as String?)?.isNotEmpty == true
+    ? SavedMedia.video(e['videoId'], '${e['title'] ?? ''}', '${e['podcastTitle'] ?? ''}')
+    : SavedMedia(kind: 'audio', id: 'ep-${e['id']}', title: '${e['title'] ?? ''}', subtitle: '${e['podcastTitle'] ?? ''}', url: e['audioUrl'], route: e['podcastId'] == null ? '/podcasts' : '/podcast?id=${e['podcastId']}', image: e['image']);
+
 void playEpisode(BuildContext context, Map e) {
   if ((e['videoId'] as String?)?.isNotEmpty == true) {
     go(context, WatchScreen(videoId: e['videoId'], title: e['title'], channel: e['podcastTitle'] ?? ''));
@@ -179,6 +186,7 @@ class EpisodeRow extends StatelessWidget {
             ]),
           ]),
         ),
+        FavButton(episodeFav(e), size: 22),
         Icon(video ? Icons.smart_display_rounded : Icons.play_circle_rounded, color: video ? C.rose : C.primary, size: 34),
       ]),
     );

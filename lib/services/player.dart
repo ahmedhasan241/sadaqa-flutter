@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
+import 'favs.dart';
 import 'store.dart';
 
 class Track {
@@ -36,9 +37,40 @@ class Player {
   /// the end of a clip then must not clear [current], which those callers read as "stopped".
   static bool _callerDriven = false;
 
-  static Future<void> play(Track t, {List<Track>? queue}) => _play(t, queue: queue, callerDriven: false);
+  /// Plays [t]; a long surah or episode heard before goes on from where it stopped.
+  static Future<void> play(Track t, {List<Track>? queue}) async => _play(t, queue: queue, callerDriven: false, at: await History.resumeAt(t.id));
+
+  /// What plays after this one (the «قائمة التشغيل» sheet).
+  static List<Track> get queue => List.unmodifiable(_queue);
+
+  /// Jumps to another item of the queue.
+  static Future<void> playAt(int i) async {
+    if (i >= 0 && i < _queue.length) await play(_queue[i], queue: _queue);
+  }
+
+  /// «تكرار»: 'off', 'all' (back to the first after the last) or 'one' (this one again).
+  static final repeat = ValueNotifier<String>('off');
+
+  static Future<void> cycleRepeat() async {
+    repeat.value = switch (repeat.value) { 'off' => 'all', 'all' => 'one', _ => 'off' };
+    await Store.set('playerRepeat', repeat.value);
+  }
+
+  /// «عشوائي»: mixes what comes after the one playing (what was before stays).
+  static Future<void> shuffle() async {
+    final i = _queue.indexWhere((x) => x.id == current.value?.id);
+    if (i < 0 || _queue.length - i < 3) return;
+    _queue = [..._queue.take(i + 1), ...(_queue.skip(i + 1).toList()..shuffle())];
+    queueChanged.value++;
+    _save();
+  }
+
+  /// Ticks when the queue changes order without the track changing.
+  static final queueChanged = ValueNotifier<int>(0);
 
   static Future<void> _play(Track t, {List<Track>? queue, required bool callerDriven, Duration? at, bool start = true}) async {
+    final was = current.value;
+    if (was != null && !_callerDriven && start) History.note(was, audio.position, audio.duration); // where the last one stopped
     _queue = queue ?? [t];
     _callerDriven = callerDriven;
     current.value = t;
@@ -136,6 +168,7 @@ class Player {
   static Future<void> _save() async {
     final t = current.value;
     if (t == null || _callerDriven) return; // single ayahs and adhkar clips are not "listening"
+    History.note(t, audio.position, audio.duration);
     // Long queues (hifz repeats) keep a window around the one playing.
     final i = _queue.indexWhere((x) => x.id == t.id);
     final from = i < 0 ? 0 : (i - 50).clamp(0, _queue.length);
@@ -152,6 +185,7 @@ class Player {
     try {
       final v = await Store.get<Map?>(_key, null);
       final s = await Store.get<num?>('playerSpeed', null);
+      repeat.value = await Store.get<String>('playerRepeat', 'off');
       if (s != null && s > 0) await audio.setSpeed(s.toDouble());
       if (v == null || current.value != null) return;
       final t = Track.fromJson(v['track'] as Map);
@@ -186,8 +220,12 @@ class Player {
     audio.processingStateStream.listen((s) {
       if (s != ProcessingState.completed || _callerDriven) return;
       final i = _queue.indexWhere((x) => x.id == current.value?.id);
-      if (i >= 0 && i + 1 < _queue.length) {
+      if (repeat.value == 'one' && current.value?.live != true) {
+        audio.seek(Duration.zero).then((_) => audio.play());
+      } else if (i >= 0 && i + 1 < _queue.length) {
         next().catchError((e) => debugPrint('next failed: $e'));
+      } else if (repeat.value == 'all' && _queue.length > 1) {
+        play(_queue.first, queue: _queue).catchError((e) => debugPrint('repeat failed: $e'));
       } else {
         // The last one ended: back to its start, paused, so it is still there to replay.
         audio.pause();

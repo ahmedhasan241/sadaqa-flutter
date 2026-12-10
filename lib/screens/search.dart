@@ -869,7 +869,7 @@ class _UniversalSearchScreenState extends State<UniversalSearchScreen> {
                   builder: (_, keys, _) {
                     final saved = keys.contains(SavedHadith.keyOf(h));
                     return IconButton(
-                      tooltip: saved ? 'إزالة من المحفوظات' : 'احفظه',
+                      tooltip: saved ? 'إزالة من مفضلاتي' : 'احفظه',
                       onPressed: () => SavedHadith.toggle(h),
                       icon: Icon(saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, color: saved ? C.gold : C.muted),
                     );

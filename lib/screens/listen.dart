@@ -1,13 +1,17 @@
 import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 import '../data/repo.dart';
 import '../main.dart' show navKey;
 import '../routes.dart';
+import '../services/favs.dart';
 import '../services/notify.dart' show pendingRoute;
 import '../services/player.dart';
 import '../services/reciters.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../widgets/fav_button.dart';
+import '../widgets/share_card.dart' show appLink;
 import '../widgets/ui.dart';
 
 const _recitersN = Noun('قارئ واحد', 'قارئان', 'قرّاء', 'قارئًا');
@@ -454,7 +458,40 @@ Future<void> showNowPlaying(BuildContext context) => showModalBottomSheet(
                 Text(t.title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19)),
                 const SizedBox(height: 2),
                 Text(t.subtitle, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle),
-                const SizedBox(height: S.md),
+                // Save, share, mix and repeat, and what comes next.
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  FavButton(SavedMedia.track(t), size: 26),
+                  IconButton(
+                    tooltip: 'مشاركة',
+                    onPressed: () => SharePlus.instance.share(ShareParams(text: '🎧 ${t.title}${t.subtitle.isEmpty ? '' : ' — ${t.subtitle}'}\nأستمع إليه الآن في تطبيق «غَرْس» · $appLink')),
+                    icon: Icon(Icons.ios_share_rounded, color: C.muted),
+                  ),
+                  if (!t.live) ...[
+                    ValueListenableBuilder<int>(
+                      valueListenable: Player.queueChanged,
+                      builder: (_, _, _) => IconButton(
+                        tooltip: 'عشوائي',
+                        onPressed: Player.queue.length < 3
+                            ? null
+                            : () {
+                                Player.shuffle();
+                                ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('خُلط ترتيب ما بعده'), duration: Duration(seconds: 2)));
+                              },
+                        icon: Icon(Icons.shuffle_rounded, color: Player.queue.length < 3 ? C.muted.withValues(alpha: 0.4) : C.muted),
+                      ),
+                    ),
+                    ValueListenableBuilder<String>(
+                      valueListenable: Player.repeat,
+                      builder: (_, r, _) => IconButton(
+                        tooltip: switch (r) { 'all' => 'تكرار الكل', 'one' => 'تكرار هذا', _ => 'بلا تكرار' },
+                        onPressed: Player.cycleRepeat,
+                        icon: Icon(r == 'one' ? Icons.repeat_one_rounded : Icons.repeat_rounded, color: r == 'off' ? C.muted : C.primary),
+                      ),
+                    ),
+                  ],
+                  if (Player.queue.length > 1)
+                    IconButton(tooltip: 'قائمة التشغيل', onPressed: () => showQueue(ctx), icon: Icon(Icons.queue_music_rounded, color: C.muted)),
+                ]),
                 if (!t.live)
                   StreamBuilder<Duration>(
                     stream: Player.audio.positionStream,
@@ -560,3 +597,53 @@ class ReciterById extends StatelessWidget {
         },
       );
 }
+
+/// «قائمة التشغيل»: everything in the queue, the one playing marked; tap one to go to it.
+Future<void> showQueue(BuildContext context) => showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.6,
+        maxChildSize: 0.92,
+        builder: (_, scroll) => ValueListenableBuilder<int>(
+          valueListenable: Player.queueChanged,
+          builder: (_, _, _) => ValueListenableBuilder<Track?>(
+            valueListenable: Player.current,
+            builder: (_, cur, _) {
+              final q = Player.queue;
+              final at = q.indexWhere((x) => x.id == cur?.id);
+              return Column(children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: S.lg),
+                  child: Row(children: [
+                    const Text('قائمة التشغيل', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+                    const Spacer(),
+                    Text(at < 0 ? toAr(q.length) : '${toAr(at + 1)} من ${toAr(q.length)}', style: mutedStyle),
+                  ]),
+                ),
+                const SizedBox(height: S.sm),
+                Expanded(
+                  child: ListView.builder(
+                    controller: scroll,
+                    itemCount: q.length,
+                    itemBuilder: (_, i) {
+                      final x = q[i], on = i == at;
+                      return ListTile(
+                        leading: on
+                            ? Icon(Icons.graphic_eq_rounded, color: C.primary)
+                            : Text(toAr(i + 1), style: mutedStyle),
+                        title: Text(x.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: on ? FontWeight.w900 : FontWeight.w600, color: on ? C.primary : null)),
+                        subtitle: x.subtitle.isEmpty ? null : Text(x.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle),
+                        onTap: on ? null : () => Player.playAt(i),
+                      );
+                    },
+                  ),
+                ),
+              ]);
+            },
+          ),
+        ),
+      ),
+    );

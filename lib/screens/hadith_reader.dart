@@ -175,7 +175,7 @@ class _HadithCardState extends State<HadithCard> {
             builder: (_, keys, _) {
               final saved = keys.contains(SavedHadith.keyOf(h));
               return IconButton(
-                tooltip: saved ? 'إزالة من المحفوظات' : 'احفظه',
+                tooltip: saved ? 'إزالة من مفضلاتي' : 'احفظه',
                 visualDensity: VisualDensity.compact,
                 onPressed: () => SavedHadith.toggle(h),
                 icon: Icon(saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, size: 21, color: saved ? C.gold : C.muted),
