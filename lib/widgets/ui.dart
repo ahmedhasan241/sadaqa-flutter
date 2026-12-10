@@ -21,7 +21,7 @@ class AppPage extends StatelessWidget {
       appBar: AppBar(title: Text(title), actions: actions),
       body: body ??
           ListView.separated(
-            padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, 48),
+            padding: const EdgeInsets.fromLTRB(S.lg, S.md, S.lg, 48),
             itemCount: children.length,
             separatorBuilder: (_, _) => const SizedBox(height: S.md),
             // Every screen opens with the same gentle, staggered entrance as the RN app.

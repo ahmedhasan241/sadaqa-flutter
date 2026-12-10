@@ -68,7 +68,7 @@ class _BlessedTimesScreenState extends State<BlessedTimesScreen> {
         title: b == null || t == null ? 'أوقات الفضل اليوم' : blessedTitle(b, t),
         subtitle: t == null ? 'لكل وقت من يومك عبادة تناسبه، بدليلها من القرآن والسنة الصحيحة' : '${t['what']}',
         icon: blessedIcon(t?['icon'] as String?),
-        colors: t == null ? G.night : [for (final c in t['colors'] as List) hexColor('$c')],
+        colors: t == null ? G.night : [for (final c in t['colors'] as List) deepForWhite(hexColor('$c'))],
       ),
       Text(
         'لكل جزء من يومك سنة تُحيا أو دعاء يُرجى قبوله. المواقيت حسب ${city.isEmpty ? 'مدينتك' : city}، ومدة الإقامة كما ضبطتها في إعدادات التنبيهات.',
@@ -101,7 +101,7 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = b.covers(now), past = !now.isBefore(b.end);
-    final colors = [for (final c in (t['colors'] as List? ?? const ['#536729', '#2F3C17'])) hexColor('$c')];
+    final colors = [for (final c in (t['colors'] as List? ?? const ['#536729', '#2F3C17'])) deepForWhite(hexColor('$c'))];
     final text = '${t['text'] ?? ''}';
     final route = routeFor('${t['route'] ?? ''}');
     final dot = current ? colors.first : (past ? C.border : C.gold);

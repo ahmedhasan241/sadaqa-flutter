@@ -29,6 +29,15 @@ int _doy([DateTime? d]) {
 /// '#3A86A8' → Color.
 Color hexColor(String s) => Color(int.parse('FF${s.replaceFirst('#', '')}', radix: 16));
 
+/// [c] darkened just enough that white text on it reads at 4.5:1 (for colours that come from data).
+Color deepForWhite(Color c) {
+  var x = c;
+  for (var i = 0; i < 20 && (1.05 / (x.computeLuminance() + 0.05)) < 4.5; i++) {
+    x = Color.lerp(x, Colors.black, 0.06)!;
+  }
+  return x;
+}
+
 IconData blessedIcon(String? name) => switch (name) {
       'water' => Icons.water_drop_rounded,
       'hands' => Icons.back_hand_rounded,
@@ -106,7 +115,7 @@ class _BlessedNowCardState extends State<BlessedNowCard> {
     final b = cycle.where((x) => x.covers(now)).firstOrNull;
     final t = b == null ? null : texts[b.id];
     if (b == null || t == null) return const SizedBox.shrink();
-    final colors = [for (final c in (t['colors'] as List? ?? const ['#536729', '#2F3C17'])) hexColor('$c')];
+    final colors = [for (final c in (t['colors'] as List? ?? const ['#536729', '#2F3C17'])) deepForWhite(hexColor('$c'))];
     final span = b.end.difference(b.start).inSeconds;
     final text = '${t['text'] ?? ''}';
     final route = '${t['route'] ?? ''}';

@@ -123,18 +123,32 @@ ThemeData buildTheme() {
       TargetPlatform.android: SoftPageTransitions(),
       TargetPlatform.iOS: SoftPageTransitions(),
     }),
+    // v1.55: the header is its own band (card colour, hairline under it) instead of melting into the
+    // page, and the back arrow sits in a soft olive circle so it reads as a button at a glance.
     appBarTheme: AppBarTheme(
-      backgroundColor: C.bg,
+      backgroundColor: C.card,
       foregroundColor: C.text,
-      systemOverlayStyle: C.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      systemOverlayStyle: (C.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(statusBarColor: Colors.transparent),
       elevation: 0,
       // A soft shadow appears under the title once the page scrolls under it.
       scrolledUnderElevation: 3,
       shadowColor: C.dark ? Colors.black : const Color(0x1F2A3514),
       surfaceTintColor: Colors.transparent,
+      shape: Border(bottom: BorderSide(color: C.hairline)),
+      toolbarHeight: 60,
       centerTitle: false,
-      titleSpacing: 4,
-      titleTextStyle: TextStyle(fontFamily: F.ui, fontWeight: FontWeight.w800, fontSize: 19, color: C.text),
+      titleSpacing: 6,
+      iconTheme: IconThemeData(color: C.primary, size: 22),
+      actionsIconTheme: IconThemeData(color: C.primary, size: 22),
+      titleTextStyle: TextStyle(fontFamily: F.ui, fontWeight: FontWeight.w800, fontSize: 19.5, height: 1.3, color: C.text),
+    ),
+    actionIconTheme: ActionIconThemeData(
+      backButtonIconBuilder: (_) => Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(color: C.primarySoft, shape: BoxShape.circle),
+        child: Icon(Icons.arrow_back_rounded, color: C.primary, size: 21),
+      ),
     ),
     dividerColor: C.hairline,
     dividerTheme: DividerThemeData(color: C.hairline, thickness: 1, space: 1),

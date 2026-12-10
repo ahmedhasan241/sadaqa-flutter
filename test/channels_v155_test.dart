@@ -12,7 +12,7 @@ void main() {
         for (final c in (g['channels'] as List).cast<Map>()) '${c['id']}': '${g['title']}',
     };
     final all = [for (final g in groups) for (final c in (g['channels'] as List).cast<Map>()) '${c['id']}'];
-    expect(all.length, greaterThanOrEqualTo(376));
+    expect(all.length, greaterThanOrEqualTo(387));
     expect(all.toSet().length, all.length);
     const added = {
       'العلماء والدعاة': ['UCSDQaCZKO9SqoqjrfDZ5jJQ', 'UC3ZeMI_oHM5-xcmPL2D0Ggg', 'UCcDi8j-OLjMIWuvvy6StVEQ', 'UCfKBjna7EE-j4CBa1VuJ3vA', 'UCLj8UFOcdFrvlh24Lw7jrgA', 'UCLHzVLDTTX3yCMFY7iufbrQ', 'UC6TZAvi8zre26A8EWeNMqew', 'UCUNFQ0Z8HAyEThg27lt6ccA', 'UCcBb5C9Nkbhc8ZsACCZtxYw'],
@@ -36,5 +36,25 @@ void main() {
         expect('${c['about']}'.trim(), isNotEmpty);
       }
     }
+  });
+
+  test('11 more channels in a second round, each in its group', () async {
+    final groups = ((await Repo.load('channels'))['CHANNEL_GROUPS'] as List).cast<Map>();
+    final byId = {
+      for (final g in groups)
+        for (final c in (g['channels'] as List).cast<Map>()) '${c['id']}': '${g['title']}',
+    };
+    const added = {
+      'العلماء والدعاة': ['UCNyetjghJRoqWo1aorkgfmQ', 'UCbkzavzzJcD73gMVZgEds-w', 'UCWYCGN5KEsXpdE_hnSAH1Jw'],
+      'القرّاء والتلاوات': ['UCmb05qivP5akVlpmzIaie4w', 'UC0ePm0pDEu7AdDGrIldBuAA', 'UC65HWQTahVD2xIH6eE9P5vQ', 'UC9l5nIwph5-cHDMw1FkLb_Q'],
+      'المؤسسات الدينية': ['UCyTqZeqrWDgfsTv_rtkBhhg'],
+      'للأطفال': ['UCYWrwtr-Usp0ql3jpZ8VBZA'],
+      'بالإنجليزية': ['UCYnQI_snuhVf_fu5nKlLNVg', 'UC4O2AL-X9uq7YGDZp6CFxHw'],
+    };
+    added.forEach((group, ids) {
+      for (final id in ids) {
+        expect(byId[id], group, reason: id);
+      }
+    });
   });
 }
