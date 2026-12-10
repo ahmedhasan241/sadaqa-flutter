@@ -20,7 +20,8 @@ android {
 
     defaultConfig {
         // Same id as the iPhone app. The Kotlin classes stay in com.sadaqa.sadaqa_flutter (namespace).
-        applicationId = "com.sadaqa.ghars"
+        // Another Play account cannot reuse this id: `--android-project-arg=appId=...` builds the same app under a new one.
+        applicationId = (project.findProperty("appId") as String?) ?: "com.sadaqa.ghars"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
