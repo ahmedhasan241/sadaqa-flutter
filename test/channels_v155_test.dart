@@ -12,7 +12,7 @@ void main() {
         for (final c in (g['channels'] as List).cast<Map>()) '${c['id']}': '${g['title']}',
     };
     final all = [for (final g in groups) for (final c in (g['channels'] as List).cast<Map>()) '${c['id']}'];
-    expect(all.length, greaterThanOrEqualTo(387));
+    expect(all.length, greaterThanOrEqualTo(396));
     expect(all.toSet().length, all.length);
     const added = {
       'العلماء والدعاة': ['UCSDQaCZKO9SqoqjrfDZ5jJQ', 'UC3ZeMI_oHM5-xcmPL2D0Ggg', 'UCcDi8j-OLjMIWuvvy6StVEQ', 'UCfKBjna7EE-j4CBa1VuJ3vA', 'UCLj8UFOcdFrvlh24Lw7jrgA', 'UCLHzVLDTTX3yCMFY7iufbrQ', 'UC6TZAvi8zre26A8EWeNMqew', 'UCUNFQ0Z8HAyEThg27lt6ccA', 'UCcBb5C9Nkbhc8ZsACCZtxYw'],
@@ -50,6 +50,25 @@ void main() {
       'المؤسسات الدينية': ['UCyTqZeqrWDgfsTv_rtkBhhg'],
       'للأطفال': ['UCYWrwtr-Usp0ql3jpZ8VBZA'],
       'بالإنجليزية': ['UCYnQI_snuhVf_fu5nKlLNVg', 'UC4O2AL-X9uq7YGDZp6CFxHw'],
+    };
+    added.forEach((group, ids) {
+      for (final id in ids) {
+        expect(byId[id], group, reason: id);
+      }
+    });
+  });
+
+  test('9 more channels in a third round, each in its group', () async {
+    final groups = ((await Repo.load('channels'))['CHANNEL_GROUPS'] as List).cast<Map>();
+    final byId = {
+      for (final g in groups)
+        for (final c in (g['channels'] as List).cast<Map>()) '${c['id']}': '${g['title']}',
+    };
+    const added = {
+      'العلماء والدعاة': ['UCGEJcCqmA3XejNm-S7jxQ7g', 'UCQPQtAxx45gjN44ZOw4cqmw'],
+      'القرّاء والتلاوات': ['UCUpxkUV_QQl8NOTxSWWFB5Q', 'UCbGt43eMtjikJSoA_SPWAnw', 'UCrZPor9irmUnAjmospeQ-yA'],
+      'المؤسسات الدينية': ['UC4iyVFODnhV_oJPXVlxaVpw', 'UCu0dh-FKUAna8eAcM3b_HMw', 'UCpo2MvFPnWAOVeEIf3WlfGA'],
+      'بالإنجليزية': ['UCHC1c8i5RMDE-2GhNBCQeVw'],
     };
     added.forEach((group, ids) {
       for (final id in ids) {
