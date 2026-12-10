@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -762,7 +763,8 @@ IconData iconFor(String? name) => switch (name) {
       _ => Icons.auto_stories_rounded,
     };
 
-/// Shown while a screen's data loads: placeholder cards that gently pulse, instead of a bare spinner.
+/// Shown while a screen's data loads: the outline of a page (a banner, a row of chips, cards) with a
+/// soft band of light sweeping across it in the reading direction, instead of a bare spinner.
 class LoadingPage extends StatelessWidget {
   final String? title;
   const LoadingPage({super.key, this.title});
@@ -770,60 +772,155 @@ class LoadingPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: title == null ? null : Text(title!)),
-      body: ListView(
-        physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, S.lg),
-        children: const [
-          Skeleton(height: 150, radius: R.xl),
-          SizedBox(height: S.md),
-          Skeleton(height: 38, radius: 99, width: 260),
-          SizedBox(height: S.md),
-          Skeleton(height: 84),
-          SizedBox(height: S.md),
-          Skeleton(height: 84),
-          SizedBox(height: S.md),
-          Skeleton(height: 84),
-          SizedBox(height: S.md),
-          Skeleton(height: 84),
-        ],
-      ),
+      body: const LoadingOutline(),
     );
   }
 }
 
-/// A rounded placeholder block that breathes between two shades.
-class Skeleton extends StatefulWidget {
-  final double height;
-  final double? width;
-  final double radius;
-  const Skeleton({super.key, required this.height, this.width, this.radius = R.lg});
+/// The body of [LoadingPage], for screens that keep their own header. v1.57: it waits 150 ms before
+/// it shows (a quick load never flashes it), fades in, and one animation drives the whole outline
+/// (it was one per block, each rebuilding on every frame).
+class LoadingOutline extends StatefulWidget {
+  const LoadingOutline({super.key});
   @override
-  State<Skeleton> createState() => _SkeletonState();
+  State<LoadingOutline> createState() => _LoadingOutlineState();
 }
 
-class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin {
-  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat(reverse: true);
+class _LoadingOutlineState extends State<LoadingOutline> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
+  late final Animation<double> sweep = CurvedAnimation(parent: c, curve: Curves.easeInOutSine);
+  bool shown = false;
+  Timer? _wait;
+
+  @override
+  void initState() {
+    super.initState();
+    _wait = Timer(const Duration(milliseconds: 150), () {
+      if (!mounted) return;
+      setState(() => shown = true);
+      if (!(MediaQuery.maybeOf(context)?.disableAnimations ?? false)) c.repeat();
+    });
+  }
 
   @override
   void dispose() {
+    _wait?.cancel();
     c.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: AnimatedBuilder(
-        animation: c,
-        builder: (_, _) => Container(
-          width: widget.width,
-          height: widget.height,
-          decoration: BoxDecoration(
-            color: Color.lerp(C.card, C.border, 0.35 + 0.45 * Curves.easeInOut.transform(c.value)),
-            borderRadius: BorderRadius.circular(widget.radius),
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final light = C.dark ? Colors.white.withValues(alpha: 0.07) : Colors.white.withValues(alpha: 0.6);
+    return AnimatedOpacity(
+      opacity: shown ? 1 : 0,
+      duration: const Duration(milliseconds: 220),
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: sweep,
+          child: const RepaintBoundary(child: _Outline()),
+          // The band is painted only where the outline's blocks are (srcATop).
+          builder: (_, child) => ShaderMask(
+            blendMode: BlendMode.srcATop,
+            shaderCallback: (r) => LinearGradient(
+              begin: const Alignment(-1, -0.35),
+              end: const Alignment(1, 0.35),
+              colors: [light.withValues(alpha: 0), light, light.withValues(alpha: 0)],
+              stops: const [0.38, 0.5, 0.62],
+              transform: _Sweep(sweep.value, rtl),
+            ).createShader(r),
+            child: child,
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Moves the band from beyond one edge to beyond the other, starting on the reading side.
+class _Sweep extends GradientTransform {
+  final double t;
+  final bool rtl;
+  const _Sweep(this.t, this.rtl);
+  @override
+  Matrix4 transform(Rect bounds, {TextDirection? textDirection}) => Matrix4.translationValues(bounds.width * (t * 2.4 - 1.2) * (rtl ? -1 : 1), 0, 0);
+}
+
+class _Outline extends StatelessWidget {
+  const _Outline();
+  @override
+  Widget build(BuildContext context) {
+    final banner = Color.lerp(C.card, C.primary, C.dark ? 0.08 : 0.09)!;
+    final inBanner = Color.lerp(C.card, C.primary, C.dark ? 0.18 : 0.2)!;
+    return ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(S.lg, S.md, S.lg, S.lg),
+      children: [
+        // The banner most pages open with.
+        Container(
+          height: 156,
+          padding: const EdgeInsets.all(S.lg),
+          decoration: BoxDecoration(color: banner, borderRadius: BorderRadius.circular(R.xl)),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                Skeleton(height: 11, width: 86, radius: 99, color: inBanner),
+                const SizedBox(height: 10),
+                Skeleton(height: 24, width: 168, radius: 8, color: inBanner),
+                const SizedBox(height: 12),
+                Skeleton(height: 11, width: 224, radius: 99, color: inBanner),
+                const SizedBox(height: 7),
+                Skeleton(height: 11, width: 180, radius: 99, color: inBanner),
+              ]),
+            ),
+            Skeleton(height: 60, width: 60, radius: 99, color: inBanner),
+          ]),
+        ),
+        const SizedBox(height: S.md),
+        Row(children: [
+          for (final w in const [76.0, 98.0, 68.0]) Padding(padding: const EdgeInsetsDirectional.only(end: S.sm), child: Skeleton(height: 36, width: w, radius: 99)),
+        ]),
+        const SizedBox(height: S.md),
+        for (final (a, b) in const [(150.0, 228.0), (118.0, 196.0), (170.0, 240.0), (134.0, 206.0)])
+          Padding(
+            padding: const EdgeInsets.only(bottom: S.md),
+            child: Container(
+              padding: const EdgeInsets.all(S.lg),
+              decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(R.card), border: Border.all(color: C.hairline)),
+              child: Row(children: [
+                const Skeleton(height: 44, width: 44, radius: 14),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Skeleton(height: 15, width: a, radius: 6),
+                    const SizedBox(height: 9),
+                    Skeleton(height: 11, width: b, radius: 99),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// A rounded placeholder block (the band of light comes from [LoadingOutline]).
+class Skeleton extends StatelessWidget {
+  final double height;
+  final double? width;
+  final double radius;
+  final Color? color;
+  const Skeleton({super.key, required this.height, this.width, this.radius = R.lg, this.color});
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(color: color ?? (C.dark ? Color.lerp(C.card, C.border, 0.9)! : C.border), borderRadius: BorderRadius.circular(radius)),
       ),
     );
   }

@@ -149,10 +149,25 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-class _ShellState extends State<Shell> with WidgetsBindingObserver {
+class _ShellState extends State<Shell> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   int tab = 0;
   final pages = const [HomeScreen(), QuranScreen(), AzkarScreen(), DeceasedScreen(), MoreScreen()];
+  // v1.57: a tab is built the first time it is opened and then kept (the app starts with the home
+  // tab only), and the others' animations pause while they are out of sight.
+  final _opened = <int>{0};
+  // The picked tab fades in on one controller: no rebuild per frame, and the tabs keep their state.
+  late final AnimationController _tabFade = AnimationController(vsync: this, duration: const Duration(milliseconds: 200), value: 1);
+  late final Animation<double> _tabIn = CurvedAnimation(parent: _tabFade, curve: Curves.easeOutCubic);
   Timer? _where;
+
+  void _pick(int i) {
+    if (tab == i) return;
+    setState(() {
+      tab = i;
+      _opened.add(i);
+    });
+    _tabFade.forward(from: 0);
+  }
 
   @override
   void initState() {
@@ -176,6 +191,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     Notify.continuing.removeListener(_adhanBar);
     Adhan.previewState.removeListener(_adhanEnded);
     _where?.cancel();
+    _tabFade.dispose();
     super.dispose();
   }
 
@@ -240,7 +256,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     pendingRoute.value = null;
     final tabFor = {'/': 0, '/quran': 1, '/azkar': 2, '/deceased': 3, '/more': 4};
     if (tabFor.containsKey(r)) {
-      setState(() => tab = tabFor[r]!);
+      _pick(tabFor[r]!);
       return;
     }
     final page = routeFor(r);
@@ -250,14 +266,16 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Tabs keep their state (IndexedStack) and the newly picked one fades in.
-      body: TweenAnimationBuilder<double>(
-        key: ValueKey(tab),
-        tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        builder: (_, v, child) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 8 * (1 - v)), child: child)),
-        child: IndexedStack(index: tab, children: pages),
+      // Tabs keep their state (IndexedStack) and the newly picked one fades in. (Until v1.56 the fade
+      // was keyed by the tab, which rebuilt all five tabs from scratch on every switch.)
+      body: FadeTransition(
+        opacity: _tabIn,
+        child: SlideTransition(
+          position: Tween(begin: const Offset(0, 0.008), end: Offset.zero).animate(_tabIn),
+          child: IndexedStack(index: tab, children: [
+            for (final (i, page) in pages.indexed) TickerMode(enabled: i == tab, child: _opened.contains(i) ? page : const SizedBox.shrink()),
+          ]),
+        ),
       ),
       // A floating dock. v1.51: a light card on the light look (it was a deep olive bar), the picked tab
       // on a soft olive pill; on the dark look a night card whose picked tab glows clay.
@@ -288,7 +306,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                     highlightColor: Colors.transparent,
                     onTap: () {
                       if (tab != i) HapticFeedback.selectionClick();
-                      setState(() => tab = i);
+                      _pick(i);
                     },
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                       AnimatedContainer(

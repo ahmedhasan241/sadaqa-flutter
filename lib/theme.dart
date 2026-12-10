@@ -118,11 +118,9 @@ ThemeData buildTheme() {
     scaffoldBackgroundColor: C.bg,
   );
   return base.copyWith(
-    // Pages slide and fade forward smoothly (Android 15 style), instead of the default zoom.
-    pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.android: SoftPageTransitions(),
-      TargetPlatform.iOS: SoftPageTransitions(),
-    }),
+    // v1.57: spinners in the app's olive with round ends (a pull-to-refresh disc on the card colour).
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: C.primary, strokeCap: StrokeCap.round, refreshBackgroundColor: C.card),
+    pageTransitionsTheme: _pageTransitions,
     // v1.55: the header is its own band (card colour, hairline under it) instead of melting into the
     // page, and the back arrow sits in a soft olive circle so it reads as a button at a glance.
     appBarTheme: AppBarTheme(
@@ -198,26 +196,42 @@ ThemeData buildTheme() {
   );
 }
 
-/// New pages glide in from the reading side and fade up; going back plays it in reverse.
-/// Short (340 ms) with an ease-out curve so screens feel quick but never jump.
+/// Android: pages slide and fade forward (Android 15 style), instead of the default zoom.
+/// iPhone (v1.57): the system's own slide, which also brings back the swipe from the edge to go back
+/// (a custom transition turns that gesture off). It is taken from Flutter's default transitions,
+/// whose iOS entry is that slide, since the class itself lives in a package this app does not list.
+final _pageTransitions = PageTransitionsTheme(builders: {
+  TargetPlatform.android: const SoftPageTransitions(),
+  TargetPlatform.iOS: const PageTransitionsTheme().builders[TargetPlatform.iOS]!,
+});
+
+/// New pages glide in from the reading side and fade up; going back plays it in reverse. The page
+/// underneath drifts a little the other way, so the two read as one motion.
+/// v1.57: shorter (300 ms), the fade is over in the first half (an opaque page needs no extra layer
+/// for the rest), and no scale, which made the whole page redraw on every frame.
 class SoftPageTransitions extends PageTransitionsBuilder {
   const SoftPageTransitions();
 
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 340);
+  Duration get transitionDuration => const Duration(milliseconds: 300);
 
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 280);
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 250);
 
   @override
   Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
-    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final dir = Directionality.of(context) == TextDirection.rtl ? -1.0 : 1.0;
     final a = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    final under = CurvedAnimation(parent: secondaryAnimation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    // The page's own colour stays put behind the drifting page, so its edge never shows a dark strip.
     return FadeTransition(
-      opacity: CurvedAnimation(parent: animation, curve: const Interval(0, 0.7, curve: Curves.easeOut)),
+      opacity: CurvedAnimation(parent: animation, curve: const Interval(0, 0.5, curve: Curves.easeOut)),
       child: SlideTransition(
-        position: Tween(begin: Offset(rtl ? -0.14 : 0.14, 0), end: Offset.zero).animate(a),
-        child: ScaleTransition(scale: Tween(begin: 0.985, end: 1.0).animate(a), child: child),
+        position: Tween(begin: Offset(0.12 * dir, 0), end: Offset.zero).animate(a),
+        child: ColoredBox(
+          color: C.bg,
+          child: SlideTransition(position: Tween(begin: Offset.zero, end: Offset(-0.05 * dir, 0)).animate(under), child: child),
+        ),
       ),
     );
   }

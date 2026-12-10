@@ -5,6 +5,7 @@ import '../routes.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../widgets/motion.dart';
 import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
 
@@ -195,30 +196,71 @@ class _NamesScreenState extends State<NamesScreen> {
         ),
       );
 
+  // Kept here so the search text survives its row scrolling out of the (lazy) list.
+  final _search = TextEditingController();
+
   @override
-  Widget build(BuildContext context) => AppPage(title: 'أسماء الله الحسنى', children: [
-        Text('«إِنَّ لِلَّهِ تِسْعَةً وَتِسْعِينَ اسْمًا، مِائَةً إِلَّا وَاحِدًا، مَنْ أَحْصَاهَا دَخَلَ الْجَنَّةَ» متفق عليه', textAlign: TextAlign.center, style: serifStyle),
-        AppButton('اختبر نفسك في الأسماء', icon: Icons.quiz_rounded, outline: true, onPressed: () => go(context, routeFor('/names-quiz')!)),
-        TextField(
-          decoration: const InputDecoration(hintText: 'ابحث في الأسماء أو معانيها', prefixIcon: Icon(Icons.search_rounded)),
-          onChanged: (v) => setState(() => q = v.trim()),
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Widget _tile(int i) => GestureDetector(
+        onTap: () => _open(i),
+        child: AppCard(
+          padding: const EdgeInsets.symmetric(vertical: S.md, horizontal: 6),
+          child: Column(children: [
+            Text(toAr(i + 1), style: mutedStyle.copyWith(fontSize: 11)),
+            Text(names[i], textAlign: TextAlign.center, style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 20, color: C.primary)),
+            if (_meaning(i).isNotEmpty) Text(_meaning(i), maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 11, height: 1.5)),
+          ]),
         ),
-        TileGrid([
-          for (var i = 0; i < names.length; i++)
-            if (q.isEmpty || stripTashkeel(names[i]).contains(stripTashkeel(q)) || _meaning(i).contains(q))
-              GestureDetector(
-                onTap: () => _open(i),
-                child: AppCard(
-                  padding: const EdgeInsets.symmetric(vertical: S.md, horizontal: 6),
-                  child: Column(children: [
-                    Text(toAr(i + 1), style: mutedStyle.copyWith(fontSize: 11)),
-                    Text(names[i], textAlign: TextAlign.center, style: TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 20, color: C.primary)),
-                    if (_meaning(i).isNotEmpty) Text(_meaning(i), maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 11, height: 1.5)),
-                  ]),
-                ),
+      );
+
+  /// v1.57: the 99 names are built a row at a time as they scroll into view (they were all built,
+  /// each a card, before the page could show), which made the page slow to open.
+  @override
+  Widget build(BuildContext context) {
+    final shown = [
+      for (var i = 0; i < names.length; i++)
+        if (q.isEmpty || stripTashkeel(names[i]).contains(stripTashkeel(q)) || _meaning(i).contains(q)) i,
+    ];
+    final head = [
+      Text('«إِنَّ لِلَّهِ تِسْعَةً وَتِسْعِينَ اسْمًا، مِائَةً إِلَّا وَاحِدًا، مَنْ أَحْصَاهَا دَخَلَ الْجَنَّةَ» متفق عليه', textAlign: TextAlign.center, style: serifStyle),
+      AppButton('اختبر نفسك في الأسماء', icon: Icons.quiz_rounded, outline: true, onPressed: () => go(context, routeFor('/names-quiz')!)),
+      TextField(
+        controller: _search,
+        decoration: const InputDecoration(hintText: 'ابحث في الأسماء أو معانيها', prefixIcon: Icon(Icons.search_rounded)),
+        onChanged: (v) => setState(() => q = v.trim()),
+      ),
+    ];
+    const gap = S.sm + 2;
+    return AppPage(
+      title: 'أسماء الله الحسنى',
+      body: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(S.lg, S.md, S.lg, 48),
+        itemCount: head.length + (shown.length / 3).ceil(),
+        itemBuilder: (_, i) {
+          if (i < head.length) return Padding(padding: const EdgeInsets.only(bottom: S.md), child: FadeIn(index: i, child: head[i]));
+          final r = (i - head.length) * 3;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: gap),
+            child: FadeIn(
+              index: i,
+              child: IntrinsicHeight(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  for (var k = 0; k < 3; k++) ...[
+                    if (k > 0) const SizedBox(width: gap),
+                    Expanded(child: r + k < shown.length ? _tile(shown[r + k]) : const SizedBox()),
+                  ],
+                ]),
               ),
-        ]),
-      ]);
+            ),
+          );
+        },
+      ),
+    );
+  }
 }
 
 

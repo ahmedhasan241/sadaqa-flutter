@@ -36,6 +36,13 @@ class _FadeInState extends State<FadeIn> with SingleTickerProviderStateMixin {
       final opened = _routeOpened[route] ??= now;
       tardy = !widget.always && now.difference(opened).inMilliseconds > 900;
     }
+    // v1.57: a page that is still sliding in already moves as one piece, so its items show at once
+    // instead of animating each on top of it (the doubled work made the transition stutter).
+    // Content that arrives after the transition (loaded data, a tab) still staggers in.
+    if (!widget.always && route?.animation?.status == AnimationStatus.forward) {
+      c.value = 1;
+      return;
+    }
     if (tardy) {
       c.duration = const Duration(milliseconds: 260);
       c.forward();
@@ -58,7 +65,8 @@ class _FadeInState extends State<FadeIn> with SingleTickerProviderStateMixin {
       opacity: fade,
       child: AnimatedBuilder(
         animation: a,
-        builder: (_, child) => Transform.translate(offset: Offset(0, (tardy ? 8 : 22) * (1 - a.value)), child: Transform.scale(scale: (tardy ? 0.99 : 0.96) + (tardy ? 0.01 : 0.04) * a.value, child: child)),
+        // A rise only (v1.57 dropped the scale, which redrew each item's text on every frame).
+        builder: (_, child) => Transform.translate(offset: Offset(0, (tardy ? 8 : 18) * (1 - a.value)), child: child),
         child: widget.child,
       ),
     );
