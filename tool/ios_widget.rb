@@ -25,6 +25,12 @@ unless widget
   embed.add_file_reference(widget.product_reference, true).settings = { 'ATTRIBUTES' => ['RemoveHeadersOnCopy'] }
   app.add_dependency(widget)
 
+  # new_copy_files_build_phase puts the phase last, after Flutter's 'Thin Binary' script, and Xcode then
+  # stops with "Cycle inside Runner". Embedding the extension before 'Thin Binary' breaks the cycle.
+  app.build_phases.delete(embed)
+  at = app.build_phases.index { |p| p.respond_to?(:name) && p.name == 'Thin Binary' } || app.build_phases.length
+  app.build_phases.insert(at, embed)
+
   runner_group = proj.main_group.find_subpath('Runner', false)
   runner_group&.new_reference('Runner.entitlements') unless runner_group&.files&.any? { |f| f.path == 'Runner.entitlements' }
 end
