@@ -22,7 +22,7 @@ void main() {
       'track': surah.toJson(),
       'queue': [surah.toJson()],
       'pos': posMs,
-      if (durMs != null) 'dur': durMs,
+      'dur': ?durMs,
       'at': DateTime.now().millisecondsSinceEpoch,
     });
   }

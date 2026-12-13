@@ -26,6 +26,43 @@ class Track {
       Track(id: '${j['id']}', title: '${j['title']}', subtitle: '${j['subtitle'] ?? ''}', url: '${j['url']}', route: j['route'] as String?, art: j['art'] as String?);
 }
 
+/// «ملف هذا الصوت» (v1.58): how one recording plays, kept for it, like a music app's repeat but per
+/// recording: a surah to memorise five times at ×0.75, a lesson always at ×1.5.
+class AudioProfile {
+  /// 'off', 'one' (this one again) or 'all' (the list again after the last).
+  final String repeat;
+
+  /// With 'one': how many times in all (null: until stopped).
+  final int? times;
+  final double speed;
+  const AudioProfile({this.repeat = 'off', this.times, this.speed = 1});
+
+  Map<String, dynamic> toJson() => {'repeat': repeat, if (times != null) 'times': times, 'speed': speed, 'at': DateTime.now().millisecondsSinceEpoch};
+  static AudioProfile fromJson(Map j) => AudioProfile(
+        repeat: const {'off', 'one', 'all'}.contains(j['repeat']) ? j['repeat'] as String : 'off',
+        times: (j['times'] as num?)?.toInt(),
+        speed: ((j['speed'] as num?)?.toDouble() ?? 1).clamp(0.5, 3.0),
+      );
+}
+
+/// Every recording's «ملف», by its id (the newest 300).
+class AudioProfiles {
+  static const _key = 'audioProfiles';
+  static Future<Map<String, Map>> all() async => {
+        for (final e in ((await Store.get<Map?>(_key, null)) ?? const {}).entries)
+          if (e.value is Map) '${e.key}': e.value as Map,
+      };
+
+  static Future<void> save(Map<String, Map> all) async {
+    var entries = all.entries.toList();
+    if (entries.length > 300) {
+      entries.sort((a, b) => ((b.value['at'] as num?) ?? 0).compareTo((a.value['at'] as num?) ?? 0));
+      entries = entries.take(300).toList();
+    }
+    await Store.set(_key, {for (final e in entries) e.key: e.value});
+  }
+}
+
 /// One player for the whole app (surahs, ayahs, Hisn adhkar, radio, podcasts). It keeps playing
 /// in the background, with its controls in the notification shade and on the lock screen.
 class Player {
@@ -138,9 +175,77 @@ class Player {
   /// «تكرار»: 'off', 'all' (back to the first after the last) or 'one' (this one again).
   static final repeat = ValueNotifier<String>('off');
 
-  static Future<void> cycleRepeat() async {
-    repeat.value = switch (repeat.value) { 'off' => 'all', 'all' => 'one', _ => 'off' };
-    await Store.set('playerRepeat', repeat.value);
+  /// With 'one': how many times in all (null: until stopped), and which time this is.
+  static final repeatTimes = ValueNotifier<int?>(null);
+  static final playNo = ValueNotifier<int>(1);
+
+  /// The one playing has its own «ملف» (its repeat and speed come back each time it plays).
+  static final hasProfile = ValueNotifier<bool>(false);
+
+  /// Like music apps: off → the list → this one → off (any count is chosen in «ملف هذا الصوت»).
+  static Future<void> cycleRepeat() => setRepeat(switch (repeat.value) { 'off' => 'all', 'all' => 'one', _ => 'off' });
+
+  /// Sets the repeat for the one playing: kept in its «ملف» when it has one, else for everything.
+  /// [forThis] (a choice made in «ملف هذا الصوت»): for this recording only, making its «ملف».
+  static Future<void> setRepeat(String r, {int? times, bool forThis = false}) async {
+    repeat.value = r;
+    repeatTimes.value = r == 'one' ? times : null;
+    if (playNo.value > (repeatTimes.value ?? 1 << 30)) playNo.value = 1;
+    await _keepSettings(forThis: forThis);
+  }
+
+  /// «تذكّر إعداداته لهذا الصوت»: on keeps the repeat and speed for this recording; off forgets them and
+  /// goes back to the settings for everything.
+  static Future<void> rememberForThis(bool on) async {
+    final t = current.value;
+    if (t == null) return;
+    final all = await AudioProfiles.all();
+    if (on) {
+      all[t.id] = AudioProfile(repeat: repeat.value, times: repeatTimes.value, speed: audio.speed).toJson();
+      hasProfile.value = true;
+      await AudioProfiles.save(all);
+    } else {
+      all.remove(t.id);
+      hasProfile.value = false;
+      await AudioProfiles.save(all);
+      await _applyFor(t);
+    }
+  }
+
+  /// Saves the repeat and speed where they belong: the recording's «ملف», or the settings for everything.
+  static Future<void> _keepSettings({bool forThis = false}) async {
+    final t = current.value;
+    if (forThis && t != null && !t.live) hasProfile.value = true;
+    if (hasProfile.value && t != null) {
+      final all = await AudioProfiles.all();
+      all[t.id] = AudioProfile(repeat: repeat.value, times: repeatTimes.value, speed: audio.speed).toJson();
+      await AudioProfiles.save(all);
+    } else {
+      await Store.set('playerRepeat', repeat.value);
+      await Store.set('playerRepeatTimes', repeatTimes.value);
+      await Store.set('playerSpeed', audio.speed);
+    }
+  }
+
+  /// A recording starts: its own «ملف» if it has one, else the settings for everything.
+  static Future<void> _applyFor(Track t) async {
+    final p = (await AudioProfiles.all())[t.id];
+    if (current.value?.id != t.id) return; // another one started meanwhile
+    hasProfile.value = p != null;
+    final prof = p == null
+        ? AudioProfile(
+            repeat: await Store.get<String>('playerRepeat', 'off'),
+            times: (await Store.get<num?>('playerRepeatTimes', null))?.toInt(),
+            speed: (await Store.get<num?>('playerSpeed', null))?.toDouble() ?? 1,
+          )
+        : AudioProfile.fromJson(p);
+    repeat.value = prof.repeat;
+    repeatTimes.value = prof.repeat == 'one' ? prof.times : null;
+    if (t.live) {
+      if (audio.speed != 1) await audio.setSpeed(1);
+    } else if ((audio.speed - prof.speed).abs() > 0.001) {
+      await audio.setSpeed(prof.speed);
+    }
   }
 
   /// «عشوائي»: mixes what comes after the one playing (what was before stays).
@@ -162,8 +267,12 @@ class Player {
     _pending = start ? null : (at ?? Duration.zero);
     _pendingDur = start ? null : dur;
     _queue = queue ?? [t];
+    final again = was?.id == t.id && !_callerDriven && !callerDriven;
     _callerDriven = callerDriven;
+    if (!again) playNo.value = 1;
     current.value = t;
+    // Mushaf ayahs and adhkar clips keep the caller's own pace; anything else takes its «ملف».
+    if (!callerDriven && (!again || !start)) await _applyFor(t);
     if (start) _lock?.mediaItem.add(_item(t, null));
     await audio.setAudioSource(AudioSource.uri(Uri.parse(t.url)), initialPosition: at, preload: start);
     if (start) unawaited(audio.play());
@@ -223,9 +332,10 @@ class Player {
   /// ±seconds within the track (the full player's and the lock screen's 10-second buttons).
   static Future<void> skip(int seconds) => seek(position + Duration(seconds: seconds));
 
-  static Future<void> setSpeed(double v) async {
+  /// The speed of the one playing: kept in its «ملف» when it has one, else for everything.
+  static Future<void> setSpeed(double v, {bool forThis = false}) async {
     await audio.setSpeed(v);
-    await Store.set('playerSpeed', v);
+    await _keepSettings(forThis: forThis);
   }
 
   /// «مؤقت النوم»: when playback stops by itself (null when off). The last 20 seconds fade out.
@@ -297,10 +407,7 @@ class Player {
   static Future<void> restore() async {
     try {
       final v = await Store.get<Map?>(_key, null);
-      final s = await Store.get<num?>('playerSpeed', null);
-      repeat.value = await Store.get<String>('playerRepeat', 'off');
-      if (s != null && s > 0) await audio.setSpeed(s.toDouble());
-      if (v == null || current.value != null) return;
+      if (v == null || current.value != null) return; // its repeat and speed come with it (_applyFor)
       final t = Track.fromJson(v['track'] as Map);
       final q = [for (final x in (v['queue'] as List? ?? const [])) Track.fromJson(x as Map)];
       // The length: saved with the place since v1.58, before that only in the listening history.
@@ -346,14 +453,17 @@ class Player {
     audio.processingStateStream.listen((s) {
       if (s != ProcessingState.completed || _callerDriven) return;
       final i = _queue.indexWhere((x) => x.id == current.value?.id);
-      if (repeat.value == 'one' && current.value?.live != true) {
+      final n = repeatTimes.value;
+      if (repeat.value == 'one' && current.value?.live != true && (n == null || playNo.value < n)) {
+        playNo.value++; // «٢ من ٥»
         audio.seek(Duration.zero).then((_) => audio.play());
       } else if (i >= 0 && i + 1 < _queue.length) {
         next().catchError((e) => debugPrint('next failed: $e'));
       } else if (repeat.value == 'all' && _queue.length > 1) {
         play(_queue.first, queue: _queue).catchError((e) => debugPrint('repeat failed: $e'));
       } else {
-        // The last one ended: back to its start, paused, so it is still there to replay.
+        // The last one ended (or its times are done): back to its start, paused, to replay.
+        playNo.value = 1;
         audio.pause();
         audio.seek(Duration.zero);
         _save();
