@@ -29,7 +29,8 @@ class SavedMedia {
       SavedMedia(kind: 'video', id: videoId, title: title, subtitle: channel, image: 'https://i.ytimg.com/vi/$videoId/mqdefault.jpg');
   static SavedMedia channel(String channelId, String name, {String about = ''}) => SavedMedia(kind: 'channel', id: channelId, title: name, subtitle: about);
 
-  Track? get asTrack => url == null ? null : Track(id: id, title: title, subtitle: subtitle, url: url!, route: route);
+  Track? get asTrack =>
+      url == null ? null : Track(id: id, title: title, subtitle: subtitle, url: url!, route: route, art: image?.startsWith('http') == true ? image!.replaceFirst(RegExp(r'^http:'), 'https:') : null);
 }
 
 /// «مفضلاتي» for what is listened to and watched (surahs, episodes, videos, channels); the other

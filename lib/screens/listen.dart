@@ -417,11 +417,57 @@ class _ThinProgress extends StatelessWidget {
   const _ThinProgress();
   @override
   Widget build(BuildContext context) => StreamBuilder<Duration>(
-        stream: Player.audio.positionStream,
+        stream: Player.positionStream,
+        initialData: Player.position,
         builder: (_, s) {
-          final d = Player.audio.duration;
+          final d = Player.duration;
           final v = (d == null || d.inMilliseconds == 0) ? 0.0 : (s.data ?? Duration.zero).inMilliseconds / d.inMilliseconds;
           return LinearProgressIndicator(value: v.clamp(0.0, 1.0), minHeight: 2.5, color: C.gold, backgroundColor: Colors.white12);
+        },
+      );
+}
+
+/// The full player's bar: where in the track, and moving there. While a finger drags it only the
+/// numbers follow; the player moves once it lets go (until v1.57 every step of the drag was a seek).
+/// It works before the track has loaded too: the one put back when the app opened shows its place.
+class _SeekBar extends StatefulWidget {
+  const _SeekBar();
+  @override
+  State<_SeekBar> createState() => _SeekBarState();
+}
+
+class _SeekBarState extends State<_SeekBar> {
+  double? _drag;
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<Duration>(
+        stream: Player.positionStream,
+        initialData: Player.position,
+        builder: (_, s) {
+          final d = Player.duration ?? Duration.zero;
+          final max = d.inMilliseconds.toDouble();
+          final p = _drag != null ? Duration(milliseconds: _drag!.round()) : (s.data ?? Duration.zero);
+          return Column(children: [
+            Slider(
+              value: max <= 0 ? 0 : p.inMilliseconds.clamp(0, max.toInt()).toDouble(),
+              max: max <= 0 ? 1 : max,
+              onChanged: max <= 0 ? null : (v) => setState(() => _drag = v),
+              onChangeEnd: max <= 0
+                  ? null
+                  : (v) async {
+                      await Player.seek(Duration(milliseconds: v.round()));
+                      if (mounted) setState(() => _drag = null);
+                    },
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: S.md),
+              child: Row(children: [
+                Text(_clock(p), style: mutedStyle),
+                const Spacer(),
+                Text(max <= 0 ? '--:--' : _clock(d), style: mutedStyle),
+              ]),
+            ),
+          ]);
         },
       );
 }
@@ -492,30 +538,7 @@ Future<void> showNowPlaying(BuildContext context) => showModalBottomSheet(
                   if (Player.queue.length > 1)
                     IconButton(tooltip: 'قائمة التشغيل', onPressed: () => showQueue(ctx), icon: Icon(Icons.queue_music_rounded, color: C.muted)),
                 ]),
-                if (!t.live)
-                  StreamBuilder<Duration>(
-                    stream: Player.audio.positionStream,
-                    builder: (_, s) {
-                      final d = Player.audio.duration ?? Duration.zero;
-                      final p = s.data ?? Duration.zero;
-                      final max = d.inMilliseconds.toDouble();
-                      return Column(children: [
-                        Slider(
-                          value: max <= 0 ? 0 : p.inMilliseconds.clamp(0, max.toInt()).toDouble(),
-                          max: max <= 0 ? 1 : max,
-                          onChanged: max <= 0 ? null : (v) => Player.audio.seek(Duration(milliseconds: v.toInt())),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: S.md),
-                          child: Row(children: [
-                            Text(_clock(p), style: mutedStyle),
-                            const Spacer(),
-                            Text(_clock(d), style: mutedStyle),
-                          ]),
-                        ),
-                      ]);
-                    },
-                  ),
+                if (!t.live) const _SeekBar(),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
                   if (!t.live) IconButton(tooltip: '١٠ ثوانٍ للخلف', onPressed: () => Player.skip(-10), icon: Icon(Icons.replay_10_rounded, color: C.primary, size: 30)),
                   IconButton(tooltip: 'السابق', onPressed: Player.previous, icon: Icon(Icons.skip_next_rounded, color: C.primary, size: 34)),

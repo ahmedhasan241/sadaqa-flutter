@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:io';
+import 'package:audio_service/audio_service.dart';
+import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show MethodChannel;
+import 'package:flutter/services.dart' show MethodChannel, rootBundle;
 import 'package:just_audio/just_audio.dart';
-import 'package:just_audio_background/just_audio_background.dart';
+import 'package:path_provider/path_provider.dart';
 import 'favs.dart';
 import 'store.dart';
 
@@ -11,34 +14,118 @@ class Track {
 
   /// The page this belongs to (a reciter, a podcast, the radio…), opened by tapping the player bar.
   final String? route;
-  const Track({required this.id, required this.title, required this.subtitle, required this.url, this.route});
+
+  /// A picture for the lock screen and the notification (a podcast's cover); the app's mark when null.
+  final String? art;
+  const Track({required this.id, required this.title, required this.subtitle, required this.url, this.route, this.art});
 
   bool get live => id.startsWith('radio-');
 
-  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'subtitle': subtitle, 'url': url, 'route': route};
-  static Track fromJson(Map j) => Track(id: '${j['id']}', title: '${j['title']}', subtitle: '${j['subtitle'] ?? ''}', url: '${j['url']}', route: j['route'] as String?);
+  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'subtitle': subtitle, 'url': url, 'route': route, if (art != null) 'art': art};
+  static Track fromJson(Map j) =>
+      Track(id: '${j['id']}', title: '${j['title']}', subtitle: '${j['subtitle'] ?? ''}', url: '${j['url']}', route: j['route'] as String?, art: j['art'] as String?);
 }
 
 /// One player for the whole app (surahs, ayahs, Hisn adhkar, radio, podcasts). It keeps playing
-/// in the background with media controls in the notification shade, like the RN app.
+/// in the background, with its controls in the notification shade and on the lock screen.
 class Player {
   static final audio = AudioPlayer();
   static final current = ValueNotifier<Track?>(null);
   static List<Track> _queue = [];
 
-  static Future<void> init() => JustAudioBackground.init(
-        androidNotificationChannelId: 'com.sadaqa.audio',
-        androidNotificationChannelName: 'التلاوة والاستماع',
-        androidNotificationIcon: 'drawable/ic_stat_sadaqa',
-        androidNotificationOngoing: true,
+  /// The lock screen, the notification, headphones and the car (null in tests).
+  static _LockScreen? _lock;
+
+  /// The app's mark as a file, the lock-screen picture of anything without its own.
+  static Uri? _mark;
+
+  /// v1.58: audio_service directly (it was just_audio_background), for ±10 seconds and a seek bar on
+  /// the lock screen, a picture, and the same «where it stopped» as the app.
+  static Future<void> init() async {
+    try {
+      // The playback category: on the iPhone, what keeps it playing locked and puts it on the lock screen.
+      await (await AudioSession.instance).configure(const AudioSessionConfiguration.music());
+      _lock = await AudioService.init(
+        builder: _LockScreen.new,
+        config: const AudioServiceConfig(
+          androidNotificationChannelId: 'com.sadaqa.audio',
+          androidNotificationChannelName: 'التلاوة والاستماع',
+          androidNotificationIcon: 'drawable/ic_stat_sadaqa',
+          androidNotificationOngoing: true,
+          androidStopForegroundOnPause: true,
+          fastForwardInterval: Duration(seconds: 10),
+          rewindInterval: Duration(seconds: 10),
+          preloadArtwork: true,
+        ),
+      );
+    } catch (e) {
+      debugPrint('audio service failed: $e');
+    }
+    unawaited(_writeMark());
+  }
+
+  static Future<void> _writeMark() async {
+    try {
+      final f = File('${(await getApplicationSupportDirectory()).path}/now_playing_v1.png');
+      if (!await f.exists()) await f.writeAsBytes((await rootBundle.load('assets/images/icon.png')).buffer.asUint8List(), flush: true);
+      _mark = Uri.file(f.path);
+      final t = current.value, m = _lock?.mediaItem.value;
+      if (t != null && m != null && m.artUri == null && t.art == null) _lock!.mediaItem.add(m.copyWith(artUri: _mark));
+    } catch (e) {
+      debugPrint('no lock-screen picture: $e');
+    }
+  }
+
+  static MediaItem _item(Track t, Duration? dur) => MediaItem(
+        id: t.id,
+        title: t.title,
+        artist: t.subtitle.isEmpty ? null : t.subtitle,
+        album: 'غَرْس',
+        artUri: (t.art == null ? null : Uri.tryParse(t.art!)) ?? _mark,
+        duration: t.live ? null : dur,
+        isLive: t.live,
       );
 
   /// True while a caller plays clips one after another itself (mushaf recitation, duas, ruqya):
   /// the end of a clip then must not clear [current], which those callers read as "stopped".
   static bool _callerDriven = false;
 
-  /// Plays [t]; a long surah or episode heard before goes on from where it stopped.
-  static Future<void> play(Track t, {List<Track>? queue}) async => _play(t, queue: queue, callerDriven: false, at: await History.resumeAt(t.id));
+  /// Put back on the bar when the app opened, and not loaded yet: where it stood and how long it is.
+  /// Until v1.57 the place was read from the player before it loaded (zero), so it was saved over
+  /// the real one: the bar showed the start, and the surah opened again from the list began at its start.
+  static Duration? _pending, _pendingDur;
+  static bool get _unloaded => _pending != null;
+  static final _moved = StreamController<void>.broadcast();
+
+  /// Where in the track it is (the saved place while it is not loaded yet).
+  static Duration get position => _pending ?? audio.position;
+
+  /// How long the track is (from the saved place while it is not loaded yet).
+  static Duration? get duration => audio.duration ?? _pendingDur;
+
+  /// [position] whenever it moves: while playing, on a seek, and on a seek before it has loaded.
+  static final Stream<Duration> positionStream = (() {
+    late final StreamController<Duration> c;
+    StreamSubscription? a, b;
+    c = StreamController<Duration>.broadcast(
+      onListen: () {
+        a = audio.positionStream.listen((_) => c.add(position));
+        b = _moved.stream.listen((_) => c.add(position));
+      },
+      onCancel: () {
+        a?.cancel();
+        b?.cancel();
+      },
+    );
+    return c.stream;
+  })();
+
+  /// Plays [t]; a long surah or episode heard before goes on from where it stopped (the one on the
+  /// bar since the app opened, from its place whatever its length).
+  static Future<void> play(Track t, {List<Track>? queue}) async {
+    final at = _unloaded && current.value?.id == t.id ? _pending : await History.resumeAt(t.id);
+    return _play(t, queue: queue, callerDriven: false, at: at);
+  }
 
   /// What plays after this one (the «قائمة التشغيل» sheet).
   static List<Track> get queue => List.unmodifiable(_queue);
@@ -68,19 +155,48 @@ class Player {
   /// Ticks when the queue changes order without the track changing.
   static final queueChanged = ValueNotifier<int>(0);
 
-  static Future<void> _play(Track t, {List<Track>? queue, required bool callerDriven, Duration? at, bool start = true}) async {
+  static Future<void> _play(Track t, {List<Track>? queue, required bool callerDriven, Duration? at, bool start = true, Duration? dur}) async {
     final was = current.value;
-    if (was != null && !_callerDriven && start) History.note(was, audio.position, audio.duration); // where the last one stopped
+    if (was != null && !_callerDriven && start) History.note(was, position, duration); // where the last one stopped
+    // Not started (the app opening): remember the place and length until it loads.
+    _pending = start ? null : (at ?? Duration.zero);
+    _pendingDur = start ? null : dur;
     _queue = queue ?? [t];
     _callerDriven = callerDriven;
     current.value = t;
-    await audio.setAudioSource(
-      AudioSource.uri(Uri.parse(t.url), tag: MediaItem(id: t.id, title: t.title, artist: t.subtitle)),
-      initialPosition: at,
-      preload: start,
-    );
-    if (start) audio.play();
+    if (start) _lock?.mediaItem.add(_item(t, null));
+    await audio.setAudioSource(AudioSource.uri(Uri.parse(t.url)), initialPosition: at, preload: start);
+    if (start) unawaited(audio.play());
     _save();
+  }
+
+  /// Plays what is on the bar: the one put back when the app opened loads from its place.
+  static Future<void> resume() async {
+    final t = current.value;
+    if (t == null || audio.playing) return;
+    if (_unloaded) return _play(t, queue: _queue, callerDriven: false, at: t.live ? null : _pending);
+    if (_lock != null && _lock!.mediaItem.value?.id != t.id) _lock!.mediaItem.add(_item(t, audio.duration));
+    unawaited(audio.play());
+  }
+
+  /// Moves within the track (the seek bars, ±10 seconds, the lock screen), before it loads too.
+  static Future<void> seek(Duration p) async {
+    if (current.value?.live == true) return;
+    final d = duration;
+    if (p < Duration.zero) p = Duration.zero;
+    if (d != null && d > Duration.zero && p > d) p = d;
+    if (_unloaded) {
+      _pending = p;
+      _moved.add(null);
+      await _save();
+      return;
+    }
+    await audio.seek(p);
+  }
+
+  static bool get hasNext {
+    final i = _queue.indexWhere((x) => x.id == current.value?.id);
+    return i >= 0 && (i + 1 < _queue.length || (repeat.value == 'all' && _queue.length > 1));
   }
 
   /// Plays a short clip (an ayah, a Hisn dhikr) and completes when it ends. [current] stays set
@@ -94,23 +210,18 @@ class Player {
     });
   }
 
-  static Future<void> toggle() async => audio.playing ? audio.pause() : audio.play();
+  static Future<void> toggle() async => audio.playing ? audio.pause() : resume();
 
   static Future<void> stop() async {
     sleep(null);
+    _pending = _pendingDur = null;
     await audio.stop();
     current.value = null;
     await Store.set(_key, null); // closed on purpose: nothing to come back to
   }
 
-  /// ±seconds within the track (the full player's 10-second buttons).
-  static Future<void> skip(int seconds) async {
-    final d = audio.duration;
-    var p = audio.position + Duration(seconds: seconds);
-    if (p < Duration.zero) p = Duration.zero;
-    if (d != null && p > d) p = d;
-    await audio.seek(p);
-  }
+  /// ±seconds within the track (the full player's and the lock screen's 10-second buttons).
+  static Future<void> skip(int seconds) => seek(position + Duration(seconds: seconds));
 
   static Future<void> setSpeed(double v) async {
     await audio.setSpeed(v);
@@ -153,7 +264,7 @@ class Player {
 
   static Future<void> previous() async {
     // Like music apps: a few seconds in, «previous» goes back to the start of this one.
-    if (audio.position > const Duration(seconds: 5) && current.value?.live != true) return audio.seek(Duration.zero);
+    if (position > const Duration(seconds: 5) && current.value?.live != true) return seek(Duration.zero);
     final i = _queue.indexWhere((x) => x.id == current.value?.id);
     if (i > 0) await play(_queue[i - 1], queue: _queue);
   }
@@ -168,14 +279,16 @@ class Player {
   static Future<void> _save() async {
     final t = current.value;
     if (t == null || _callerDriven) return; // single ayahs and adhkar clips are not "listening"
-    History.note(t, audio.position, audio.duration);
+    final pos = position, dur = duration;
+    History.note(t, pos, dur);
     // Long queues (hifz repeats) keep a window around the one playing.
     final i = _queue.indexWhere((x) => x.id == t.id);
     final from = i < 0 ? 0 : (i - 50).clamp(0, _queue.length);
     await Store.set(_key, {
       'track': t.toJson(),
       'queue': [for (final x in _queue.skip(from).take(250)) x.toJson()],
-      'pos': t.live ? 0 : audio.position.inMilliseconds,
+      'pos': t.live ? 0 : pos.inMilliseconds,
+      if (dur != null && !t.live) 'dur': dur.inMilliseconds,
       'at': DateTime.now().millisecondsSinceEpoch,
     });
   }
@@ -190,7 +303,20 @@ class Player {
       if (v == null || current.value != null) return;
       final t = Track.fromJson(v['track'] as Map);
       final q = [for (final x in (v['queue'] as List? ?? const [])) Track.fromJson(x as Map)];
-      await _play(t, queue: q.isEmpty ? null : q, callerDriven: false, at: t.live ? null : Duration(milliseconds: (v['pos'] as num?)?.toInt() ?? 0), start: false);
+      // The length: saved with the place since v1.58, before that only in the listening history.
+      var dur = (v['dur'] as num?)?.toInt();
+      if (dur == null) {
+        for (final x in await History.all()) {
+          if (x['track']?['id'] == t.id) dur = (x['dur'] as num?)?.toInt();
+          if (x['track']?['id'] == t.id) break;
+        }
+      }
+      await _play(t,
+          queue: q.isEmpty ? null : q,
+          callerDriven: false,
+          at: t.live ? null : Duration(milliseconds: (v['pos'] as num?)?.toInt() ?? 0),
+          dur: dur == null || dur <= 0 ? null : Duration(milliseconds: dur),
+          start: false);
     } catch (e) {
       debugPrint('restore failed: $e');
     }
@@ -244,4 +370,80 @@ class Player {
     current.addListener(_widget);
     audio.playingStream.distinct().listen((_) => _widget());
   }
+}
+
+/// What the lock screen, the notification, headphones and the car see and press. On Android 13 and
+/// later the system's player shows ±10 seconds beside previous and next; the iPhone shows ±10 seconds.
+/// Both get a seek bar.
+class _LockScreen extends BaseAudioHandler with SeekHandler {
+  _LockScreen() {
+    final a = Player.audio;
+    a.playbackEventStream.listen((_) => _show(), onError: (Object e, StackTrace _) => debugPrint('playback: $e'));
+    a.playingStream.listen((_) => _show());
+    a.speedStream.listen((_) => _show());
+    Player.repeat.addListener(_show);
+    Player.queueChanged.addListener(_show);
+    // The length, once known, for the lock screen's bar.
+    a.durationStream.listen((d) {
+      final m = mediaItem.value;
+      if (m != null && d != null && m.isLive != true && m.duration != d) mediaItem.add(m.copyWith(duration: d));
+    });
+  }
+
+  static const _state = {
+    ProcessingState.idle: AudioProcessingState.idle,
+    ProcessingState.loading: AudioProcessingState.loading,
+    ProcessingState.buffering: AudioProcessingState.buffering,
+    ProcessingState.ready: AudioProcessingState.ready,
+    ProcessingState.completed: AudioProcessingState.completed,
+  };
+
+  void _show() {
+    final a = Player.audio;
+    final live = Player.current.value?.live == true;
+    final next = Player.hasNext;
+    final controls = [
+      MediaControl.skipToPrevious,
+      if (!live) MediaControl.rewind,
+      a.playing ? MediaControl.pause : MediaControl.play,
+      if (!live) MediaControl.fastForward,
+      if (next) MediaControl.skipToNext,
+    ];
+    final play = controls.indexWhere((c) => c == MediaControl.play || c == MediaControl.pause);
+    playbackState.add(playbackState.value.copyWith(
+      controls: controls,
+      // The notification's small view: ±10 around play (play alone for the radio).
+      androidCompactActionIndices: live ? [play] : [play - 1, play, play + 1],
+      systemActions: live ? const {} : const {MediaAction.seek, MediaAction.seekForward, MediaAction.seekBackward},
+      processingState: _state[a.processingState]!,
+      playing: a.playing,
+      updatePosition: a.position,
+      bufferedPosition: a.bufferedPosition,
+      speed: a.speed,
+    ));
+  }
+
+  @override
+  Future<void> play() => Player.resume();
+
+  @override
+  Future<void> pause() => Player.audio.pause();
+
+  @override
+  Future<void> stop() => Player.stop();
+
+  @override
+  Future<void> seek(Duration position) => Player.seek(position);
+
+  @override
+  Future<void> fastForward() => Player.skip(10);
+
+  @override
+  Future<void> rewind() => Player.skip(-10);
+
+  @override
+  Future<void> skipToNext() => Player.next();
+
+  @override
+  Future<void> skipToPrevious() => Player.previous();
 }

@@ -134,9 +134,12 @@ void playEpisode(BuildContext context, Map e) {
   if ((e['videoId'] as String?)?.isNotEmpty == true) {
     go(context, WatchScreen(videoId: e['videoId'], title: e['title'], channel: e['podcastTitle'] ?? ''));
   } else {
-    Player.play(Track(id: 'ep-${e['id']}', title: e['title'], subtitle: e['podcastTitle'] ?? '', url: e['audioUrl'], route: e['podcastId'] == null ? '/podcasts' : '/podcast?id=${e['podcastId']}'));
+    Player.play(Track(id: 'ep-${e['id']}', title: e['title'], subtitle: e['podcastTitle'] ?? '', url: e['audioUrl'], route: e['podcastId'] == null ? '/podcasts' : '/podcast?id=${e['podcastId']}', art: lockArt(e['image'])));
   }
 }
+
+/// A cover the lock screen can load (the iPhone refuses plain http), or null for the app's mark.
+String? lockArt(Object? u) => u is String && u.startsWith('http') ? u.replaceFirst(RegExp(r'^http:'), 'https:') : null;
 
 /// One episode row: thumbnail, title, podcast, date, and a play / watch icon.
 class EpisodeRow extends StatelessWidget {
