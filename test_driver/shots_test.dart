@@ -37,7 +37,12 @@ Future<void> main() async {
     await driver.waitUntilFirstFrameRasterized();
     // The welcome animation plays for about 2.3 s.
     await Future<void>.delayed(const Duration(seconds: 6));
-    for (final (name, route) in shots) {
+    // SHOTS="name=/route,name=/route" takes other screens, e.g. for the promo video.
+    final only = Platform.environment['SHOTS'];
+    final list = only == null
+        ? shots
+        : [for (final s in only.split(',')) (s.split('=').first, s.split('=').last)];
+    for (final (name, route) in list) {
       await driver.requestData(route);
       if (adb != null) {
         await _adbShot(adb, '${out.path}/$name.png');
