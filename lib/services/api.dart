@@ -74,10 +74,11 @@ class Api {
     return _device = id;
   }
 
-  static Future<dynamic> call(String path, {String method = 'GET', Object? body, bool? cache}) async {
+  /// [device] false leaves the device id out (the daily «opened» count must not tell installs apart).
+  static Future<dynamic> call(String path, {String method = 'GET', Object? body, bool? cache, bool device = true}) async {
     final keep = cache ?? method == 'GET';
     try {
-      final headers = {'Content-Type': 'application/json', 'X-Device-Id': await _deviceId()};
+      final headers = {'Content-Type': 'application/json', if (device) 'X-Device-Id': await _deviceId()};
       final r = await _send(method, path, headers, body);
       dynamic j;
       try {
