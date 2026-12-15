@@ -72,7 +72,14 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
       d['publicStatus'] = r['status'];
       d.remove('publishFailed');
     } catch (e) {
-      d['publishFailed'] = true;
+      // Already in the shared list, or already waiting from this phone: the name stays in «أحبابي»
+      // only, with nothing to retry.
+      final taken = e is ApiError && (e.code == 'already_published' || e.code == 'already_pending');
+      if (taken) {
+        d.remove('publishFailed');
+      } else {
+        d['publishFailed'] = true;
+      }
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
     }
     await Store.set('deceased', people);
@@ -93,20 +100,52 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
     if (mounted) setState(() => loadingPublic = false);
   }
 
+  static String _nameKey(String s) => plain(s).replaceAll(RegExp(r'\s+'), ' ').trim();
+
+  /// Why [name] can't be added, or null. Your own list is checked first; a name to be published is
+  /// then checked on the server: already in «ادع للجميع», or already waiting from this phone.
+  Future<String?> _whyNot(String name, String g, bool publish) async {
+    if (name.length < 2) return 'اكتب الاسم أولًا';
+    final key = _nameKey(name);
+    final same = people.where((p) => p['gender'] == g && _nameKey('${p['name']}') == key).firstOrNull;
+    if (same != null) {
+      if (same['serverId'] == null || same['publicStatus'] == 'rejected') return 'هذا الاسم موجود في «أحبابي» من قبل';
+      return same['publicStatus'] == 'approved' ? 'أضفت هذا الاسم من قبل، وهو منشور في «ادع للجميع»' : nameAlreadyPending;
+    }
+    if (!publish) return null;
+    try {
+      final r = await Api.checkName(name, g);
+      if (r['match'] == 'approved') return nameAlreadyPublished;
+      if (r['match'] == 'pending') return nameAlreadyPending;
+    } catch (_) {} // offline: the server checks again when the name is sent
+    return null;
+  }
+
   Future<void> _add() async {
     final name = TextEditingController();
     var g = 'm';
     var publish = true;
-    String? relation;
+    String? relation, error;
+    var checking = false;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
           title: const Text('إضافة اسم للدعاء له'),
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: name, autofocus: true, decoration: const InputDecoration(hintText: 'الاسم، مثل: أبي محمد')),
+          // A set width: the chip rows scroll sideways, and a dialog can't measure a scrolling row.
+          content: SizedBox(
+            width: double.maxFinite,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: name,
+              autofocus: true,
+              decoration: InputDecoration(hintText: 'الاسم، مثل: أبي محمد', errorText: error, errorMaxLines: 4),
+              onChanged: (_) {
+                if (error != null) set(() => error = null);
+              },
+            ),
             const SizedBox(height: 12),
-            ChipBar<String>(items: const [('m', 'ذكر'), ('f', 'أنثى')], value: g, onChanged: (v) => set(() => (g = v, relation = null))),
+            ChipBar<String>(items: const [('m', 'ذكر'), ('f', 'أنثى')], value: g, onChanged: (v) => set(() => (g = v, relation = null, error = null))),
             const SizedBox(height: 8),
             Align(alignment: AlignmentDirectional.centerStart, child: Text('صلة القرابة (اختياري)', style: mutedStyle)),
             ChipBar<String?>(
@@ -119,14 +158,28 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               value: publish,
-              onChanged: (v) => set(() => publish = v ?? false),
+              onChanged: (v) => set(() => (publish = v ?? false, error = null)),
               title: const Text('انشره ليدعو له المسلمون', style: TextStyle(fontSize: 14)),
               subtitle: const Text('يظهر في «ادع للجميع» بعد المراجعة', style: TextStyle(fontSize: 12)),
             ),
-          ]),
+          ])),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('إضافة')),
+            FilledButton(
+              onPressed: checking
+                  ? null
+                  : () async {
+                      set(() => (checking = true, error = null));
+                      final why = await _whyNot(name.text.trim(), g, publish);
+                      if (!ctx.mounted) return;
+                      if (why != null) {
+                        set(() => (checking = false, error = why));
+                        return;
+                      }
+                      Navigator.pop(ctx, true);
+                    },
+              child: Text(checking ? 'جارٍ التحقق…' : 'إضافة'),
+            ),
           ],
         ),
       ),

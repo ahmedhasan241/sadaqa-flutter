@@ -18,10 +18,16 @@ class ApiError implements Exception {
   String toString() => code;
 }
 
+/// Why a name can't be published again (the server's `already_published` / `already_pending`).
+const nameAlreadyPublished = 'هذا الاسم منشور من قبل في «ادع للجميع». لإضافته إلى «أحبابي» فقط، ألغِ اختيار النشر';
+const nameAlreadyPending = 'أضفت هذا الاسم من قبل وهو بانتظار الموافقة، ولا يظهر إلا في «أحبابي» حتى يُراجَع';
+
 String apiErrorMessage(Object e) {
   final code = e is ApiError ? e.code : '';
   if (code == 'daily_limit') return 'وصلت للحد اليومي لنشر الأسماء، حاول غدًا';
   if (code == 'invalid_name') return 'الاسم غير صالح للنشر (حرفان على الأقل، بدون روابط أو أرقام)';
+  if (code == 'already_published') return nameAlreadyPublished;
+  if (code == 'already_pending') return nameAlreadyPending;
   if (code == 'too_short') return 'اكتب كلمة أوضح (ثلاثة أحرف على الأقل)';
   if (code == 'loading') return 'يتم تجهيز البيانات على الخادم، حاول بعد دقائق';
   if (code == 'explicit' || code == 'feed_failed') return 'تعذّر فتح هذا البودكاست، جرّب غيره';
@@ -95,6 +101,9 @@ class Api {
   /// [sort]: new (default) | old | prayers | random.
   static Future<Map> deceasedList({String q = '', int offset = 0, String sort = 'new'}) async =>
       await call('/api/deceased?limit=20&offset=$offset&sort=$sort&q=${Uri.encodeComponent(q)}', cache: sort != 'random');
+  /// Whether [name] is already in the shared list ('approved') or waiting from this phone ('pending').
+  static Future<Map> checkName(String name, String gender) async =>
+      await call('/api/deceased/check?name=${Uri.encodeComponent(name)}&gender=$gender', cache: false);
   static Future<Map> publish(String name, String gender) async => await call('/api/deceased', method: 'POST', body: {'name': name, 'gender': gender});
   static Future<Map> pray(int id) async => await call('/api/deceased/$id/pray', method: 'POST');
   static Future<Map> report(int id) async => await call('/api/deceased/$id/report', method: 'POST');
