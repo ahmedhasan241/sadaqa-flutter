@@ -4,10 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import '../data/repo.dart';
 import '../routes.dart';
 import '../services/store.dart';
+import '../services/story_audio.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/kids_ui.dart';
 import '../widgets/motion.dart';
+import '../widgets/story_listen.dart';
 import '../widgets/ui.dart';
 import 'prophets.dart' show surahName;
 
@@ -283,6 +285,9 @@ class _StoryReaderState extends State<StoryReader> {
           ),
         if (picked != null && !solved) Text('ليست هذه، حاول مرة أخرى 💪', style: TextStyle(color: C.rose, fontWeight: FontWeight.w700)),
       ],
+      // v1.62.1: the prophets' and the Qur'an's stories told aloud, to hear together.
+      const SizedBox(height: S.md),
+      StoryListen(key: ValueKey('kids-${s['id']}'), title: 'اسمع الحكاية كاملة مع أهلك', load: () => StoryAudio.kidsStory('${s['id']}')),
       if ('${s['source'] ?? ''}'.isNotEmpty) ...[
         const SizedBox(height: S.md),
         Text('للوالدين: ${s['source']}', style: mutedStyle.copyWith(fontSize: 12)),

@@ -166,6 +166,34 @@ void main() {
         return http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json; charset=utf-8'});
       });
 
+  test("a kids' story is told only by the series that tell stories, and not at all when none does", () async {
+    final (nuh, fil, hijrah) = await http.runWithClient(
+        () async => (await StoryAudio.kidsStory('nuh'), await StoryAudio.kidsStory('fil'), await StoryAudio.kidsStory('hijrah')),
+        () => MockClient((r) async {
+              final body = switch (r.url.path) {
+                '/api/podcasts' => {
+                    'items': [
+                      {'id': 26, 'title': 'قصص الأنبياء'},
+                      {'id': 25, 'title': 'قصص الأنبياء - عثمان الخميس'},
+                      {'id': 909, 'title': 'قصص من القرآن'},
+                      {'id': 2003, 'title': 'في ذاكرة الإسلام'},
+                    ],
+                  },
+                '/api/podcasts/26' => {'episodes': [_ep(1, 'قصة نوح عليه السلام', '2024-01-01')]},
+                '/api/podcasts/25' => {'episodes': [_ep(2, 'نوح عليه السلام - عثمان الخميس', '2023-01-01')]},
+                '/api/podcasts/909' => {
+                    'episodes': [{..._ep(3, 'الحلقة 22', '2025-01-22'), 'description': 'نسرد هذه المرة قصة أبرهة الحبشي الذي عزم على هدم الكعبة'}],
+                  },
+                '/api/podcasts/2003' => {'episodes': [_ep(4, 'ابرهة الحبشي وحرب الفيل', '2023-02-01')]},
+                _ => {'episodes': []},
+              };
+              return http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+            }));
+    expect(nuh.single.episodes.single['id'], 1, reason: '«حكاية مسموعة» only, not the lessons');
+    expect(fil.single.episodes.single['id'], 3);
+    expect(hijrah, isEmpty);
+  });
+
   test('a series that tells the Seerah and the prophets gives each only its own episodes', () async {
     final (adam, seerah) = await http.runWithClient(() async => (await StoryAudio.prophet('adam'), await StoryAudio.seerah()), catalogue);
     expect(adam.single.series.label, 'د. طارق السويدان');

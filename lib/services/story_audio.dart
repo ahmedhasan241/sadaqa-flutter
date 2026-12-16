@@ -34,6 +34,7 @@ const sahabaSeries = [
   StorySeries('صور من حياة الصحابة', 'صور من حياة الصحابة', 'من سلسلة «صور من حياة الصحابة»، Podcast Record', author: 'Podcast Record'),
   StorySeries('صور من حياة الصحابيات', 'صور من حياة الصحابيات', 'من كتاب «صور من حياة الصحابيات» لعبد الرحمن رأفت الباشا، Podcast Record'),
   StorySeries('صور من حياة الصحابة', 'الشيخ مصطفى دياب', 'من دروس «صور من حياة الصحابة» للشيخ مصطفى دياب', author: 'الشيخ مصطفى دياب'),
+  StorySeries('العشرة المبشرون بالجنة', 'العشرة المبشرون بالجنة', 'من برنامج «العشرة المبشرون بالجنة»، إسلام أون لاين'),
 ];
 
 /// Other names the series call a Companion by ([companionKey] spelling, trimmed).
@@ -48,6 +49,7 @@ const seerahSeries = [
   StorySeries('د. طارق السويدان | السيرة النبوية ـ قصص الأنبياء', 'د. طارق السويدان', 'من «السيرة النبوية» للدكتور طارق السويدان', only: 'السيره النبويه'),
   StorySeries('السيرة النبوية', 'د. راغب السرجاني', 'من دروس «السيرة النبوية» للدكتور راغب السرجاني', author: 'راغب السرجاني'),
   StorySeries('السيرة النبوية العطرة - عثمان الخميس', 'الشيخ عثمان الخميس', 'من دروس «السيرة النبوية العطرة» للشيخ عثمان الخميس'),
+  StorySeries('برنامج السيرة حياة - عمرو خالد', '«السيرة حياة»، عمرو خالد', 'من برنامج «السيرة حياة» للأستاذ عمرو خالد'),
 ];
 
 /// The Qur'an's stories (v1.62): a radio series told as stories, and عمرو خالد's programme in two parts.
@@ -55,6 +57,7 @@ const quranSeries = [
   StorySeries('قصص من القرآن', 'قصص من القرآن، إذاعة قطر', 'تقديم الشيخ د. يحيى بطي النعيمي، من إذاعة قطر', byDescription: true),
   StorySeries('برنامج قصص القرآن الجزء الأول - عمرو خالد', 'قصص القرآن لعمرو خالد، الجزء الأول', 'من برنامج «قصص القرآن» للأستاذ عمرو خالد', byDescription: true),
   StorySeries('برنامج قصص القرآن- الجزء الثاني - عمرو خالد', 'قصص القرآن لعمرو خالد، الجزء الثاني', 'من برنامج «قصص القرآن» للأستاذ عمرو خالد', byDescription: true),
+  StorySeries('في ذاكرة الإسلام', 'في ذاكرة الإسلام', 'من بودكاست «في ذاكرة الإسلام»، بوديو'),
 ];
 
 /// The words that find each of the Qur'an's stories (assets/data/quran_stories.json), already in [storyKey]'s spelling.
@@ -213,4 +216,12 @@ class StoryAudio {
   }
 
   static Future<List<StoryEpisodes>> seerah() => whole(seerahSeries);
+
+  /// A kids' story (assets/data/kids_stories.json) told aloud for the family: only the series that tell it as a
+  /// story («حكاية مسموعة» for the prophets, إذاعة قطر for the Qur'an's stories), none for the rest.
+  static Future<List<StoryEpisodes>> kidsStory(String id) async {
+    if (prophetWords[id] case final words?) return find([prophetSeries.first], words);
+    final words = quranStoryWords[id == 'ashabjannah' ? 'ashab_jannah' : id];
+    return words == null ? const [] : find([quranSeries.first], words);
+  }
 }

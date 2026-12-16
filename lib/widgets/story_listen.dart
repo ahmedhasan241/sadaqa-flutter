@@ -14,7 +14,8 @@ import 'ui.dart';
 /// Shows nothing while it looks, or when no series tells this story (or there is no internet and nothing kept).
 class StoryListen extends StatefulWidget {
   final Future<List<StoryEpisodes>> Function() load;
-  const StoryListen({super.key, required this.load});
+  final String title;
+  const StoryListen({super.key, required this.load, this.title = 'استمع إلى القصة'});
   @override
   State<StoryListen> createState() => _StoryListenState();
 }
@@ -37,7 +38,7 @@ class _StoryListenState extends State<StoryListen> {
             Row(children: [
               Icon(Icons.headphones_rounded, color: C.primary, size: 22),
               const SizedBox(width: S.sm),
-              const Expanded(child: Text('استمع إلى القصة', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17))),
+              Expanded(child: Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17))),
             ]),
             for (final g in groups) ..._group(g, cur),
           ]),
