@@ -1134,3 +1134,8 @@ No new religious text was added: the ayahs are the mushaf's, the descriptions ar
 ## v1.60.1 (app): the player bar sits right under the tab dock on iPhone
 
 - With something playing, the dock still kept room for the iPhone's home bar and the player under it kept that room again (a 48-point gap). `AppFrame` (lib/main.dart) now takes the bottom inset away from the screens while the player shows, and the player has the dock's 14-point sides. `test/player_bar_layout_test.dart` (2): on a 390 × 844 iPhone with a 34-point home bar, 14 points from the dock to the player, 44 under it, the same width.
+
+## v1.60.2 (app): the ayah video works on iPhone
+
+- With a reciter, the iPhone video failed («تعذّر صنع الفيديو على هذا الجهاز»): the step that laid the MP3s in with AVMutableComposition and AVAssetExportSession fails on iOS 26 with AVFoundation -11800/-12780 (a silent video worked). `AyahVideoPlugin` (ios/Runner/AppDelegate.swift) now writes picture and sound with one AVAssetWriter: slides from the writer's BGRA pool on one queue, each recitation decoded to 16-bit stereo PCM at 44.1 kHz and laid at its slide's start on another, AAC out. `.github/workflows/ios-video.yml` makes three videos (silent square, al-Mu'minun 28–29 square and al-Baqara 1–3 tall, al-Minshawi) on an iPhone simulator and keeps them.
+- A video that still fails is reported to «أخطاء التطبيق» with the encoder's words; error reports carry the real platform (ios-flutter) and app version.
