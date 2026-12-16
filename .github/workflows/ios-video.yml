@@ -35,14 +35,17 @@ jobs:
           echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
 
       - name: Make the videos
-        run: flutter drive --target=test_driver/video_check.dart --driver=test_driver/video_check_test.dart -d "$SIM_UDID" 2>&1 | tee drive.log
+        run: |
+          set -o pipefail
+          flutter drive --target=test_driver/video_check.dart --driver=test_driver/video_check_test.dart -d "$SIM_UDID" 2>&1 | tee drive.log
 
       - name: Keep the videos
         if: always()
         run: |
           mkdir -p videos
           DATA=$(xcrun simctl get_app_container "$SIM_UDID" com.sadaqa.ghars data 2>/dev/null || true)
-          [ -n "$DATA" ] && cp "$DATA"/tmp/clips/*.mp4 videos/ 2>/dev/null || true
+          [ -n "$DATA" ] && cp "$DATA"/Library/Caches/clips/*.mp4 videos/ 2>/dev/null || true
+          for f in videos/*.mp4; do [ -f "$f" ] && { echo "== $f"; afinfo "$f" 2>/dev/null | grep -E "duration|format|Num Tracks" || true; }; done
           ls -la videos
           grep VIDEO drive.log || true
 

@@ -193,12 +193,11 @@ final class AdhanPlugin: NSObject, FlutterPlugin {
 }
 
 /// The iPhone side of «sadaqa/video» (lib/services/ayah_clip.dart, «مقطع من القرآن»): still slides, each shown
-/// for as long as its ayah is recited, written as H.264 by AVAssetWriter, then joined with the recitations by
-/// AVAssetExportSession into one MP4 (the MP3s become AAC). A slide without a recitation shows for its time.
+/// for as long as its ayah is recited, written by one AVAssetWriter as H.264 with the recitations as AAC
+/// (each MP3 decoded to PCM and laid at its slide's start). A slide without a recitation shows for its time.
 final class AyahVideoPlugin: NSObject, FlutterPlugin {
   private let channel: FlutterMethodChannel
   private var cancelled = false
-  private var export: AVAssetExportSession?
   private var shown = -1
 
   struct Segment {
@@ -250,7 +249,6 @@ final class AyahVideoPlugin: NSObject, FlutterPlugin {
       }
     case "cancel":
       cancelled = true
-      export?.cancelExport()
       result(true)
     default:
       result(FlutterMethodNotImplemented)
@@ -269,30 +267,31 @@ final class AyahVideoPlugin: NSObject, FlutterPlugin {
     shown = -1
     let fm = FileManager.default
     let outURL = URL(fileURLWithPath: out)
-    let videoURL = URL(fileURLWithPath: out + ".video.mp4")
     try? fm.removeItem(at: outURL)
-    try? fm.removeItem(at: videoURL)
-    defer { try? fm.removeItem(at: videoURL) }
 
     // 1. How long each slide stays: its recitation and a breath after it, or its given time.
     let gap = CMTime(value: 3, timescale: 10)
-    var tracks: [AVAssetTrack?] = []
-    var durations: [CMTime] = []
+    var ends: [CMTime] = []
+    var at = CMTime.zero
     for s in segments {
       if let a = s.audio {
         let asset = AVURLAsset(url: URL(fileURLWithPath: a), options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
         guard let t = asset.tracks(withMediaType: .audio).first else { throw Failure.failed("no audio in \(a)") }
-        tracks.append(t)
-        durations.append(CMTimeAdd(t.timeRange.duration, gap))
+        at = CMTimeAdd(at, CMTimeAdd(t.timeRange.duration, gap))
       } else {
-        tracks.append(nil)
-        durations.append(CMTime(value: CMTimeValue(max(s.ms, 500)), timescale: 1000))
+        at = CMTimeAdd(at, CMTime(value: CMTimeValue(max(s.ms, 500)), timescale: 1000))
       }
+      ends.append(at)
     }
+    let end = at
+    let totalFrames = max(CMTimeGetSeconds(end) * Double(fps), 1)
     progress(0.05)
 
-    // 2. The picture: each slide repeated at [fps] for its time.
-    let writer = try AVAssetWriter(outputURL: videoURL, fileType: .mp4)
+    // 2. One writer for the picture and the sound. (The sound used to be laid in afterwards with an
+    // AVMutableComposition and an AVAssetExportSession, which failed on iOS 26 with -11800/-12780
+    // whenever there was a recitation, v1.60.2.)
+    let writer = try AVAssetWriter(outputURL: outURL, fileType: .mp4)
+    writer.shouldOptimizeForNetworkUse = true
     let settings: [String: Any] = [
       AVVideoCodecKey: AVVideoCodecType.h264,
       AVVideoWidthKey: width,
@@ -304,8 +303,7 @@ final class AyahVideoPlugin: NSObject, FlutterPlugin {
     ]
     let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
     input.expectsMediaDataInRealTime = false
-    // BGRA buffers from the writer's own pool (IOSurface-backed): what the iPhone's hardware encoder
-    // takes as they are. Hand-made 32ARGB buffers worked in tests and failed on phones (v1.60.2).
+    // BGRA buffers from the writer's own pool (IOSurface-backed): what the iPhone's encoder takes as they are.
     let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
       kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
       kCVPixelBufferWidthKey as String: width,
@@ -316,84 +314,120 @@ final class AyahVideoPlugin: NSObject, FlutterPlugin {
     ])
     guard writer.canAdd(input) else { throw Failure.failed("video input") }
     writer.add(input)
+
+    var sound: (input: AVAssetWriterInput, feed: RecitationFeed)?
+    if segments.contains(where: { $0.audio != nil }) {
+      var layout = AudioChannelLayout()
+      layout.mChannelLayoutTag = kAudioChannelLayoutTag_Stereo
+      let a = AVAssetWriterInput(mediaType: .audio, outputSettings: [
+        AVFormatIDKey: kAudioFormatMPEG4AAC,
+        AVSampleRateKey: RecitationFeed.rate,
+        AVNumberOfChannelsKey: 2,
+        AVEncoderBitRateKey: 128_000,
+        AVChannelLayoutKey: withUnsafeBytes(of: &layout) { Data($0) },
+      ])
+      a.expectsMediaDataInRealTime = false
+      guard writer.canAdd(a) else { throw Failure.failed("audio input") }
+      writer.add(a)
+      sound = (a, try RecitationFeed(files: segments.map { $0.audio }, ends: ends))
+    }
     guard writer.startWriting() else { throw writer.error ?? Failure.failed("writer") }
     writer.startSession(atSourceTime: .zero)
-    let total = max(CMTimeGetSeconds(durations.reduce(CMTime.zero, CMTimeAdd)), 0.1)
-    var frame: Int64 = 0
-    var end = CMTime.zero
-    for (i, s) in segments.enumerated() {
-      end = CMTimeAdd(end, durations[i])
-      guard let buffer = pixelBuffer(s.image, width: width, height: height, pool: adaptor.pixelBufferPool) else {
-        writer.cancelWriting()
-        throw Failure.failed("slide \(i)")
-      }
-      while CMTimeCompare(CMTime(value: frame, timescale: fps), end) < 0 {
-        while !input.isReadyForMoreMediaData {
-          if cancelled { break }
-          Thread.sleep(forTimeInterval: 0.005)
+
+    // 3. Both are fed on their own queues: the writer interleaves them, so it waits for the one
+    // that is behind.
+    let outcome = Outcome()
+    let group = DispatchGroup()
+    let pictureQueue = DispatchQueue(label: "ayah-video.picture")
+    let soundQueue = DispatchQueue(label: "ayah-video.sound")
+    let slides = SlideFeed(images: segments.map { $0.image }, ends: ends, fps: fps, width: width, height: height)
+    group.enter()
+    input.requestMediaDataWhenReady(on: pictureQueue) { [weak self] in
+      while !slides.done && input.isReadyForMoreMediaData {
+        if outcome.stopped || self?.cancelled != false {
+          slides.done = true
+          group.leave()
+          return
         }
-        if cancelled {
-          writer.cancelWriting()
-          throw Failure.cancelled
+        do {
+          guard let (buffer, t) = try slides.next(pool: adaptor.pixelBufferPool) else {
+            slides.done = true
+            input.markAsFinished()
+            group.leave()
+            return
+          }
+          if !adaptor.append(buffer, withPresentationTime: t) {
+            outcome.fail(writer.error ?? Failure.failed("picture, writer \(writer.status.rawValue)"))
+            slides.done = true
+            group.leave()
+            return
+          }
+          self?.progress(0.05 + 0.9 * Double(slides.frame) / totalFrames)
+        } catch {
+          outcome.fail(error)
+          slides.done = true
+          group.leave()
+          return
         }
-        if !adaptor.append(buffer, withPresentationTime: CMTime(value: frame, timescale: fps)) {
-          let why = writer.error ?? Failure.failed("append \(writer.status.rawValue)")
-          writer.cancelWriting()
-          throw why
-        }
-        frame += 1
-        progress(0.05 + 0.6 * Double(frame) / Double(fps) / total)
       }
     }
-    input.markAsFinished()
+    if let (audioInput, feed) = sound {
+      group.enter()
+      audioInput.requestMediaDataWhenReady(on: soundQueue) { [weak self] in
+        while !feed.done && audioInput.isReadyForMoreMediaData {
+          if outcome.stopped || self?.cancelled != false {
+            feed.done = true
+            group.leave()
+            return
+          }
+          do {
+            guard let buffer = try feed.next() else {
+              feed.done = true
+              audioInput.markAsFinished()
+              group.leave()
+              return
+            }
+            if !audioInput.append(buffer) {
+              outcome.fail(writer.error ?? Failure.failed("sound, writer \(writer.status.rawValue)"))
+              feed.done = true
+              group.leave()
+              return
+            }
+          } catch {
+            outcome.fail(error)
+            feed.done = true
+            group.leave()
+            return
+          }
+        }
+      }
+    }
+    while group.wait(timeout: .now() + 0.25) == .timedOut {
+      if cancelled { outcome.stop() }
+      if writer.status == .failed { outcome.fail(writer.error ?? Failure.failed("writer failed")) }
+      if outcome.stopped { break }
+    }
+    if outcome.stopped || cancelled {
+      outcome.stop()
+      // A feeding block still running sees the stop before the writer goes.
+      pictureQueue.sync {}
+      soundQueue.sync {}
+      writer.cancelWriting()
+      try? fm.removeItem(at: outURL)
+      if cancelled { throw Failure.cancelled }
+      throw outcome.error ?? Failure.failed("stopped")
+    }
     writer.endSession(atSourceTime: end)
     let written = DispatchSemaphore(value: 0)
     writer.finishWriting { written.signal() }
     written.wait()
-    guard writer.status == .completed else { throw writer.error ?? Failure.failed("finish") }
-
-    // 3. The sound: each recitation at its slide's start, silence between, then both into one MP4.
-    let comp = AVMutableComposition()
-    let video = AVURLAsset(url: videoURL)
-    guard let src = video.tracks(withMediaType: .video).first,
-          let vTrack = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
-    else { throw Failure.failed("video track") }
-    try vTrack.insertTimeRange(src.timeRange, of: src, at: .zero)
-    if tracks.contains(where: { $0 != nil }),
-       let aTrack = comp.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
-      var at = CMTime.zero
-      var filled = CMTime.zero
-      for (i, t) in tracks.enumerated() {
-        if let t = t {
-          if CMTimeCompare(at, filled) > 0 {
-            aTrack.insertEmptyTimeRange(CMTimeRange(start: filled, duration: CMTimeSubtract(at, filled)))
-          }
-          try aTrack.insertTimeRange(t.timeRange, of: t, at: at)
-          filled = CMTimeAdd(at, t.timeRange.duration)
-        }
-        at = CMTimeAdd(at, durations[i])
-      }
-    }
-    if cancelled { throw Failure.cancelled }
-    guard let ex = AVAssetExportSession(asset: comp, presetName: AVAssetExportPresetHighestQuality) else { throw Failure.failed("export") }
-    ex.outputURL = outURL
-    ex.outputFileType = .mp4
-    ex.shouldOptimizeForNetworkUse = true
-    export = ex
-    let exported = DispatchSemaphore(value: 0)
-    ex.exportAsynchronously { exported.signal() }
-    while exported.wait(timeout: .now() + 0.25) == .timedOut {
-      progress(0.65 + 0.35 * Double(ex.progress))
-    }
-    export = nil
-    if cancelled || ex.status == .cancelled { throw Failure.cancelled }
-    guard ex.status == .completed else { throw ex.error ?? Failure.failed("export \(ex.status.rawValue)") }
+    guard writer.status == .completed else { throw writer.error ?? Failure.failed("finish \(writer.status.rawValue)") }
     progress(1)
   }
 
   /// The PNG slide at [path] drawn into a 32-bit BGRA buffer of the video's size, from the writer's
   /// pool when it has one.
-  private func pixelBuffer(_ path: String, width: Int, height: Int, pool: CVPixelBufferPool?) -> CVPixelBuffer? {
+  static func pixelBuffer(_ path: String, width: Int, height: Int, pool: CVPixelBufferPool?) -> CVPixelBuffer? {
     guard let image = UIImage(contentsOfFile: path)?.cgImage else { return nil }
     var made: CVPixelBuffer?
     if let pool = pool {
@@ -417,5 +451,211 @@ final class AyahVideoPlugin: NSObject, FlutterPlugin {
     ) else { return nil }
     ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
     return buffer
+  }
+}
+
+/// Whether the video's feeding stopped, and the first failure, from any queue.
+private final class Outcome: @unchecked Sendable {
+  private let lock = NSLock()
+  private var isStopped = false
+  private var firstError: Error?
+
+  var stopped: Bool {
+    lock.lock()
+    defer { lock.unlock() }
+    return isStopped
+  }
+
+  var error: Error? {
+    lock.lock()
+    defer { lock.unlock() }
+    return firstError
+  }
+
+  func stop() {
+    lock.lock()
+    isStopped = true
+    lock.unlock()
+  }
+
+  func fail(_ e: Error) {
+    lock.lock()
+    if firstError == nil { firstError = e }
+    isStopped = true
+    lock.unlock()
+  }
+}
+
+/// The picture: each slide's frame, repeated at [fps] until the slide's end. Used on one queue only.
+private final class SlideFeed: @unchecked Sendable {
+  private let images: [String]
+  private let ends: [CMTime]
+  private let fps: Int32
+  private let width: Int
+  private let height: Int
+  private var slide = 0
+  private var buffer: CVPixelBuffer?
+  private(set) var frame: Int64 = 0
+  var done = false
+
+  init(images: [String], ends: [CMTime], fps: Int32, width: Int, height: Int) {
+    self.images = images
+    self.ends = ends
+    self.fps = fps
+    self.width = width
+    self.height = height
+  }
+
+  /// The next frame and its time, or nil after the last slide.
+  func next(pool: CVPixelBufferPool?) throws -> (CVPixelBuffer, CMTime)? {
+    let t = CMTime(value: frame, timescale: fps)
+    while slide < ends.count && CMTimeCompare(t, ends[slide]) >= 0 {
+      slide += 1
+      buffer = nil
+    }
+    if slide >= ends.count { return nil }
+    if buffer == nil {
+      buffer = AyahVideoPlugin.pixelBuffer(images[slide], width: width, height: height, pool: pool)
+    }
+    guard let b = buffer else { throw AyahVideoPlugin.Failure.failed("slide \(slide)") }
+    frame += 1
+    return (b, t)
+  }
+}
+
+/// The sound: each slide's recitation decoded to 16-bit stereo PCM at 44.1 kHz and laid at the slide's
+/// start, then silence until the slide ends (or the slide's time in silence when it has no recitation).
+/// Used on one queue only.
+private final class RecitationFeed: @unchecked Sendable {
+  static let rate: Double = 44100
+  private let files: [String?]
+  private let ends: [Int64]
+  private let format: CMAudioFormatDescription
+  private var slide = 0
+  private var pos: Int64 = 0
+  private var reader: AVAssetReader?
+  private var output: AVAssetReaderTrackOutput?
+  private var recited = false
+  var done = false
+
+  init(files: [String?], ends: [CMTime]) throws {
+    self.files = files
+    self.ends = ends.map { CMTimeConvertScale($0, timescale: CMTimeScale(RecitationFeed.rate), method: .roundHalfAwayFromZero).value }
+    var asbd = AudioStreamBasicDescription(
+      mSampleRate: RecitationFeed.rate, mFormatID: kAudioFormatLinearPCM,
+      mFormatFlags: kLinearPCMFormatFlagIsSignedInteger | kLinearPCMFormatFlagIsPacked,
+      mBytesPerPacket: 4, mFramesPerPacket: 1, mBytesPerFrame: 4, mChannelsPerFrame: 2, mBitsPerChannel: 16, mReserved: 0
+    )
+    var made: CMAudioFormatDescription?
+    let st = CMAudioFormatDescriptionCreate(
+      allocator: kCFAllocatorDefault, asbd: &asbd, layoutSize: 0, layout: nil,
+      magicCookieSize: 0, magicCookie: nil, extensions: nil, formatDescriptionOut: &made
+    )
+    guard st == noErr, let f = made else { throw AyahVideoPlugin.Failure.failed("audio format \(st)") }
+    format = f
+  }
+
+  /// The next stretch of sound, or nil at the end of the last slide.
+  func next() throws -> CMSampleBuffer? {
+    while slide < ends.count {
+      let end = ends[slide]
+      if pos >= end {
+        close()
+        slide += 1
+        recited = false
+        continue
+      }
+      if !recited, let file = files[slide] {
+        if reader == nil { try open(file) }
+        if let out = output, let sb = out.copyNextSampleBuffer() {
+          if let made = try copy(sb, limit: end - pos) { return made }
+          continue
+        }
+        if reader?.status == .failed { throw reader?.error ?? AyahVideoPlugin.Failure.failed("reading \(file)") }
+        recited = true
+        close()
+      }
+      // Silence until the slide ends, a tenth of a second at a time.
+      let n = Int(min(4410, end - pos))
+      return try buffer(Data(count: n * 4), frames: n)
+    }
+    return nil
+  }
+
+  private func open(_ file: String) throws {
+    let asset = AVURLAsset(url: URL(fileURLWithPath: file))
+    guard let track = asset.tracks(withMediaType: .audio).first else { throw AyahVideoPlugin.Failure.failed("no audio in \(file)") }
+    let r = try AVAssetReader(asset: asset)
+    let o = AVAssetReaderTrackOutput(track: track, outputSettings: [
+      AVFormatIDKey: kAudioFormatLinearPCM,
+      AVSampleRateKey: RecitationFeed.rate,
+      AVLinearPCMBitDepthKey: 16,
+      AVLinearPCMIsFloatKey: false,
+      AVLinearPCMIsBigEndianKey: false,
+      AVLinearPCMIsNonInterleaved: false,
+    ])
+    o.alwaysCopiesSampleData = false
+    guard r.canAdd(o) else { throw AyahVideoPlugin.Failure.failed("reader output for \(file)") }
+    r.add(o)
+    guard r.startReading() else { throw r.error ?? AyahVideoPlugin.Failure.failed("reading \(file)") }
+    reader = r
+    output = o
+  }
+
+  private func close() {
+    if reader?.status == .reading { reader?.cancelReading() }
+    reader = nil
+    output = nil
+  }
+
+  /// A decoded buffer as 16-bit stereo, at most [limit] frames of it (mono is doubled).
+  private func copy(_ sb: CMSampleBuffer, limit: Int64) throws -> CMSampleBuffer? {
+    guard let block = CMSampleBufferGetDataBuffer(sb),
+          let fd = CMSampleBufferGetFormatDescription(sb),
+          let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(fd)?.pointee else { return nil }
+    let channels = Int(asbd.mChannelsPerFrame)
+    guard asbd.mBitsPerChannel == 16, channels > 0, abs(asbd.mSampleRate - RecitationFeed.rate) < 1 else {
+      throw AyahVideoPlugin.Failure.failed("decoded as \(asbd.mSampleRate) Hz, \(channels) ch, \(asbd.mBitsPerChannel) bit")
+    }
+    let frames = Int(min(Int64(CMSampleBufferGetNumSamples(sb)), limit))
+    if frames <= 0 { return nil }
+    var data = Data(count: frames * 4)
+    if channels == 2 {
+      let st = data.withUnsafeMutableBytes { CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: frames * 4, destination: $0.baseAddress!) }
+      guard st == kCMBlockBufferNoErr else { throw AyahVideoPlugin.Failure.failed("pcm copy \(st)") }
+    } else {
+      var src = [Int16](repeating: 0, count: frames * channels)
+      let st = src.withUnsafeMutableBytes { CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: frames * channels * 2, destination: $0.baseAddress!) }
+      guard st == kCMBlockBufferNoErr else { throw AyahVideoPlugin.Failure.failed("pcm copy \(st)") }
+      data.withUnsafeMutableBytes { raw in
+        let dst = raw.bindMemory(to: Int16.self)
+        for f in 0..<frames {
+          let l = src[f * channels]
+          dst[f * 2] = l
+          dst[f * 2 + 1] = channels > 1 ? src[f * channels + 1] : l
+        }
+      }
+    }
+    return try buffer(data, frames: frames)
+  }
+
+  /// [frames] of 16-bit stereo PCM in [data], at the current position.
+  private func buffer(_ data: Data, frames: Int) throws -> CMSampleBuffer {
+    var block: CMBlockBuffer?
+    var st = CMBlockBufferCreateWithMemoryBlock(
+      allocator: kCFAllocatorDefault, memoryBlock: nil, blockLength: data.count, blockAllocator: kCFAllocatorDefault,
+      customBlockSource: nil, offsetToData: 0, dataLength: data.count, flags: kCMBlockBufferAssureMemoryNowFlag, blockBufferOut: &block
+    )
+    guard st == kCMBlockBufferNoErr, let b = block else { throw AyahVideoPlugin.Failure.failed("audio block \(st)") }
+    st = data.withUnsafeBytes { CMBlockBufferReplaceDataBytes(with: $0.baseAddress!, blockBuffer: b, offsetIntoDestination: 0, dataLength: data.count) }
+    guard st == kCMBlockBufferNoErr else { throw AyahVideoPlugin.Failure.failed("audio bytes \(st)") }
+    var made: CMSampleBuffer?
+    let st2 = CMAudioSampleBufferCreateReadyWithPacketDescriptions(
+      allocator: kCFAllocatorDefault, dataBuffer: b, formatDescription: format, sampleCount: frames,
+      presentationTimeStamp: CMTime(value: pos, timescale: CMTimeScale(RecitationFeed.rate)), packetDescriptions: nil, sampleBufferOut: &made
+    )
+    guard st2 == noErr, let sb = made else { throw AyahVideoPlugin.Failure.failed("audio buffer \(st2)") }
+    pos += Int64(frames)
+    return sb
   }
 }
