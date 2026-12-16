@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import '../data/repo.dart';
 import '../routes.dart';
+import '../services/anniversaries.dart';
 import '../services/notify.dart';
 import '../services/plans.dart';
 import '../services/settings.dart';
@@ -69,6 +70,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<Map> feelings = [];
   /// Friday sunan ticked for this Friday; null outside Friday (and Thursday evening, when Friday's night begins).
   int? jumuah;
+  /// Death anniversaries today («ذكرى وفاة …»), v1.61.
+  List<Anniversary> anniv = [];
   int celebrate = 0; // stars burst when a prayer is marked as prayed
   /// Minutes from adhan to iqama, and whether an alert comes two minutes before it.
   int iqama = 15;
@@ -125,6 +128,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _load() async {
+    Anniversaries.today().then((a) => mounted ? setState(() => anniv = a) : null);
     final wd = DateTime.now();
     if (wd.weekday == DateTime.friday || (wd.weekday == DateTime.thursday && wd.hour >= 17)) {
       jumuahDone().then((n) => mounted ? setState(() => jumuah = n) : null);
@@ -420,6 +424,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ]),
               ),
             ),
+            if (anniv.isNotEmpty) ...[
+              const SizedBox(height: S.sm),
+              AppCard(
+                onTap: () async {
+                  pendingRoute.value = '/deceased';
+                },
+                child: Row(children: [
+                  IconCircle(Icons.local_florist_rounded, bg: C.goldSoft, color: C.gold),
+                  const SizedBox(width: S.md),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(anniv.length == 1 ? 'اليوم ذكرى وفاة ${anniv.first.name}' : 'اليوم ذكرى وفاة ${toAr(anniv.length)} من أحبابنا',
+                          maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                      Text(anniv.length == 1 ? 'ادعُ ${anniv.first.male ? 'له' : 'لها'} بعد كل صلاة اليوم' : 'ادعُ لهم بعد كل صلاة اليوم', style: mutedStyle),
+                    ]),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: C.muted),
+                ]),
+              ),
+            ],
             if (iqKey != null && !prayed.contains(iqKey)) ...[
               _IqamaCard(prayer: prayerNames[iqKey]!, at: iqAt!, progress: now.difference(iqFrom!).inSeconds / (_iq(iqKey) * 60), onTap: () => _iqamaSheet(iqKey!)),
               const SizedBox(height: S.md),

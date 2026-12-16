@@ -9,7 +9,9 @@ import '../widgets/ui.dart';
 /// a reciter of your choice. The mushaf does the same for ayat picked there («تحديد آيات»).
 class AyahClipScreen extends StatefulWidget {
   final int surah, from, to;
-  const AyahClipScreen({super.key, this.surah = 1, this.from = 1, this.to = 7});
+  /// Put on the video's first slide, e.g. «صدقة جارية عن روح …» when opened from a dua page.
+  final String dedication;
+  const AyahClipScreen({super.key, this.surah = 1, this.from = 1, this.to = 7, this.dedication = ''});
   @override
   State<AyahClipScreen> createState() => _AyahClipScreenState();
 }
@@ -77,7 +79,7 @@ class _AyahClipScreenState extends State<AyahClipScreen> {
           _range();
         }),
       ]),
-      AyatSharePanel(key: ValueKey('$surah-${ayat.first.a}-${ayat.last.a}'), ayat: ayat, names: n, embedded: true),
+      AyatSharePanel(key: ValueKey('$surah-${ayat.first.a}-${ayat.last.a}'), ayat: ayat, names: n, embedded: true, dedication: widget.dedication),
     ]);
   }
 }

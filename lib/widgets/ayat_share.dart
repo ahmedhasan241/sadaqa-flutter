@@ -41,7 +41,9 @@ class AyatSharePanel extends StatefulWidget {
   final List<String> names;
   final ScrollController? controller;
   final bool embedded;
-  const AyatSharePanel({super.key, required this.ayat, required this.names, this.controller, this.embedded = false});
+  /// A dedication to start the video's first slide with, e.g. «صدقة جارية عن روح …» (v1.61).
+  final String dedication;
+  const AyatSharePanel({super.key, required this.ayat, required this.names, this.controller, this.embedded = false, this.dedication = ''});
   @override
   State<AyatSharePanel> createState() => _AyatSharePanelState();
 }
@@ -59,6 +61,7 @@ class _AyatSharePanelState extends State<AyatSharePanel> {
   File? video;
   String? error;
   bool saving = false;
+  late final dedication = TextEditingController(text: widget.dedication);
 
   bool get making => job != null;
   bool get tooMany => ayat.length > clipVideoMax;
@@ -82,6 +85,7 @@ class _AyatSharePanelState extends State<AyatSharePanel> {
   @override
   void dispose() {
     job?.cancel();
+    dedication.dispose();
     super.dispose();
   }
 
@@ -185,6 +189,7 @@ class _AyatSharePanelState extends State<AyatSharePanel> {
         reciter: reciter,
         theme: clipThemes[theme],
         tall: tall,
+        dedication: dedication.text.trim(),
         onStep: (s, d) {
           if (mounted && job == j) setState(() => (step = s, done = d));
         },
@@ -402,6 +407,19 @@ class _AyatSharePanelState extends State<AyatSharePanel> {
               ],
             ),
             const SizedBox(height: S.md),
+            TextField(
+              controller: dedication,
+              enabled: !making,
+              maxLength: 60,
+              onChanged: (_) => video == null ? null : setState(() => video = null), // a made video no longer matches
+              decoration: const InputDecoration(
+                labelText: 'إهداء (اختياري)',
+                hintText: 'مثل: صدقة جارية عن روح والدي',
+                prefixIcon: Icon(Icons.favorite_border_rounded),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: S.sm),
             if (preview != null)
               Center(
                 child: ClipRRect(

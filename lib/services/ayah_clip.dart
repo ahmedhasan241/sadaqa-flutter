@@ -221,7 +221,9 @@ class SlidePainter {
   final ui.Image? logo;
   final String reciterLine; // «بصوت الشيخ …», or empty
   final String title; // the intro's «سورة البقرة، الآيات ٢٥٥–٢٥٧»
-  SlidePainter({required this.t, required this.w, required this.h, required this.logo, required this.reciterLine, required this.title});
+  /// «صدقة جارية عن روح …» on the first slide, or empty (v1.61).
+  final String dedication;
+  SlidePainter({required this.t, required this.w, required this.h, required this.logo, required this.reciterLine, required this.title, this.dedication = ''});
 
   double get k => w / 1080; // every size below is for 1080 wide
   bool get tall => h > w * 1.3;
@@ -281,14 +283,13 @@ class SlidePainter {
     return top + ph;
   }
 
-  /// Logo, «غَرْس» and the link at the bottom; returns the top of that block.
+  /// Logo and «غَرْس» at the bottom, no link; returns the top of that block.
   double _footer(Canvas c) {
     final bottom = h - (tall ? 120 : 56) * k;
-    final link = _text('sadaqa-zeta.vercel.app', size: 26 * k, color: t.sub);
     final name = _text('غَرْس', size: 50 * k, color: t.text, family: F.serif, weight: FontWeight.w700, height: 1.2);
     final logoSize = 84 * k;
     final rowW = logoSize + 20 * k + name.width;
-    final rowTop = bottom - link.height - 8 * k - logoSize;
+    final rowTop = bottom - logoSize;
     final x0 = (w - rowW) / 2;
     // RTL: the name to the right of the logo.
     if (logo != null) {
@@ -303,7 +304,6 @@ class SlidePainter {
       c.restore();
     }
     name.paint(c, Offset(x0, rowTop + (logoSize - name.height) / 2));
-    _centre(c, link, bottom - link.height);
     final top = rowTop - 30 * k;
     c.drawRect(Rect.fromLTWH((w - 130 * k) / 2, top, 130 * k, 5 * k), Paint()..color = t.accent);
     return top;
@@ -343,10 +343,12 @@ class SlidePainter {
         final pillBottom = _pill(c, 'من القرآن الكريم', top0);
         final ttl = _text(title, size: (tall ? 66 : 56) * k, color: t.text, family: F.serif, weight: FontWeight.w700, height: 1.6);
         final rec = reciterLine.isEmpty ? null : _text(reciterLine, size: 38 * k, color: t.sub, height: 1.5);
-        final blockH = ttl.height + (rec == null ? 0 : rec.height + 34 * k);
+        final ded = dedication.isEmpty ? null : _text('🤍 $dedication', size: 42 * k, color: t.accent, weight: FontWeight.w700, height: 1.6);
+        final blockH = ttl.height + (rec == null ? 0 : rec.height + 34 * k) + (ded == null ? 0 : ded.height + 60 * k);
         final y = pillBottom + (footerTop - pillBottom - blockH) / 2;
         _centre(c, ttl, y);
         if (rec != null) _centre(c, rec, y + ttl.height + 34 * k);
+        if (ded != null) _centre(c, ded, y + blockH - ded.height);
       case SlideKind.outro:
         final big = 300 * k;
         final y = (h - big) / 2 - (tall ? 160 : 90) * k;
@@ -421,8 +423,11 @@ class ClipVideo {
     required ClipTheme theme,
     required bool tall,
     required void Function(String step, double done) onStep,
+    String dedication = '',
   }) async {
     final slides = planSlides(ayat, names, reciter);
+    // A dedication is read before the recitation starts.
+    if (dedication.isNotEmpty) slides[0] = const ClipSlide(SlideKind.intro, ms: 3800);
     final audioDir = await _dir('clip-audio');
     final files = <int, String>{};
     // 1. The recitations, four at a time; each file is kept for the next video.
@@ -451,7 +456,7 @@ class ClipVideo {
     }
     // 2. The slides, drawn at 1080 wide.
     final w = 1080.0, h = tall ? 1920.0 : 1080.0;
-    final painter = SlidePainter(t: theme, w: w, h: h, logo: await SlidePainter.loadLogo(), reciterLine: reciter == null ? '' : 'بصوت الشيخ ${reciter.name}', title: clipTitle(ayat, names));
+    final painter = SlidePainter(t: theme, w: w, h: h, logo: await SlidePainter.loadLogo(), reciterLine: reciter == null ? '' : 'بصوت الشيخ ${reciter.name}', title: clipTitle(ayat, names), dedication: dedication);
     final slideDir = await _dir('clip-slides');
     for (final f in slideDir.listSync()) {
       f.deleteSync();

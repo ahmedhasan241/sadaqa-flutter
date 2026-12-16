@@ -33,7 +33,7 @@ Future<void> _settle(WidgetTester t) async {
 
 /// A fake server: [match] answers the name check; every request is written to [log].
 MockClient _server(String? Function(String name) match, List<String> log) => MockClient((r) async {
-  log.add('${r.method} ${r.url.path}');
+  log.add('${r.method} ${r.url.path}${r.method == 'POST' ? ' ${r.body}' : ''}');
   final json = switch (r.url.path) {
     '/api/deceased/check' => {'match': match(r.url.queryParameters['name']!), 'id': 5},
     '/api/deceased' when r.method == 'POST' => {'id': 9, 'status': 'pending'},
@@ -52,6 +52,19 @@ Future<void> _openAdd(WidgetTester t, String name) async {
   await t.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), name);
   await t.tap(find.text('إضافة'));
   await _settle(t);
+}
+
+/// The death date (v1.61): opens the picker and keeps the day it opens on, today.
+Future<void> _pickDate(WidgetTester t) async {
+  await t.tap(find.text('اختر تاريخ الوفاة').first);
+  await _settle(t);
+  await t.tap(find.descendant(of: find.byType(DatePickerDialog), matching: find.byType(TextButton)).last);
+  await _settle(t);
+}
+
+String _today() {
+  final now = DateTime.now();
+  return '${now.year}-${'${now.month}'.padLeft(2, '0')}-${'${now.day}'.padLeft(2, '0')}';
 }
 
 Future<void> _close(WidgetTester t) async {
@@ -79,13 +92,15 @@ void main() {
       await t.tap(find.text('انشره ليدعو له المسلمون'));
       await _settle(t);
       expect(find.text(nameAlreadyPublished), findsNothing);
+      await _pickDate(t);
       await t.tap(find.text('إضافة'));
       await _settle(t);
       expect(find.byType(AlertDialog), findsNothing);
       final saved = await Store.get<List>('deceased', []);
       expect(saved.single['name'], 'اسامه يوسف');
       expect(saved.single['serverId'], isNull);
-      expect(log, isNot(contains('POST /api/deceased')));
+      expect(saved.single['date'], _today());
+      expect(log.where((l) => l.startsWith('POST /api/deceased')), isEmpty);
       await _close(t);
     }, () => _server((name) => 'approved', log));
   });
@@ -113,14 +128,24 @@ void main() {
     }, () => _server((name) => null, log));
   });
 
-  testWidgets('a new name is added and sent', (t) async {
+  testWidgets('a new name needs its death date, then it is added and sent with it', (t) async {
     final log = <String>[];
     await http.runWithClient(() async {
       await _openAdd(t, 'خديجة محمود');
+      // No date yet: the window stays, saying so, and nothing is added.
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text('اختر تاريخ الوفاة'), findsNWidgets(2), reason: 'the field and its error');
+      expect(await Store.get<List>('deceased', []), isEmpty);
+      await _pickDate(t);
+      await t.tap(find.text('إضافة'));
+      await _settle(t);
       expect(find.byType(AlertDialog), findsNothing);
-      expect(log, containsAll(['GET /api/deceased/check', 'POST /api/deceased']));
+      expect(log, contains('GET /api/deceased/check'));
+      expect(log.where((l) => l.startsWith('POST /api/deceased') && l.contains('"date":"${_today()}"')), hasLength(1));
       final saved = await Store.get<List>('deceased', []);
       expect(saved.single['serverId'], 9);
+      expect(saved.single['date'], _today());
+      expect(find.textContaining('تُوفّي في'), findsOneWidget, reason: 'the card says when');
       await _close(t);
     }, () => _server((name) => null, log));
   });

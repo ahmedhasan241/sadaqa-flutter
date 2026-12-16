@@ -1,16 +1,50 @@
 import 'dart:async';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/repo.dart';
 import '../routes.dart';
+import 'ayah_clip_screen.dart';
 import 'duas.dart';
+import 'group_khatma.dart';
+import '../services/anniversaries.dart';
 import '../services/api.dart';
+import '../services/notify.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/share_card.dart';
 import '../widgets/motion.dart';
 import '../widgets/ui.dart';
+
+/// The date picker for a death date: 1900 to today, opening on the years when none is set yet.
+Future<DateTime?> pickDeathDate(BuildContext context, {DateTime? initial}) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  return showDatePicker(
+    context: context,
+    initialDate: initial ?? today,
+    firstDate: DateTime(1900),
+    lastDate: today,
+    helpText: 'تاريخ الوفاة',
+    initialDatePickerMode: initial == null ? DatePickerMode.year : DatePickerMode.day,
+  );
+}
+
+/// «تُوفّي في ١ مايو ٢٠١٩».
+String diedOn(DateTime d, bool male) => '${male ? 'تُوفّي' : 'تُوفّيت'} في ${arDay(d)}';
+
+/// «ذكرى وفاته اليوم» on a name whose death anniversary is today, else null.
+Widget? annivBadge(Object? date, bool male) {
+  final died = deathDay(date);
+  if (died == null || anniversaryYears(died, DateTime.now()) == null) return null;
+  return Container(
+    margin: const EdgeInsets.only(top: 4),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+    decoration: BoxDecoration(color: C.goldSoft, borderRadius: BorderRadius.circular(99)),
+    child: Text(male ? 'ذكرى وفاته اليوم' : 'ذكرى وفاتها اليوم', style: TextStyle(color: C.gold, fontSize: 12, fontWeight: FontWeight.w700)),
+  );
+}
 
 /// «أحبابنا» tab: your own list (أحبابي) and the shared list everyone prays for (ادع للجميع).
 class DeceasedScreen extends StatefulWidget {
@@ -31,6 +65,9 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
   String q = '', publicError = '';
   String sort = 'new'; // new | prayers | random
   Timer? debounce;
+  /// Death anniversaries today (own names and published ones), and the shared khatmas of this phone.
+  List<Anniversary> todays = [];
+  List<Map<String, dynamic>> khatmas = [];
 
   @override
   void initState() {
@@ -41,7 +78,15 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
   Future<void> _load() async {
     final p = [for (final x in await Store.get<List>('deceased', [])) Map<String, dynamic>.from(x)];
     final i = await Repo.sadaqaIdeas();
-    if (mounted) setState(() => (people = p, ideas = i));
+    final t = await Anniversaries.today();
+    final k = await GroupKhatmas.all();
+    if (mounted) setState(() => (people = p, ideas = i, todays = t, khatmas = k));
+    Anniversaries.refresh().then((changed) async {
+      if (!changed) return;
+      final t2 = await Anniversaries.today();
+      if (mounted) setState(() => todays = t2);
+      unawaited(Notify.sync());
+    });
     Api.stats().then((s) => mounted ? setState(() => stats = s) : null).catchError((_) => <String, dynamic>{});
     _syncStatuses();
   }
@@ -66,8 +111,14 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
   }
 
   Future<void> _publish(Map<String, dynamic> d) async {
+    // Names added before the date was asked: it is needed to publish now.
+    if (deathDay(d['date']) == null) {
+      final picked = await pickDeathDate(context);
+      if (picked == null) return;
+      d['date'] = isoDay(picked);
+    }
     try {
-      final r = await Api.publish(d['name'], d['gender']);
+      final r = await Api.publish(d['name'], d['gender'], d['date'] as String);
       d['serverId'] = r['id'];
       d['publicStatus'] = r['status'];
       d.remove('publishFailed');
@@ -84,6 +135,55 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
     }
     await Store.set('deceased', people);
     if (mounted) setState(() {});
+  }
+
+  /// Gives a name in «أحبابي» its death date (or corrects it); a published one gets it on the server too.
+  Future<void> _setDate(Map<String, dynamic> p) async {
+    final picked = await pickDeathDate(context, initial: deathDay(p['date']));
+    if (picked == null) return;
+    p['date'] = isoDay(picked);
+    await Store.set('deceased', people);
+    if (mounted) setState(() {});
+    if (p['serverId'] != null && p['publicStatus'] != 'rejected') {
+      try {
+        await Api.setDeathDate(p['serverId'] as int, p['date'] as String);
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+      }
+    }
+    final t = await Anniversaries.today();
+    if (mounted) setState(() => todays = t);
+    unawaited(Notify.sync()); // this phone's own reminder on that day
+  }
+
+  Future<void> _openAnniv(Anniversary a) async {
+    final own = a.localId == null ? null : people.where((p) => '${p['id']}' == a.localId).firstOrNull;
+    await go(context, DuaScreen(person: own ?? {'id': 'pub-${a.serverId}', 'serverId': a.serverId, 'name': a.name, 'gender': a.gender, 'public': true, 'date': isoDay(a.died)}));
+    _load();
+  }
+
+  /// «اليوم ذكرى وفاة …» at the top of the tab.
+  Widget _todayCard() {
+    final one = todays.length == 1 ? todays.first : null;
+    return AppCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          IconCircle(Icons.local_florist_rounded, bg: C.goldSoft, color: C.gold),
+          const SizedBox(width: S.md),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(one != null ? 'اليوم ذكرى وفاة ${one.name}' : 'اليوم ذكرى وفاة ${toAr(todays.length)} من أحبابنا', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              Text(one != null ? '${one.male ? 'رحمه الله' : 'رحمها الله'}، ادعُ ${one.male ? 'له' : 'لها'} بعد كل صلاة اليوم' : 'ادعُ لهم بعد كل صلاة اليوم', style: mutedStyle),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: S.sm),
+        if (one != null)
+          AppButton('ادعُ ${one.male ? 'له' : 'لها'}', icon: Icons.volunteer_activism_rounded, color: C.gold, onPressed: () => _openAnniv(one))
+        else
+          Wrap(spacing: 8, runSpacing: 8, children: [for (final a in todays) ActionChip(label: Text(a.name), onPressed: () => _openAnniv(a))]),
+      ]),
+    );
   }
 
   Future<void> _fetchPublic({bool more = false}) async {
@@ -125,12 +225,14 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
     final name = TextEditingController();
     var g = 'm';
     var publish = true;
-    String? relation, error;
+    String? relation, error, dateError;
+    DateTime? died;
     var checking = false;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
+          scrollable: true,
           title: const Text('إضافة اسم للدعاء له'),
           // A set width: the chip rows scroll sideways, and a dialog can't measure a scrolling row.
           content: SizedBox(
@@ -146,6 +248,26 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
             ),
             const SizedBox(height: 12),
             ChipBar<String>(items: const [('m', 'ذكر'), ('f', 'أنثى')], value: g, onChanged: (v) => set(() => (g = v, relation = null, error = null))),
+            const SizedBox(height: 10),
+            // Asked since v1.61: on that day each year the app reminds everyone (or this phone) to pray.
+            InkWell(
+              borderRadius: BorderRadius.circular(R.sm),
+              onTap: () async {
+                final d = await pickDeathDate(ctx, initial: died);
+                if (d != null) set(() => (died = d, dateError = null));
+              },
+              child: InputDecorator(
+                decoration: InputDecoration(labelText: 'تاريخ الوفاة', prefixIcon: const Icon(Icons.event_rounded), errorText: dateError, isDense: true),
+                child: Text(died == null ? 'اختر تاريخ الوفاة' : arDay(died!), style: died == null ? mutedStyle : null),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                publish ? 'في هذا اليوم من كل سنة يُذكَّر الجميع بالدعاء ${g == 'm' ? 'له' : 'لها'}' : 'في هذا اليوم من كل سنة يذكّرك التطبيق بالدعاء ${g == 'm' ? 'له' : 'لها'}',
+                style: mutedStyle.copyWith(fontSize: 12),
+              ),
+            ),
             const SizedBox(height: 8),
             Align(alignment: AlignmentDirectional.centerStart, child: Text('صلة القرابة (اختياري)', style: mutedStyle)),
             ChipBar<String?>(
@@ -169,11 +291,17 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
               onPressed: checking
                   ? null
                   : () async {
+                      // Both are said at once: the name's problem (if any) and a missing date.
+                      if (died == null) set(() => dateError = 'اختر تاريخ الوفاة');
                       set(() => (checking = true, error = null));
                       final why = await _whyNot(name.text.trim(), g, publish);
                       if (!ctx.mounted) return;
                       if (why != null) {
                         set(() => (checking = false, error = why));
+                        return;
+                      }
+                      if (died == null) {
+                        set(() => checking = false);
                         return;
                       }
                       Navigator.pop(ctx, true);
@@ -185,11 +313,12 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
       ),
     );
     if (ok == true && name.text.trim().isNotEmpty) {
-      final d = {'id': DateTime.now().millisecondsSinceEpoch.toString(), 'name': name.text.trim(), 'gender': g, 'prayers': 0, 'relation': ?relation};
+      final d = {'id': DateTime.now().millisecondsSinceEpoch.toString(), 'name': name.text.trim(), 'gender': g, 'prayers': 0, 'relation': ?relation, 'date': isoDay(died!)};
       people.add(d);
       await Store.set('deceased', people);
       setState(() {});
       if (publish) await _publish(d);
+      unawaited(Notify.sync()); // this phone's own reminder on that day
     }
   }
 
@@ -231,6 +360,7 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
           ],
         ),
         const SizedBox(height: S.md),
+        if (todays.isNotEmpty) ...[_todayCard(), const SizedBox(height: S.md)],
         ChipBar<String>(items: const [('mine', 'أحبابي'), ('all', 'ادع للجميع')], value: tab, onChanged: (v) {
           setState(() => tab = v);
           if (v == 'all' && public.isEmpty) _fetchPublic();
@@ -267,6 +397,18 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
                         ].join(' · '),
                         style: mutedStyle,
                       ),
+                      if (deathDay(p['date']) case final died?)
+                        Text(diedOn(died, p['gender'] != 'f'), style: mutedStyle.copyWith(fontSize: 13))
+                      else
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _setDate(p),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 2),
+                            child: Text('+ أضف تاريخ الوفاة', style: TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 13)),
+                          ),
+                        ),
+                      ?annivBadge(p['date'], p['gender'] != 'f'),
                       _status(p),
                     ]),
                   ),
@@ -276,6 +418,32 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
               const SizedBox(height: S.md),
             ],
           const SizedBox(height: S.xs),
+          const SectionTitle('ختمات جماعية'),
+          const SizedBox(height: S.md),
+          if (khatmas.isEmpty)
+            AppCard(child: Text('ابدأ ختمة جماعية من صفحة الدعاء لأي اسم، وشارك رابطها مع أهلك وأصحابك ليقرأ كل واحد جزءًا.', style: mutedStyle))
+          else
+            for (final k in khatmas) ...[
+              AppCard(
+                onTap: () async {
+                  await go(context, GroupKhatmaScreen(code: k['code'] as String));
+                  _load();
+                },
+                child: Row(children: [
+                  IconCircle(Icons.menu_book_rounded, bg: C.goldSoft, color: C.gold),
+                  const SizedBox(width: S.md),
+                  Expanded(child: Text('ختمة لـ${k['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+                  Icon(Icons.chevron_right_rounded, color: C.muted),
+                ]),
+              ),
+              const SizedBox(height: S.sm),
+            ],
+          const SizedBox(height: S.sm),
+          AppButton('انضم برابط ختمة', outline: true, icon: Icons.link_rounded, onPressed: () async {
+            await joinGroupKhatma(context);
+            _load();
+          }),
+          const SizedBox(height: S.lg),
           const SectionTitle('أدعية الأموات'),
           const SizedBox(height: S.md),
           // Side by side at the same height, whatever the length of each subtitle.
@@ -334,7 +502,7 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
           for (final d in public) ...[
             AppCard(
               onTap: () async {
-                await go(context, DuaScreen(person: {'id': 'pub-${d['id']}', 'serverId': d['id'], 'name': d['name'], 'gender': d['gender'], 'public': true}));
+                await go(context, DuaScreen(person: {'id': 'pub-${d['id']}', 'serverId': d['id'], 'name': d['name'], 'gender': d['gender'], 'public': true, 'date': d['date']}));
                 _fetchPublic();
               },
               child: Row(children: [
@@ -344,6 +512,7 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(d['name'], style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
                     Text('${d['gender'] == 'm' ? 'رحمه الله' : 'رحمها الله'} · دعا ${d['gender'] == 'm' ? 'له' : 'لها'} ${toAr(d['prayers'] ?? 0)} من المسلمين', style: mutedStyle),
+                    ?annivBadge(d['date'], d['gender'] == 'm'),
                   ]),
                 ),
                 PopupMenuButton<String>(
@@ -476,7 +645,7 @@ class _DuaScreenState extends State<DuaScreen> {
           TextButton(
             onPressed: () {
               Navigator.pop(ctx);
-              _shareCall();
+              _shareMenu();
             },
             child: const Text('ادعُ غيرك يدعو معك'),
           ),
@@ -486,6 +655,46 @@ class _DuaScreenState extends State<DuaScreen> {
     );
     if (pop && mounted) Navigator.pop(context);
   }
+
+  /// The published name's page on the site: anyone can pray there, app or not, and it counts.
+  int? get linkId => widget.person['public'] == true || widget.person['publicStatus'] == 'approved' ? widget.person['serverId'] as int? : null;
+
+  void _shareLink() => SharePlus.instance.share(ShareParams(
+        text: '🤍 ادعوا لـ$name ${h('رحمه الله', 'رحمها الله')}\n${h('اللَّهُمَّ اغْفِرْ لَهُ وَارْحَمْهُ', 'اللَّهُمَّ اغْفِرْ لَهَا وَارْحَمْهَا')}\nادعُ ${h('له', 'لها')} واضغط «دعوت ${h('له', 'لها')}» من هنا، ولو بدون تحميل أي تطبيق:\nhttps://sadaqa-zeta.vercel.app/deceased/p-$linkId',
+      ));
+
+  /// «مقطع من القرآن» with the video's first slide dedicated to this person.
+  void _video() => go(context, AyahClipScreen(dedication: 'صدقة جارية عن روح $name ${h('رحمه الله', 'رحمها الله')}'));
+
+  /// Every way to ask others to pray: the link, a card, a shared khatma, a recited video.
+  void _shareMenu() => showModalBottomSheet(
+        context: context,
+        showDragHandle: true,
+        builder: (ctx) {
+          Widget item(IconData icon, String title, String sub, VoidCallback f) => ListTile(
+                leading: IconCircle(icon, size: 40, bg: C.goldSoft, color: C.gold),
+                title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(sub),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  f();
+                },
+              );
+          return SafeArea(
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('ادعُ غيرك يدعو ${h('له', 'لها')}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
+                const SizedBox(height: S.sm),
+                if (linkId != null) item(Icons.link_rounded, 'رابط الدعاء', 'يفتح بلا تطبيق، ويُحسب دعاء كل من يدعو', _shareLink),
+                item(Icons.image_rounded, 'بطاقة دعاء', 'صورة للحالة أو المحادثات', _shareCall),
+                item(Icons.menu_book_rounded, 'ختمة جماعية', 'يقرأ كل واحد جزءًا حتى تتم الختمة', () => openGroupKhatma(context, widget.person)),
+                item(Icons.movie_rounded, 'فيديو قرآن ${h('له', 'لها')}', 'آيات بصوت قارئ، مُهداة ${h('له', 'لها')}', _video),
+                const SizedBox(height: S.md),
+              ]),
+            ),
+          );
+        },
+      );
 
   void _shareCall() => shareCard(
         context,
@@ -533,7 +742,7 @@ class _DuaScreenState extends State<DuaScreen> {
       appBar: AppBar(
         title: Text(name),
         actions: [
-          IconButton(tooltip: 'شارك ليدعو الناس', onPressed: _shareCall, icon: const Icon(Icons.share_rounded)),
+          IconButton(tooltip: 'شارك ليدعو الناس', onPressed: _shareMenu, icon: const Icon(Icons.share_rounded)),
           if (p['public'] != true) IconButton(tooltip: 'حذف', onPressed: _remove, icon: const Icon(Icons.delete_outline_rounded)),
         ],
       ),
@@ -543,6 +752,12 @@ class _DuaScreenState extends State<DuaScreen> {
               _header(prayers),
               const SizedBox(height: S.md),
               AppButton('ابدأ الدعاء ${h('له', 'لها')} دعوةً دعوة', icon: Icons.play_arrow_rounded, color: C.gold, onPressed: _guided),
+              const SizedBox(height: S.sm),
+              Row(children: [
+                Expanded(child: AppButton('ختمة جماعية', icon: Icons.menu_book_rounded, outline: true, onPressed: () => openGroupKhatma(context, widget.person))),
+                const SizedBox(width: S.sm),
+                Expanded(child: AppButton('فيديو قرآن', icon: Icons.movie_rounded, outline: true, onPressed: _video)),
+              ]),
               const SizedBox(height: S.md),
               ChipBar<String>(
                 items: [
@@ -585,11 +800,13 @@ class _DuaScreenState extends State<DuaScreen> {
           child: Column(children: [
             Text(name, textAlign: TextAlign.center, style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, color: Colors.white, fontSize: 32, height: 1.5)),
             Text([if (rel != null && rel.isNotEmpty) rel, h('رحمه الله', 'رحمها الله')].join(' · '), style: TextStyle(color: C.goldLight, fontSize: 15)),
+            if (deathDay(widget.person['date']) case final died?) Text(diedOn(died, male), style: const TextStyle(color: C.onPrimaryMuted, fontSize: 13)),
             const SizedBox(height: S.md),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              _pill(toAr(prayers), 'دعوة ${h('له', 'لها')}'),
+              // On a narrow phone or with large text, the pills shrink rather than spill over.
+              Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: _pill(toAr(prayers), 'دعوة ${h('له', 'لها')}'))),
               const SizedBox(width: S.sm),
-              _pill('${toAr(saidCount)}/${toAr(totalDuas)}', 'قرأتها الآن'),
+              Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: _pill('${toAr(saidCount)}/${toAr(totalDuas)}', 'قرأتها الآن'))),
             ]),
             const SizedBox(height: S.sm),
             ClipRRect(

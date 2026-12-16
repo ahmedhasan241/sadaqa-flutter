@@ -28,6 +28,10 @@ String apiErrorMessage(Object e) {
   if (code == 'invalid_name') return 'الاسم غير صالح للنشر (حرفان على الأقل، بدون روابط أو أرقام)';
   if (code == 'already_published') return nameAlreadyPublished;
   if (code == 'already_pending') return nameAlreadyPending;
+  if (code == 'invalid_date') return 'اختر تاريخ الوفاة';
+  if (code == 'juz_taken') return 'هذا الجزء أخذه غيرك';
+  if (code == 'juz_done') return 'هذا الجزء قُرئ من قبل';
+  if (code == 'not_complete') return 'لم تكتمل الختمة بعد';
   if (code == 'too_short') return 'اكتب كلمة أوضح (ثلاثة أحرف على الأقل)';
   if (code == 'loading') return 'يتم تجهيز البيانات على الخادم، حاول بعد دقائق';
   if (code == 'explicit' || code == 'feed_failed') return 'تعذّر فتح هذا البودكاست، جرّب غيره';
@@ -105,7 +109,21 @@ class Api {
   /// Whether [name] is already in the shared list ('approved') or waiting from this phone ('pending').
   static Future<Map> checkName(String name, String gender) async =>
       await call('/api/deceased/check?name=${Uri.encodeComponent(name)}&gender=$gender', cache: false);
-  static Future<Map> publish(String name, String gender) async => await call('/api/deceased', method: 'POST', body: {'name': name, 'gender': gender});
+  /// [date]: the death date, YYYY-MM-DD (asked for since v1.61: it brings the yearly reminder).
+  static Future<Map> publish(String name, String gender, String date) async => await call('/api/deceased', method: 'POST', body: {'name': name, 'gender': gender, 'date': date});
+  /// Gives a name this phone published its death date (names added before it was asked).
+  static Future<Map> setDeathDate(int id, String date) async => await call('/api/deceased/$id/date', method: 'POST', body: {'date': date});
+  /// Published names whose death anniversary falls in the [days] days from [from] (the phone's today).
+  static Future<Map> anniversaries(String from, int days) async => await call('/api/deceased/anniversaries?from=$from&days=$days', cache: false);
+
+  // ---- «ختمة جماعية» ----
+  /// A new shared khatma: for a published name ([deceasedId]) or one of «أحبابي» by name.
+  static Future<Map> khatmaCreate({required String name, required String gender, int? deceasedId}) async =>
+      await call('/api/khatma', method: 'POST', body: {'name': name, 'gender': gender, 'deceasedId': ?deceasedId});
+  static Future<Map> khatma(String code) async => await call('/api/khatma/$code', cache: false);
+  /// [action]: take | done | release (a juz'), or next (start the next khatma once all thirty are read).
+  static Future<Map> khatmaAct(String code, String action, [int? juz]) async =>
+      await call('/api/khatma/$code/$action', method: 'POST', body: {'juz': ?juz});
   static Future<Map> pray(int id) async => await call('/api/deceased/$id/pray', method: 'POST');
   static Future<Map> report(int id) async => await call('/api/deceased/$id/report', method: 'POST');
   static Future<Map> statuses(List<int> ids) async => await call('/api/deceased/status?ids=${ids.join(',')}', cache: false);

@@ -7,6 +7,7 @@ import 'package:timezone/timezone.dart' as tz;
 import '../data/repo.dart';
 import '../util/ar.dart';
 import 'adhan.dart';
+import 'anniversaries.dart';
 import 'challenges.dart';
 import 'custom_alerts.dart';
 import 'muezzins.dart';
@@ -39,6 +40,8 @@ final ValueNotifier<String?> pendingRoute = ValueNotifier(null);
 // Many phones refuse new alarms past ~500 per app: the daily adhkar and the dated plan share 420.
 /// Android allows ~500 pending alarms per app; stay under it.
 const _budget = 470, _datedMax = 180, _daysAhead = 14;
+/// Death anniversaries: one reminder after each prayer of the day, for all the names of that day.
+const annivIdBase = 4600000, annivAfterPrayer = Duration(minutes: 10);
 
 /// «صلّيت» / «صلّيت جماعة» / «إغلاق» — handled even when the app is closed (background isolate).
 @pragma('vm:entry-point')
@@ -443,6 +446,8 @@ class Notify {
       }
       var plan = await _dated(s, days);
       if (plan.length > _datedMax) plan = plan.sublist(0, _datedMax);
+      // The anniversary reminders come whatever the settings: they have no switch in the app.
+      plan = [...plan, ...await anniversaryPlan(days)]..sort((a, b) => a.at.compareTo(b.at));
       final exact = await canExact();
       final mode = exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
       // The app sounds the adhan, the alarms, the alerts before the prayer and the iqama, and the person's
@@ -547,6 +552,27 @@ class Notify {
     }
   }
 
+  /// The death anniversaries in [days] ([Anniversaries]): on such a day, a reminder [annivAfterPrayer]
+  /// after each of the five prayers to pray for the names of that day (published names for everyone,
+  /// and this phone's own). Tapping it opens «أحبابنا».
+  static Future<List<Planned>> anniversaryPlan(List<PrayerDay> days) async {
+    if (days.isEmpty) return const [];
+    final list = await Anniversaries.upcoming(days.first.date, days.length);
+    final out = <Planned>[];
+    for (final d in days) {
+      final ofDay = list.where((a) => a.on.year == d.date.year && a.on.month == d.date.month && a.on.day == d.date.day).toList();
+      if (ofDay.isEmpty) continue;
+      final dayNum = d.date.difference(DateTime(2025)).inDays % 5000;
+      for (final (i, key) in prayerKeys.indexed) {
+        final at = d.t[key];
+        if (at == null) continue;
+        final (title, body) = anniversaryNote(ofDay, key);
+        out.add(Planned(at.add(annivAfterPrayer), title, body, Ch.nudge, route: '/deceased', id: annivIdBase + dayNum * 10 + i));
+      }
+    }
+    return out;
+  }
+
   /// The dated plan for [days]: the prayers and the alerts around them, the adhkar and the reminders.
   static Future<List<Planned>> _dated(NotifySettings s, List<PrayerDay> days) async {
     final act = await Tracker.activity();
@@ -566,7 +592,7 @@ class Notify {
   /// So [_iosAdhan] adhans (a week) come first, the rest of the plan fills what is left in time order, and
   /// «صلّي على محمد ﷺ» is one notification that repeats. Alarms, the varied adhkar and «تنبيهاتي الخاصة»
   /// are Android only (`androidAlerts`). The plan is written again on every open, as on Android.
-  static const _iosMax = 60, _iosAdhan = 35, _iosDays = 8;
+  static const _iosMax = 60, _iosAdhan = 35, _iosDays = 8, _iosAnniv = 15;
 
   static Future<int> _syncIos({bool ask = false}) async {
     try {
@@ -588,12 +614,16 @@ class Notify {
       final a = await AlertSounds.load();
       await Muezzins.init();
       final now = DateTime.now();
-      final plan = (await _dated(s, await Prayer.days(_iosDays))).where((p) => p.channel != Ch.alarm && p.at.isAfter(now.add(const Duration(seconds: 5)))).toList()
-        ..sort((a, b) => a.at.compareTo(b.at));
+      final days = await Prayer.days(_iosDays);
+      bool ahead(Planned p) => p.at.isAfter(now.add(const Duration(seconds: 5)));
+      // The death anniversaries first (the next three days of them at most), then the adhans, then the rest.
+      final anniv = (await anniversaryPlan(days)).where(ahead).take(_iosAnniv).toList();
+      final plan = [...(await _dated(s, days)).where((p) => p.channel != Ch.alarm && ahead(p)), ...anniv]..sort((a, b) => a.at.compareTo(b.at));
       bool isAdhan(Planned p) => p.prayerKey != null && p.channel == Ch.prayer;
-      final adhans = plan.where(isAdhan).take(_iosAdhan).toSet();
-      final room = _iosMax - (sal > 0 ? 1 : 0) - adhans.length;
-      final keep = {...adhans, ...plan.where((p) => !adhans.contains(p)).take(room < 0 ? 0 : room)};
+      final free = _iosMax - (sal > 0 ? 1 : 0) - anniv.length;
+      final adhans = plan.where(isAdhan).take(free < _iosAdhan ? free : _iosAdhan).toSet();
+      final room = free - adhans.length;
+      final keep = {...anniv, ...adhans, ...plan.where((p) => !adhans.contains(p) && !anniv.contains(p)).take(room < 0 ? 0 : room)};
       var other = 2000000, count = 0;
       for (final p in plan) {
         if (!keep.contains(p)) continue;

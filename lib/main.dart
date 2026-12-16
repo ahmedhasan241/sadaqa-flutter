@@ -9,6 +9,7 @@ import 'screens/home.dart';
 import 'screens/more.dart';
 import 'screens/quran.dart';
 import 'screens/listen.dart';
+import 'services/anniversaries.dart';
 import 'services/adhan.dart';
 import 'services/appearance.dart';
 import 'services/crash.dart';
@@ -45,6 +46,7 @@ Future<void> main() async {
   // Once the first screen is up: find where the phone is (prayer times follow it), then plan the reminders.
   Future.delayed(const Duration(seconds: 2), () async {
     await Prayer.refreshAuto(ask: true, force: true);
+    await Anniversaries.refresh(force: true); // whose death anniversary comes in the next days
     await Notify.sync(ask: true);
     await HomeWidget.update();
   });
@@ -268,6 +270,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver, SingleTicker
       if (ctx != null && ctx.mounted) {
         ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(SnackBar(content: Text('📍 مواقيت الصلاة الآن حسب ${c.name}')));
       }
+    } else if (await Anniversaries.refresh()) {
+      await Notify.sync(); // a new day, or a name's anniversary added
     } else {
       await Notify.syncIfStale();
     }
