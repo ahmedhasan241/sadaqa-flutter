@@ -180,12 +180,20 @@ class _MushafScreenState extends State<MushafScreen> {
     });
   }
 
+  /// Ayat are picked in order, so the order tapped is the order shared: a new one comes after the last
+  /// one picked. Any picked ayah can still be let go, and «تحديد ما بينها» fills what was skipped.
   void _togglePick(int s, int a, String text) {
     final k = '$s:$a';
+    final sorted = _pickedSorted;
+    void note(String m) => ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(m)));
     if (picked.containsKey(k)) {
       setState(() => picked.remove(k));
+    } else if (sorted.isNotEmpty && (surahs[s - 1]['start'] as int) + a < _global(sorted.last)) {
+      note('اختر آية بعد آخر آية حدّدتها');
     } else if (picked.length >= clipPickMax) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('يمكن تحديد حتى ${toAr(clipPickMax)} آية في المرة')));
+      note('يمكن تحديد حتى ${toAr(clipPickMax)} آية في المرة');
     } else {
       setState(() => picked[k] = PickedAyah(s, a, text));
     }
@@ -229,7 +237,7 @@ class _MushafScreenState extends State<MushafScreen> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(picked.isEmpty ? 'حدّد الآيات' : picked.length == 2 ? 'حدّدت آيتين' : 'حدّدت ${arCount(picked.length, ayahsN)}', maxLines: 1, style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 18, color: Colors.white)),
-              Text('اضغط على الآيات لتحديدها، ولو في صفحات أخرى', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: C.goldLight)),
+              Text('اضغط على الآيات بالترتيب، ولو في صفحات أخرى', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: C.goldLight)),
             ]),
           ),
           if (picked.isNotEmpty) IconButton(tooltip: 'مسح التحديد', onPressed: () => setState(picked.clear), icon: const Icon(Icons.deselect_rounded, color: Colors.white)),

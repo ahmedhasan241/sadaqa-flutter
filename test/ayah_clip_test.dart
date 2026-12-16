@@ -170,5 +170,51 @@ void main() {
       expect(seen.where((e) => !e.contains('is not supported by all of its localization') && !e.contains('A RenderFlex overflowed')), isEmpty);
       await _close(t);
     });
+
+    testWidgets('$look: ayat are picked in order, never one before the last picked', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      C.dark = dark;
+      await t.binding.setSurfaceSize(const Size(390, 844));
+      // The test font draws every letter as a full square, so the mushaf's bars overflow here and not on a phone.
+      final seen = <String>[];
+      final keep = FlutterError.onError;
+      FlutterError.onError = (e) => seen.add(e.exceptionAsString());
+      Future<void> settle() => _settle(t);
+      try {
+        await t.pumpWidget(_app(const MushafScreen(page: 50)));
+        await settle();
+        final markers = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_AyahMarker');
+        Future<void> tapAyah(int i) async {
+          await t.tap(markers.at(i), warnIfMissed: false);
+          await settle();
+        }
+
+        await tapAyah(0);
+        await t.tap(find.text('تحديد آيات'));
+        await settle();
+        await tapAyah(2);
+        expect(find.text('حدّدت آيتين'), findsOneWidget);
+        // The one between the first and the last picked comes before the last: refused, with a word why.
+        await tapAyah(1);
+        expect(find.text('اختر آية بعد آخر آية حدّدتها'), findsOneWidget);
+        expect(find.text('حدّدت آيتين'), findsOneWidget);
+        // The message bar covers the page's foot for a few seconds.
+        await t.pump(const Duration(seconds: 5));
+        await settle();
+        expect(find.text('اختر آية بعد آخر آية حدّدتها'), findsNothing);
+        // Any picked one can be let go; then the second ayah comes after the last picked one, and the
+        // third after it.
+        await tapAyah(2);
+        expect(find.text('حدّدت آية واحدة'), findsOneWidget);
+        await tapAyah(1);
+        expect(find.text('حدّدت آيتين'), findsOneWidget);
+        await tapAyah(2);
+        expect(find.text('حدّدت ٣ آيات'), findsOneWidget);
+      } finally {
+        FlutterError.onError = keep;
+      }
+      expect(seen.where((e) => !e.contains('is not supported by all of its localization') && !e.contains('overflowed')), isEmpty);
+      await _close(t);
+    });
   }
 }
