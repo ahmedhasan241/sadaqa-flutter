@@ -43,7 +43,6 @@ jobs:
         if: always()
         run: |
           mkdir -p videos
-          grep -a -o '"path":"[^"]*"' drive.log | cut -d'"' -f4 | sort -u | while read -r f; do cp "$f" videos/ || true; done
           for f in videos/*.mp4; do [ -f "$f" ] && { echo "== $f"; afinfo "$f" 2>/dev/null | grep -E "duration|format|Num Tracks" || true; }; done
           ls -la videos
           grep VIDEO drive.log || true
