@@ -7,6 +7,7 @@ import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../util/search_match.dart';
+import '../widgets/download_button.dart';
 import '../widgets/fav_button.dart';
 import '../widgets/ui.dart';
 import 'watch.dart';
@@ -134,9 +135,19 @@ void playEpisode(BuildContext context, Map e) {
   if ((e['videoId'] as String?)?.isNotEmpty == true) {
     go(context, WatchScreen(videoId: e['videoId'], title: e['title'], channel: e['podcastTitle'] ?? ''));
   } else {
-    Player.play(Track(id: 'ep-${e['id']}', title: e['title'], subtitle: e['podcastTitle'] ?? '', url: e['audioUrl'], route: e['podcastId'] == null ? '/podcasts' : '/podcast?id=${e['podcastId']}', art: lockArt(e['image'])));
+    Player.play(episodeTrack(e));
   }
 }
+
+/// An audio episode as the player's track (and a download's).
+Track episodeTrack(Map e) => Track(
+  id: 'ep-${e['id']}',
+  title: '${e['title'] ?? ''}',
+  subtitle: '${e['podcastTitle'] ?? ''}',
+  url: '${e['audioUrl']}',
+  route: e['podcastId'] == null ? '/podcasts' : '/podcast?id=${e['podcastId']}',
+  art: lockArt(e['image']),
+);
 
 /// A cover the lock screen can load (the iPhone refuses plain http), or null for the app's mark.
 String? lockArt(Object? u) => u is String && u.startsWith('http') ? u.replaceFirst(RegExp(r'^http:'), 'https:') : null;
@@ -190,6 +201,7 @@ class EpisodeRow extends StatelessWidget {
           ]),
         ),
         FavButton(episodeFav(e), size: 22),
+        if (!video && e['audioUrl'] != null) DownloadButton(episodeTrack(e), size: 22),
         Icon(video ? Icons.smart_display_rounded : Icons.play_circle_rounded, color: video ? C.rose : C.primary, size: 34),
       ]),
     );

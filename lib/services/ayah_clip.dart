@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -10,6 +11,9 @@ import 'package:path_provider/path_provider.dart';
 import '../data/repo.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import 'ayah_audio.dart';
+
+export 'ayah_audio.dart' show ClipAudioError;
 
 /// «مقطع من القرآن»: ayat picked in the mushaf (or by surah and range) shared as text, as one image, or as a
 /// video: one slide per ayah, shown for as long as the chosen reciter recites it. The recitations are
@@ -28,11 +32,25 @@ class PickedAyah {
 }
 
 class ClipReciter {
+  /// The key it is saved by: an EveryAyah folder, or `mq<id>` for an mp3quran.net reading.
   final String folder, name;
-  const ClipReciter(this.folder, this.name);
+
+  /// «مرتل», «مجوّد», …
+  final String kind;
+
+  /// mp3quran.net only: the folder of its surah files, and the surahs it has ayah timings for.
+  final String? server;
+  final Set<int>? surahs;
+  const ClipReciter(this.folder, this.name, {this.kind = 'مرتل', this.server, this.surahs});
+
+  /// Cut ayah by ayah from whole-surah recordings by their timings (v1.62), rather than an EveryAyah file per ayah.
+  bool get timed => server != null;
+  int get read => int.parse(folder.substring(2));
+  bool has(int s) => surahs == null || surahs!.contains(s);
+  String get label => kind == 'مرتل' ? name : '$name ($kind)';
 }
 
-/// Every folder checked on everyayah.com (each serves 001001, 002255 and 114006).
+/// Every folder checked on everyayah.com (each serves 001001, 002255 and 114006): the best-known reciters, shown first.
 const clipReciters = [
   ClipReciter('Minshawy_Murattal_128kbps', 'محمد صديق المنشاوي'),
   ClipReciter('Husary_128kbps', 'محمود خليل الحصري'),
@@ -41,9 +59,9 @@ const clipReciters = [
   ClipReciter('Mohammad_al_Tablaway_128kbps', 'محمد محمود الطبلاوي'),
   ClipReciter('Mustafa_Ismail_48kbps', 'مصطفى إسماعيل'),
   ClipReciter('Mahmoud_Ali_Al_Banna_32kbps', 'محمود علي البنا'),
-  ClipReciter('Minshawy_Mujawwad_192kbps', 'المنشاوي (مجوّد)'),
-  ClipReciter('Husary_128kbps_Mujawwad', 'الحصري (مجوّد)'),
-  ClipReciter('Abdul_Basit_Mujawwad_128kbps', 'عبد الباسط (مجوّد)'),
+  ClipReciter('Minshawy_Mujawwad_192kbps', 'محمد صديق المنشاوي', kind: 'مجوّد'),
+  ClipReciter('Husary_128kbps_Mujawwad', 'محمود خليل الحصري', kind: 'مجوّد'),
+  ClipReciter('Abdul_Basit_Mujawwad_128kbps', 'عبد الباسط عبد الصمد', kind: 'مجوّد'),
   ClipReciter('MaherAlMuaiqly128kbps', 'ماهر المعيقلي'),
   ClipReciter('Abdurrahmaan_As-Sudais_192kbps', 'عبد الرحمن السديس'),
   ClipReciter('Saood_ash-Shuraym_128kbps', 'سعود الشريم'),
@@ -71,10 +89,43 @@ const clipReciters = [
 
 ClipReciter clipReciter(String? folder) => clipReciters.firstWhere((r) => r.folder == folder, orElse: () => clipReciters.first);
 
+List<ClipReciter>? _allReciters;
+
+/// The EveryAyah reciters, then every Hafs reading mp3quran.net publishes ayah timings for (assets/data/clip_reciters.json).
+Future<List<ClipReciter>> allClipReciters() async {
+  if (_allReciters != null) return _allReciters!;
+  final more = <ClipReciter>[];
+  try {
+    final j = jsonDecode(await rootBundle.loadString('assets/data/clip_reciters.json')) as Map<String, dynamic>;
+    for (final r in j['reciters'] as List) {
+      more.add(ClipReciter('mq${r['id']}', r['n'] as String, kind: r['m'] as String, server: r['u'] as String, surahs: surahRanges(r['s'] as String)));
+    }
+  } catch (_) {
+    // Without the list the well-known reciters still work.
+  }
+  return _allReciters = [...clipReciters, ...more];
+}
+
+/// A saved reciter's key back to the reciter, the first one if it is gone.
+Future<ClipReciter> findClipReciter(String? folder) async {
+  final all = await allClipReciters();
+  return all.firstWhere((r) => r.folder == folder, orElse: () => clipReciters.first);
+}
+
+/// «1-3,5» → {1, 2, 3, 5}.
+Set<int> surahRanges(String s) => {
+  for (final part in s.split(','))
+    if (part.contains('-'))
+      for (var i = int.parse(part.split('-')[0]); i <= int.parse(part.split('-')[1]); i++) i
+    else if (part.trim().isNotEmpty)
+      int.parse(part),
+};
+
 String _pad(int n) => n.toString().padLeft(3, '0');
 
-/// One ayah's recitation. EveryAyah's 001001 is the basmala as al-Fatiha's first ayah.
-String clipAudioUrl(ClipReciter r, int s, int a) => 'https://everyayah.com/data/${r.folder}/${_pad(s)}${_pad(a)}.mp3';
+/// One ayah's recitation. EveryAyah's 001001 is the basmala as al-Fatiha's first ayah; an mp3quran reading
+/// gives `mq:<read>:<surah>:<ayah>`, cut from its surah file when the video is made (ayah 0 is the basmala).
+String clipAudioUrl(ClipReciter r, int s, int a) => r.timed ? 'mq:${r.read}:$s:$a' : 'https://everyayah.com/data/${r.folder}/${_pad(s)}${_pad(a)}.mp3';
 
 const basmala = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 
@@ -205,7 +256,8 @@ List<ClipSlide> planSlides(List<PickedAyah> ayat, List<String> names, ClipRecite
     for (final a in g) {
       if (a.a == 1 && a.s != 1 && a.s != 9) {
         final b = PickedAyah(a.s, 0, basmala);
-        slides.add(ClipSlide(SlideKind.ayah, ayah: b, surah: surah, audioUrl: reciter == null ? null : clipAudioUrl(reciter, 1, 1), ms: reciter == null ? 3200 : 0));
+        final audio = reciter == null ? null : (reciter.timed ? clipAudioUrl(reciter, a.s, 0) : clipAudioUrl(reciter, 1, 1));
+        slides.add(ClipSlide(SlideKind.ayah, ayah: b, surah: surah, audioUrl: audio, ms: reciter == null ? 3200 : 0));
       }
       slides.add(ClipSlide(SlideKind.ayah, ayah: a, surah: surah, audioUrl: reciter == null ? null : clipAudioUrl(reciter, a.s, a.a), ms: reciter == null ? readingMs(a.text) : 0));
     }
@@ -430,6 +482,13 @@ class ClipVideo {
     if (dedication.isNotEmpty) slides[0] = const ClipSlide(SlideKind.intro, ms: 3800);
     final audioDir = await _dir('clip-audio');
     final files = <int, String>{};
+    if (reciter != null && reciter.timed) {
+      for (final g in groupBySurah(ayat)) {
+        if (!reciter.has(g.first.s)) {
+          throw ClipAudioError('لم يُسجَّل للشيخ ${reciter.name} ${names[g.first.s - 1].replaceFirst('سُورَةُ', 'سورة')}، اختر قارئًا آخر');
+        }
+      }
+    }
     // 1. The recitations, four at a time; each file is kept for the next video.
     final recited = [
       for (var i = 0; i < slides.length; i++)
@@ -442,13 +501,32 @@ class ClipVideo {
         for (final j in recited.skip(i).take(4))
           () async {
             final url = slides[j].audioUrl!;
-            final f = File('${audioDir.path}/${reciter!.folder}-${url.split('/').last}');
-            if (!f.existsSync() || f.lengthSync() < 1000) {
-              final r = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 40));
-              if (r.statusCode != 200 || r.bodyBytes.length < 1000) throw HttpException('${r.statusCode}');
-              await f.writeAsBytes(r.bodyBytes, flush: true);
+            if (url.startsWith('mq:')) {
+              final p = url.split(':'), s = int.parse(p[2]), a = int.parse(p[3]);
+              final f = File('${audioDir.path}/${reciter!.folder}-${_pad(s)}${_pad(a)}.mp3');
+              if (!f.existsSync() || f.lengthSync() < 400) {
+                final bytes = await AyahCutter.ayah(
+                  read: reciter.read,
+                  server: reciter.server!,
+                  s: s,
+                  a: a,
+                  ayahs: await AyahTexts.ayahCount(s),
+                  surah: names[s - 1].replaceFirst('سُورَةُ', 'سورة'),
+                  cacheDir: audioDir,
+                );
+                // A basmala the recording has no separate part for stays on screen silently.
+                if (bytes != null) await f.writeAsBytes(bytes, flush: true);
+              }
+              if (f.existsSync()) files[j] = f.path;
+            } else {
+              final f = File('${audioDir.path}/${reciter!.folder}-${url.split('/').last}');
+              if (!f.existsSync() || f.lengthSync() < 1000) {
+                final r = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 40));
+                if (r.statusCode != 200 || r.bodyBytes.length < 1000) throw HttpException('${r.statusCode}');
+                await f.writeAsBytes(r.bodyBytes, flush: true);
+              }
+              files[j] = f.path;
             }
-            files[j] = f.path;
             got++;
             onStep('جارٍ تنزيل التلاوة…', 0.25 * got / recited.length);
           }(),
@@ -471,7 +549,7 @@ class ClipVideo {
       final s = slides[i];
       final f = File('${slideDir.path}/$i.png');
       await f.writeAsBytes(await painter.png(s, index: ayahSlides.indexOf(s), total: ayahSlides.length), flush: true);
-      segments.add({'image': f.path, 'audio': files[i], 'ms': s.ms});
+      segments.add({'image': f.path, 'audio': files[i], 'ms': files[i] == null && s.ms == 0 ? 3200 : s.ms});
       onStep('جارٍ رسم الشرائح…', 0.25 + 0.15 * (i + 1) / slides.length);
     }
     // 3. The video.

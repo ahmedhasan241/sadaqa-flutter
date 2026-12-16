@@ -104,7 +104,7 @@ void main() {
 
   test('reciters are distinct and every address is an EveryAyah folder', () {
     expect(clipReciters.map((r) => r.folder).toSet(), hasLength(clipReciters.length));
-    expect(clipReciters.map((r) => r.name).toSet(), hasLength(clipReciters.length));
+    expect(clipReciters.map((r) => r.label).toSet(), hasLength(clipReciters.length));
     expect(clipReciter('nope').folder, clipReciters.first.folder);
     expect(clipAudioUrl(clipReciters.first, 2, 255), 'https://everyayah.com/data/Minshawy_Murattal_128kbps/002255.mp3');
   });

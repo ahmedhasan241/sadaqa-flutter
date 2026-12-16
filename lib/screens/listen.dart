@@ -7,6 +7,8 @@ import '../data/repo.dart';
 import '../main.dart' show navKey;
 import '../routes.dart';
 import '../services/favs.dart';
+import '../widgets/download_button.dart';
+import 'downloads.dart';
 import '../services/notify.dart' show pendingRoute;
 import '../services/player.dart';
 import '../services/reciters.dart';
@@ -65,6 +67,7 @@ class _ListenScreenState extends State<ListenScreen> {
       return AppPage(title: 'استماع القرآن', children: [
         const Text('تعذّر تحميل القرّاء — تحقق من الاتصال', textAlign: TextAlign.center),
         AppButton('إعادة المحاولة', onPressed: _load),
+        AppButton('التنزيلات (بدون إنترنت)', icon: Icons.download_for_offline_rounded, outline: true, onPressed: () => go(context, const DownloadsScreen())),
       ]);
     }
     if (a == null) return const LoadingPage();
@@ -98,6 +101,8 @@ class _ListenScreenState extends State<ListenScreen> {
                   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: C.border)),
                 ),
               ),
+              const SizedBox(height: S.sm),
+              AppButton('التنزيلات للاستماع بدون إنترنت', icon: Icons.download_for_offline_rounded, outline: true, onPressed: () => go(context, const DownloadsScreen())),
               const SizedBox(height: S.md),
               ChipBar<String>(items: styles, value: filter, onChanged: (v) => setState(() => filter = v)),
               const SizedBox(height: S.sm),
@@ -217,6 +222,7 @@ class _ReciterScreenState extends State<ReciterScreen> {
           Text('${riwayaOf(moshaf)}، ${arCount(surahs.length, _surahN)}${moshaf.partial ? ' — مختارات، قد يكون بعضها جزءًا من السورة' : ''}', style: mutedStyle),
           if (sourceName(moshaf.source ?? r.source) != null) Text('المصدر: ${sourceName(moshaf.source ?? r.source)}', style: mutedStyle.copyWith(fontSize: 12)),
           const SizedBox(height: S.sm),
+          if (surahs.isNotEmpty) ...[DownloadAllButton(group: '${moshaf.id}', tracks: _tracks), const SizedBox(height: S.sm)],
           for (final t in _tracks) ...[
             AppCard(
               padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: 4),
@@ -231,6 +237,7 @@ class _ReciterScreenState extends State<ReciterScreen> {
                 ),
                 const SizedBox(width: S.md),
                 Expanded(child: Text(t.title, style: const TextStyle(fontFamily: F.quran, fontSize: 19, height: 2))),
+                DownloadButton(t, size: 22),
                 Icon(cur?.id == t.id ? Icons.graphic_eq_rounded : Icons.play_circle_rounded, color: C.primary),
               ]),
             ),

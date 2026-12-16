@@ -57,6 +57,12 @@ final class AdhanPlugin: NSObject, FlutterPlugin {
     case "stopPreview":
       stop()
       result(true)
+    case "noBackup":
+      // Saved recitations can always be downloaded again, so iCloud backups skip them (v1.62).
+      var url = URL(fileURLWithPath: args["path"] as? String ?? "")
+      var values = URLResourceValues()
+      values.isExcludedFromBackup = true
+      result((try? url.setResourceValues(values)) != nil)
     case "makeSound":
       guard let src = args["src"] as? String, let dst = args["dst"] as? String else {
         result(false)

@@ -11,6 +11,7 @@ import 'screens/kin_tools.dart';
 import 'screens/hisn.dart';
 import 'screens/learn.dart';
 import 'screens/library.dart';
+import 'screens/downloads.dart';
 import 'screens/listen.dart';
 import 'screens/misc.dart';
 import 'screens/podcasts.dart';
@@ -168,6 +169,7 @@ Widget? routeFor(String path) {
     '/zakat' => const ZakatScreen(),
     '/listen' => const ListenScreen(),
     '/radio' => const RadioScreen(),
+    '/downloads' => const DownloadsScreen(),
     '/podcasts' => const PodcastsScreen(),
     '/lessons' || '/youtube' => const YoutubeScreen(),
     '/hadith' => const HadithBooksScreen(),

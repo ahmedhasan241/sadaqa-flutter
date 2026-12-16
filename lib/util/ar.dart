@@ -46,6 +46,7 @@ const notesN = Noun('إشعار واحد', 'إشعاران', 'إشعارات', '
 const scheduledN = Noun('تنبيه واحد مجدول', 'تنبيهان مجدولان', 'تنبيهات مجدولة', 'تنبيهًا مجدولًا');
 const advicesN = Noun('نصيحة واحدة', 'نصيحتان', 'نصائح', 'نصيحة');
 const namesN = Noun('اسم واحد', 'اسمان', 'أسماء', 'اسمًا');
+const readersN = Noun('قارئ واحد', 'قارئين', 'قرّاء', 'قارئًا');
 
 String two(int n) => n.toString().padLeft(2, '0');
 

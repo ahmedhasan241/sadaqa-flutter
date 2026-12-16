@@ -14,6 +14,9 @@ Future<String> _make(String? request) async {
   final (reciter, tall, s, a1, a2) = switch (which) {
     'square-voice' => (clipReciters.first, false, 23, 28, 29),
     'tall-voice' => (clipReciters.first, true, 2, 1, 3),
+    // Cut from mp3quran.net surah files by their ayah timings (v1.62): Ahmed Naina, Mustafa Ismail (mujawwad).
+    'timed-tall' => (await findClipReciter('mq9'), true, 112, 1, 4),
+    'timed-square' => (await findClipReciter('mq288'), false, 2, 255, 256),
     _ => (null, false, 112, 1, 4),
   };
   final sw = Stopwatch()..start();

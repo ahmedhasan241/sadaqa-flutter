@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../data/repo.dart';
 import '../routes.dart';
 import '../services/store.dart';
+import '../services/story_audio.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../widgets/story_listen.dart';
 import '../widgets/ui.dart';
 import 'hadith_reader.dart';
 
@@ -131,6 +133,13 @@ class _ProphetScreenState extends State<ProphetScreen> {
     await Store.set(widget.readKey, read.toList());
   }
 
+  /// «استمع إلى القصة» (v1.62): the prophets' and the Companions' stories have narrated episodes; the others don't.
+  Future<List<StoryEpisodes>> Function()? _audio(Map p) => switch (widget.readKey) {
+    'prophetsRead' => () => StoryAudio.prophet('${p['id']}'),
+    'sahabaRead' => () => StoryAudio.companion('${p['name']}'),
+    _ => null,
+  };
+
   void _goTo(int n) {
     setState(() => i = n);
     _markRead();
@@ -158,6 +167,7 @@ class _ProphetScreenState extends State<ProphetScreen> {
         colors: widget.colors,
       ),
       if ((p['summary'] ?? '').toString().isNotEmpty) Text(p['summary'], style: bodyStyle.copyWith(fontWeight: FontWeight.w600)),
+      if (_audio(p) case final load?) StoryListen(key: ValueKey('${widget.readKey}-${p['id']}'), load: load),
       if (surahs.isNotEmpty)
         Wrap(spacing: 6, runSpacing: 6, children: [
           Text(widget.surahsLabel, style: mutedStyle),

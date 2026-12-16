@@ -7,7 +7,7 @@ import 'package:flutter_driver/flutter_driver.dart';
 Future<void> main() async {
   final driver = await FlutterDriver.connect();
   var failed = false;
-  for (final c in ['silent-square', 'square-voice', 'tall-voice']) {
+  for (final c in ['silent-square', 'square-voice', 'tall-voice', 'timed-tall', 'timed-square']) {
     final r = jsonDecode(await driver.requestData('make:$c', timeout: const Duration(minutes: 5))) as Map;
     stdout.writeln('VIDEO $c ${jsonEncode(r)}');
     if (r['ok'] != true) failed = true;

@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../services/ayah_clip.dart';
 import '../services/crash.dart';
+import '../services/quran_tools.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
@@ -76,7 +77,7 @@ class _AyatSharePanelState extends State<AyatSharePanel> {
     final r = await Store.get<String>('clipReciter', clipReciters.first.folder);
     theme = (await Store.get<int>('clipTheme', 0)).clamp(0, clipThemes.length - 1);
     tall = await Store.get<bool>('clipTall', true);
-    reciter = r == 'none' ? null : clipReciter(r);
+    reciter = r == 'none' ? null : await findClipReciter(r);
     logo = await SlidePainter.loadLogo();
     if (mounted) setState(() {});
     _preview();
@@ -131,47 +132,26 @@ class _AyatSharePanelState extends State<AyatSharePanel> {
   }
 
   Future<void> _pickReciter() async {
-    final pick = await showModalBottomSheet<String>(
+    final all = await allClipReciters();
+    if (!mounted) return;
+    // Only reciters with every chosen surah recorded (v1.62).
+    final surahs = {for (final a in ayat) a.s};
+    final usable = [
+      for (final r in all)
+        if (surahs.every(r.has)) r,
+    ];
+    final pick = await showModalBottomSheet<ClipReciter?>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: C.bg,
-      builder: (ctx) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.7,
-        maxChildSize: 0.92,
-        builder: (_, sc) => ListView(
-          controller: sc,
-          padding: const EdgeInsets.fromLTRB(S.lg, 0, S.lg, S.xl),
-          children: [
-            Text(
-              'اختر القارئ',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17, color: C.primary),
-            ),
-            const SizedBox(height: S.sm),
-            _reciterTile(ctx, 'none', 'بدون صوت (النص فقط)', reciter == null, Icons.volume_off_rounded),
-            for (final r in clipReciters) _reciterTile(ctx, r.folder, r.name, reciter?.folder == r.folder, Icons.record_voice_over_rounded),
-          ],
-        ),
-      ),
+      builder: (ctx) => ReciterPicker(reciters: usable, current: reciter, missing: all.length - usable.length),
     );
     if (pick == null) return;
-    Store.set('clipReciter', pick);
-    _set(() => reciter = pick == 'none' ? null : clipReciter(pick));
+    final none = pick.folder == 'none';
+    Store.set('clipReciter', pick.folder);
+    _set(() => reciter = none ? null : pick);
   }
-
-  Widget _reciterTile(BuildContext ctx, String id, String name, bool on, IconData icon) => ListTile(
-    leading: Icon(icon, color: on ? C.primary : C.muted),
-    title: Text(
-      name,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(fontWeight: on ? FontWeight.w700 : FontWeight.w400),
-    ),
-    trailing: on ? Icon(Icons.check_circle_rounded, color: C.primary) : null,
-    onTap: () => Navigator.pop(ctx, id),
-  );
 
   Future<void> _make() async {
     final j = ClipVideo();
@@ -197,6 +177,9 @@ class _AyatSharePanelState extends State<AyatSharePanel> {
       if (mounted && job == j) setState(() => video = f);
     } on ClipCancelled {
       // stopped by the person
+    } on ClipAudioError catch (e) {
+      // This reciter has no usable recording of the chosen ayat; another one will.
+      if (mounted && job == j) setState(() => error = e.message);
     } catch (e, st) {
       final offline = e is SocketException || e is HttpException || e.toString().contains('Timeout');
       // The encoder's own words reach «أخطاء التطبيق» in the admin panel, so a phone it fails on can be fixed.
@@ -344,7 +327,7 @@ class _AyatSharePanelState extends State<AyatSharePanel> {
                     Text('القارئ: ', style: TextStyle(color: C.muted)),
                     Expanded(
                       child: Text(
-                        reciter?.name ?? 'بدون صوت',
+                        reciter?.label ?? 'بدون صوت',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontWeight: FontWeight.w700, color: C.primary),
@@ -483,10 +466,119 @@ class _AyatSharePanelState extends State<AyatSharePanel> {
                 ),
               AppButton('اصنع الفيديو', icon: Icons.movie_creation_rounded, color: C.gold, onPressed: _make),
             ],
-            if (reciter != null) ...[const SizedBox(height: S.sm), Text('التلاوات من موقع EveryAyah (everyayah.com)', textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 11.5))],
+            if (reciter != null) ...[
+              const SizedBox(height: S.sm),
+              Text(
+                reciter!.timed ? 'التلاوة وتوقيت آياتها من موقع mp3quran.net' : 'التلاوات من موقع EveryAyah (everyayah.com)',
+                textAlign: TextAlign.center,
+                style: mutedStyle.copyWith(fontSize: 11.5),
+              ),
+            ],
           ],
         ],
       ),
     );
   }
+}
+
+/// «اختر القارئ»: no sound, then every reciter, with a search by name (v1.62).
+class ReciterPicker extends StatefulWidget {
+  final List<ClipReciter> reciters;
+  final ClipReciter? current;
+
+  /// How many reciters are hidden because a chosen surah is not in their recordings.
+  final int missing;
+  const ReciterPicker({super.key, required this.reciters, required this.current, this.missing = 0});
+  @override
+  State<ReciterPicker> createState() => _ReciterPickerState();
+}
+
+class _ReciterPickerState extends State<ReciterPicker> {
+  String q = '';
+
+  static const none = ClipReciter('none', 'بدون صوت (النص فقط)');
+
+  @override
+  Widget build(BuildContext context) {
+    final key = normalizeAr(q).replaceAll(' ', '');
+    final shown = key.isEmpty
+        ? widget.reciters
+        : [
+            for (final r in widget.reciters)
+              if (normalizeAr('${r.name}${r.kind}').replaceAll(' ', '').contains(key)) r,
+          ];
+    final known = clipReciters.length;
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.8,
+      maxChildSize: 0.94,
+      builder: (_, sc) => Column(
+        children: [
+          Text('اختر القارئ', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17, color: C.primary)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, S.xs),
+            child: TextField(
+              onChanged: (v) => setState(() => q = v),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: 'ابحث بين ${arCount(widget.reciters.length, readersN)}',
+                prefixIcon: const Icon(Icons.search_rounded),
+                isDense: true,
+                filled: true,
+                fillColor: C.card,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: C.border)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: C.border)),
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              controller: sc,
+              padding: const EdgeInsets.fromLTRB(S.lg, 0, S.lg, S.xl),
+              itemCount: shown.length + 2,
+              itemBuilder: (ctx, i) {
+                if (i == 0) {
+                  return key.isEmpty ? _tile(ctx, none, widget.current == null, Icons.volume_off_rounded) : const SizedBox.shrink();
+                }
+                if (i == shown.length + 1) {
+                  final note = [
+                    if (shown.isEmpty) 'لا يوجد قارئ بهذا الاسم',
+                    if (widget.missing > 0) 'لا يظهر ${arCount(widget.missing, readersN)} لم تُسجَّل لهم هذه السورة',
+                  ];
+                  return note.isEmpty
+                      ? const SizedBox.shrink()
+                      : Padding(
+                          padding: const EdgeInsets.only(top: S.md),
+                          child: Text(note.join('\n'), textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 12.5, height: 1.7)),
+                        );
+                }
+                final r = shown[i - 1];
+                final head = key.isEmpty && (i == 1 || i == known + 1) ? (i == 1 ? 'الأشهر' : 'كل القرّاء') : null;
+                final tile = _tile(ctx, r, widget.current?.folder == r.folder, Icons.record_voice_over_rounded);
+                if (head == null) return tile;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: S.md, bottom: S.xs),
+                      child: Text(head, style: TextStyle(fontWeight: FontWeight.w800, color: C.gold)),
+                    ),
+                    tile,
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tile(BuildContext ctx, ClipReciter r, bool on, IconData icon) => ListTile(
+    leading: Icon(icon, color: on ? C.primary : C.muted),
+    title: Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: on ? FontWeight.w700 : FontWeight.w400)),
+    subtitle: r.folder == 'none' ? null : Text(r.kind, style: mutedStyle.copyWith(fontSize: 12)),
+    trailing: on ? Icon(Icons.check_circle_rounded, color: C.primary) : null,
+    onTap: () => Navigator.pop(ctx, r),
+  );
 }

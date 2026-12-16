@@ -482,6 +482,7 @@ const searchPlaces = <(String, String, IconData, String)>[
   ('رسالة إلى نفسي', 'رساله الى نفسي المستقبل كبسوله زمنيه اكتب لنفسك تفتح بعد سنه', Icons.markunread_mailbox_rounded, '/letters'),
   ('نعم اليوم', 'نعم اليوم الحمد الشكر امتنان دفتر النعم اكتب ثلاث نعم', Icons.favorite_rounded, '/blessings'),
   ('الإذاعات', 'اذاعه راديو بث مباشر', Icons.radio_rounded, '/radio'),
+  ('التنزيلات', 'تنزيل تحميل بدون انترنت بدون نت اوفلاين حفظ التلاوات الحلقات على الجهاز', Icons.download_for_offline_rounded, '/downloads'),
   ('البودكاست', 'بودكاست حلقات استماع', Icons.podcasts_rounded, '/podcasts'),
   ('قنوات ودروس يوتيوب', 'دروس محاضرات يوتيوب فيديو مشايخ علماء قنوات قراء برامج اشتراك', Icons.smart_display_rounded, '/youtube'),
   ('كتب الحديث', 'حديث احاديث بخاري مسلم سنن نوويه موطا مسند احمد دارمي دهلوي قدسيه قراءه تصفح', Icons.menu_book_rounded, '/hadith'),

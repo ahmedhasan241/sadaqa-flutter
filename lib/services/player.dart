@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show MethodChannel, rootBundle;
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
+import 'downloads.dart';
 import 'favs.dart';
 import 'store.dart';
 
@@ -79,6 +80,12 @@ class Player {
   /// v1.58: audio_service directly (it was just_audio_background), for ±10 seconds and a seek bar on
   /// the lock screen, a picture, and the same «where it stopped» as the app.
   static Future<void> init() async {
+    // What was saved for listening offline (v1.62), before the last track is put back on the bar.
+    try {
+      await Downloads.load();
+    } catch (e) {
+      debugPrint('downloads: $e');
+    }
     try {
       // The playback category: on the iPhone, what keeps it playing locked and puts it on the lock screen.
       await (await AudioSession.instance).configure(const AudioSessionConfiguration.music());
@@ -274,7 +281,9 @@ class Player {
     // Mushaf ayahs and adhkar clips keep the caller's own pace; anything else takes its «ملف».
     if (!callerDriven && (!again || !start)) await _applyFor(t);
     if (start) _lock?.mediaItem.add(_item(t, null));
-    await audio.setAudioSource(AudioSource.uri(Uri.parse(t.url)), initialPosition: at, preload: start);
+    // A saved copy plays from the phone, without internet (v1.62).
+    final local = Downloads.pathOf(t.id);
+    await audio.setAudioSource(local != null ? AudioSource.file(local) : AudioSource.uri(Uri.parse(t.url)), initialPosition: at, preload: start);
     if (start) unawaited(audio.play());
     _save();
   }

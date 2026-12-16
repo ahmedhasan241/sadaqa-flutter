@@ -14,6 +14,7 @@ import 'hifz.dart';
 import 'hisn.dart';
 import 'learn.dart';
 import 'library.dart';
+import 'downloads.dart';
 import 'listen.dart';
 import 'misc.dart';
 import 'podcasts.dart';
@@ -245,6 +246,7 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.auto_stories_rounded, label: 'ورد البقرة اليومي', onTap: () => go(context, routeFor('/baqara')!)),
           Tile(colors: const [Color(0xFF557A2E), Color(0xFF2E4A17)], icon: Icons.headphones_rounded, label: 'الاستماع', onTap: () => go(context, const ListenScreen())),
           Tile(colors: const [Color(0xFF7A8F3A), Color(0xFF4B5A1F)], icon: Icons.radio_rounded, label: 'الإذاعات', onTap: () => go(context, const RadioScreen())),
+          Tile(colors: const [Color(0xFF4F6B3A), Color(0xFF2C4020)], icon: Icons.download_for_offline_rounded, label: 'التنزيلات', onTap: () => go(context, const DownloadsScreen())),
           Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.menu_book_rounded, label: 'قصص القرآن', onTap: () => go(context, routeFor('/quran-stories')!)),
           Tile(colors: const [Color(0xFF7A8F3A), Color(0xFF4B5A1F)], icon: Icons.auto_awesome_rounded, label: 'فضائل السور', onTap: () => go(context, routeFor('/surah-virtues')!)),
         ]),
