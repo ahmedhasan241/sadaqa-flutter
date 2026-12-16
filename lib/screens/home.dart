@@ -437,7 +437,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(anniv.length == 1 ? 'اليوم ذكرى وفاة ${anniv.first.name}' : 'اليوم ذكرى وفاة ${toAr(anniv.length)} من أحبابنا',
                           maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                      Text(anniv.length == 1 ? 'ادعُ ${anniv.first.male ? 'له' : 'لها'} بعد كل صلاة اليوم' : 'ادعُ لهم بعد كل صلاة اليوم', style: mutedStyle),
+                      Text(anniv.length == 1 ? 'لا ${anniv.first.male ? 'تنسَه' : 'تنسَها'} من دعائك اليوم' : 'لا تنسَهم من دعائك اليوم', style: mutedStyle),
                     ]),
                   ),
                   Icon(Icons.chevron_right_rounded, color: C.muted),

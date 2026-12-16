@@ -1,10 +1,10 @@
 import '../util/ar.dart';
 import 'api.dart';
-import 'prayer.dart' show gregMonths, prayerNames;
+import 'prayer.dart' show gregMonths;
 import 'store.dart';
 
 /// Death dates and their yearly reminder (v1.61). A name is added with the day its person died; on
-/// that day each year, everyone with the app is reminded with each prayer to pray for the published
+/// that day each year, everyone with the app is reminded once (after Dhuhr) to pray for the published
 /// names, and each phone for its own names in «أحبابي». The reminder has no switch in the app.
 
 /// A death date as the app keeps it (YYYY-MM-DD), or null for none or an old free-text one.
@@ -115,15 +115,14 @@ class Anniversaries {
   }
 }
 
-/// The reminder said with a prayer on an anniversary day: title and text.
-(String, String) anniversaryNote(List<Anniversary> list, String prayerKey) {
-  final prayer = prayerNames[prayerKey] ?? '';
+/// The reminder of an anniversary day: title and text.
+(String, String) anniversaryNote(List<Anniversary> list) {
   if (list.length == 1) {
     final a = list.first;
     String h(String m, String f) => a.male ? m : f;
     return (
       'ذكرى وفاة ${a.name} ${h('رحمه الله', 'رحمها الله')}',
-      'اليوم ذكرى ${h('وفاته', 'وفاتها')}، فادعُ ${h('له', 'لها')} بعد صلاة $prayer: ${h('اللَّهُمَّ اغْفِرْ لَهُ وَارْحَمْهُ', 'اللَّهُمَّ اغْفِرْ لَهَا وَارْحَمْهَا')}',
+      'اليوم ذكرى ${h('وفاته', 'وفاتها')}، فلا ${h('تنسَه', 'تنسَها')} من دعائك: ${h('اللَّهُمَّ اغْفِرْ لَهُ وَارْحَمْهُ', 'اللَّهُمَّ اغْفِرْ لَهَا وَارْحَمْهَا')}',
     );
   }
   final names = list.map((a) => a.name).toList();
@@ -131,6 +130,6 @@ class Anniversaries {
   final joined = '${shown.sublist(0, shown.length - 1).join('، ')} و${shown.last}';
   return (
     'ذكرى وفاة ${toAr(list.length)} من أحبابنا',
-    'اليوم ذكرى وفاة $joined، فادعُ لهم بعد صلاة $prayer: اللَّهُمَّ اغْفِرْ لَهُمْ وَارْحَمْهُمْ',
+    'اليوم ذكرى وفاة $joined، فلا تنسَهم من دعائك: اللَّهُمَّ اغْفِرْ لَهُمْ وَارْحَمْهُمْ',
   );
 }

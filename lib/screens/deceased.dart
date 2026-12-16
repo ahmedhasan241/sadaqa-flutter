@@ -173,7 +173,7 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(one != null ? 'اليوم ذكرى وفاة ${one.name}' : 'اليوم ذكرى وفاة ${toAr(todays.length)} من أحبابنا', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-              Text(one != null ? '${one.male ? 'رحمه الله' : 'رحمها الله'}، ادعُ ${one.male ? 'له' : 'لها'} بعد كل صلاة اليوم' : 'ادعُ لهم بعد كل صلاة اليوم', style: mutedStyle),
+              Text(one != null ? '${one.male ? 'رحمه الله' : 'رحمها الله'}، لا ${one.male ? 'تنسَه' : 'تنسَها'} من دعائك اليوم' : 'لا تنسَهم من دعائك اليوم', style: mutedStyle),
             ]),
           ),
         ]),

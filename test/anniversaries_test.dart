@@ -91,19 +91,19 @@ void main() {
 
     test('the reminder names one person, or several at once', () {
       final d = DateTime(2019, 5, 1), on = DateTime(2026, 5, 1);
-      final (t1, b1) = anniversaryNote([Anniversary(name: 'فاطمة حسن', gender: 'f', died: d, on: on, years: 7)], 'Maghrib');
+      final (t1, b1) = anniversaryNote([Anniversary(name: 'فاطمة حسن', gender: 'f', died: d, on: on, years: 7)]);
       expect(t1, 'ذكرى وفاة فاطمة حسن رحمها الله');
-      expect(b1, contains('بعد صلاة المغرب'));
+      expect(b1, contains('فلا تنسَها من دعائك'));
       expect(b1, contains('اللَّهُمَّ اغْفِرْ لَهَا وَارْحَمْهَا'));
       final five = [for (final n in ['أحمد', 'محمود', 'علي', 'حسن', 'سعيد']) Anniversary(name: n, gender: 'm', died: d, on: on, years: 7)];
-      final (t2, b2) = anniversaryNote(five, 'Fajr');
+      final (t2, b2) = anniversaryNote(five);
       expect(t2, 'ذكرى وفاة ٥ من أحبابنا');
       expect(b2, contains('أحمد، محمود، علي و٢ غيرهم'));
       expect(b2, contains('اللَّهُمَّ اغْفِرْ لَهُمْ وَارْحَمْهُمْ'));
     });
   });
 
-  test('anniversary reminders: ten minutes after each of the five prayers, own and published names together', () async {
+  test('anniversary reminder: once on the day, ten minutes after Dhuhr, own and published names together', () async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final tomorrow = DateTime(now.year, now.month, now.day + 1);
@@ -120,11 +120,10 @@ void main() {
       ],
     });
     final plan = await Notify.anniversaryPlan([_day(today), _day(tomorrow)]);
-    expect(plan, hasLength(5), reason: 'only tomorrow, once per prayer, never at sunrise');
-    expect(plan.map((p) => p.at), [for (final (h, m) in [(5, 5), (12, 0), (14, 50), (17, 10), (18, 35)]) DateTime(tomorrow.year, tomorrow.month, tomorrow.day, h, m)]);
-    expect(plan.first.title, 'ذكرى وفاة ٢ من أحبابنا', reason: 'محمد علي is counted once');
-    expect(plan.every((p) => p.route == '/deceased'), isTrue);
-    expect(plan.map((p) => p.id).toSet(), hasLength(5));
+    expect(plan, hasLength(1), reason: 'only tomorrow, and only once');
+    expect(plan.single.at, DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 12, 0));
+    expect(plan.single.title, 'ذكرى وفاة ٢ من أحبابنا', reason: 'محمد علي is counted once');
+    expect(plan.single.route, '/deceased');
     final todays = await Anniversaries.upcoming(tomorrow, 1);
     expect([for (final a in todays) (a.name, a.years, a.localId, a.serverId)], [('محمد علي', 3, '1', 7), ('فاطمة حسن', 5, null, 8)]);
   });
