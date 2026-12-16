@@ -6,12 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import '../data/repo.dart';
 import '../routes.dart';
+import '../services/ayah_clip.dart';
 import '../services/player.dart';
 import '../services/quran_tools.dart';
 import '../services/reciters.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../widgets/ayat_share.dart';
 import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
 import 'hifz.dart' show HifzSession;
@@ -49,6 +51,9 @@ class _MushafScreenState extends State<MushafScreen> {
   String? playing; // "s:a" being recited
   String? selected; // "s:a" last tapped
   bool reciting = false, chrome = true;
+  /// «تحديد آيات»: taps pick ayat (in any order, across pages) to share as text, an image or a video.
+  bool picking = false;
+  final picked = <String, PickedAyah>{};
   int reciteRun = 0;
   double fontSize = 22;
   MushafLook look = mushafLooks.first;
@@ -163,6 +168,100 @@ class _MushafScreenState extends State<MushafScreen> {
     _reciteFrom(first[0], first[1]);
   }
 
+  // ---------------- Picking ayat ----------------
+
+  void _startPicking(int s, int a, String text) {
+    setState(() {
+      picking = true;
+      chrome = true;
+      picked
+        ..clear()
+        ..['$s:$a'] = PickedAyah(s, a, text);
+    });
+  }
+
+  void _togglePick(int s, int a, String text) {
+    final k = '$s:$a';
+    if (picked.containsKey(k)) {
+      setState(() => picked.remove(k));
+    } else if (picked.length >= clipPickMax) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('يمكن تحديد حتى ${toAr(clipPickMax)} آية في المرة')));
+    } else {
+      setState(() => picked[k] = PickedAyah(s, a, text));
+    }
+  }
+
+  void _stopPicking() => setState(() {
+        picking = false;
+        picked.clear();
+      });
+
+  List<PickedAyah> get _pickedSorted => [for (final g in groupBySurah(picked.values)) ...g];
+
+  int _global(PickedAyah a) => (surahs[a.s - 1]['start'] as int) + a.a;
+
+  /// The picked ayat skip some between the first and the last.
+  bool get _hasGaps {
+    final l = _pickedSorted;
+    return l.length >= 2 && _global(l.last) - _global(l.first) + 1 > l.length;
+  }
+
+  Future<void> _fillGaps() async {
+    final l = _pickedSorted;
+    final all = await AyahTexts.range(l.first.s, l.first.a, l.last.s, l.last.a, max: clipPickMax + 1);
+    if (!mounted) return;
+    if (all.length > clipPickMax) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('يمكن تحديد حتى ${toAr(clipPickMax)} آية في المرة')));
+      return;
+    }
+    setState(() {
+      for (final a in all) {
+        picked[a.key] = a;
+      }
+    });
+  }
+
+  Widget _pickTop(Color barBg) => Container(
+        color: barBg,
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        child: Row(children: [
+          IconButton(tooltip: 'إلغاء التحديد', onPressed: _stopPicking, icon: const Icon(Icons.close_rounded, color: Colors.white)),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(picked.isEmpty ? 'حدّد الآيات' : picked.length == 2 ? 'حدّدت آيتين' : 'حدّدت ${arCount(picked.length, ayahsN)}', maxLines: 1, style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 18, color: Colors.white)),
+              Text('اضغط على الآيات لتحديدها، ولو في صفحات أخرى', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: C.goldLight)),
+            ]),
+          ),
+          if (picked.isNotEmpty) IconButton(tooltip: 'مسح التحديد', onPressed: () => setState(picked.clear), icon: const Icon(Icons.deselect_rounded, color: Colors.white)),
+        ]),
+      );
+
+  Widget _pickBottom(bool dark) => Container(
+        decoration: BoxDecoration(color: dark ? const Color(0xFF0B1210) : C.card, border: Border(top: BorderSide(color: dark ? Colors.black : C.border))),
+        padding: const EdgeInsets.fromLTRB(S.md, S.sm, S.md, S.sm),
+        child: Row(children: [
+          if (_hasGaps) ...[
+            Expanded(
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46), foregroundColor: dark ? Colors.white : C.primary),
+                onPressed: _fillGaps,
+                icon: const Icon(Icons.unfold_more_rounded),
+                label: const Text('تحديد ما بينها', maxLines: 1),
+              ),
+            ),
+            const SizedBox(width: S.sm),
+          ],
+          Expanded(
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: C.goldFill, minimumSize: const Size.fromHeight(46)),
+              onPressed: picked.isEmpty ? null : () => shareAyat(context, _pickedSorted),
+              icon: const Icon(Icons.ios_share_rounded),
+              label: const Text('مشاركة', maxLines: 1),
+            ),
+          ),
+        ]),
+      );
+
   // ---------------- Ayah sheet ----------------
 
   void _ayahSheet(int s, int a, String text) {
@@ -209,6 +308,14 @@ class _MushafScreenState extends State<MushafScreen> {
               shareCard(context, ShareContent(label: 'آية قرآنية', text: '﴿$text﴾', source: '${surahName(s)} · آية ${toAr(a)}', font: CardFont.quran));
             }),
             _act(Icons.share_rounded, 'نص', () => SharePlus.instance.share(ShareParams(text: '﴿$text﴾ [${surahName(s)}: ${toAr(a)}]\n\n— من تطبيق «غَرْس» · $appLink'))),
+            _act(Icons.movie_creation_rounded, 'فيديو', () {
+              Navigator.pop(ctx);
+              shareAyat(context, [PickedAyah(s, a, text)]);
+            }),
+            _act(Icons.checklist_rounded, 'تحديد آيات', () {
+              Navigator.pop(ctx);
+              _startPicking(s, a, text);
+            }),
           ]),
           const SizedBox(height: S.md),
           ChipBar<String>(items: [for (final t in tafsirs) (t.$1, t.$2)], value: edition, onChanged: (v) {
@@ -354,7 +461,13 @@ class _MushafScreenState extends State<MushafScreen> {
     final dark = look.id == 'night';
     final barBg = dark ? const Color(0xFF0B1210) : C.primaryDark;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
+    // Back leaves «تحديد آيات» before it leaves the mushaf.
+    return PopScope(
+      canPop: !picking,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && picking) _stopPicking();
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
       value: chrome || dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: look.bg,
@@ -371,6 +484,8 @@ class _MushafScreenState extends State<MushafScreen> {
               duration: const Duration(milliseconds: 220),
               child: !chrome
                   ? const SizedBox(width: double.infinity)
+                  : picking
+                  ? _pickTop(barBg)
                   : Container(
                       color: barBg,
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
@@ -411,7 +526,9 @@ class _MushafScreenState extends State<MushafScreen> {
             Expanded(
               child: GestureDetector(
                 behavior: HitTestBehavior.translucent,
-                onTap: () => setState(() => chrome = !chrome),
+                onTap: () {
+                  if (!picking) setState(() => chrome = !chrome);
+                },
                 child: PageView.builder(
                   controller: ctl,
                   itemCount: pageCount,
@@ -430,6 +547,8 @@ class _MushafScreenState extends State<MushafScreen> {
               duration: const Duration(milliseconds: 220),
               child: !chrome
                   ? const SizedBox(width: double.infinity)
+                  : picking
+                  ? _pickBottom(dark)
                   : Container(
                       decoration: BoxDecoration(color: dark ? const Color(0xFF0B1210) : C.card, border: Border(top: BorderSide(color: dark ? Colors.black : C.border))),
                       padding: const EdgeInsets.fromLTRB(S.sm, 2, S.sm, 4),
@@ -480,6 +599,7 @@ class _MushafScreenState extends State<MushafScreen> {
           ),
         ]),
       ),
+    ),
     );
   }
 
@@ -537,14 +657,15 @@ class _MushafScreenState extends State<MushafScreen> {
         if (s != 1 && s != 9) blocks.add(Text('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', textAlign: TextAlign.center, style: textStyle.copyWith(fontSize: fontSize * 0.95)));
       }
       if (quarterStarts.containsKey(key)) spans.add(TextSpan(text: '۞ ', style: TextStyle(color: look.frame, fontSize: fontSize)));
-      final on = playing == key || (playing == null && selected == key);
-      final rec = TapGestureRecognizer()..onTap = () => _ayahSheet(s, n, a[2]);
+      final on = picking ? picked.containsKey(key) : playing == key || (playing == null && selected == key);
+      void tap() => picking ? _togglePick(s, n, a[2]) : _ayahSheet(s, n, a[2]);
+      final rec = TapGestureRecognizer()..onTap = tap;
       spans.add(TextSpan(text: '${a[2]} ', recognizer: rec, style: on ? TextStyle(backgroundColor: look.highlight) : null));
       if (sajdas.contains(key)) spans.add(TextSpan(text: '۩ ', style: TextStyle(color: look.accent)));
       spans.add(WidgetSpan(
         alignment: PlaceholderAlignment.middle,
         child: GestureDetector(
-          onTap: () => _ayahSheet(s, n, a[2]),
+          onTap: tap,
           child: Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: _AyahMarker(n: n, size: fontSize * 1.25, color: look.frame, ink: look.accent, fill: look.paper)),
         ),
       ));

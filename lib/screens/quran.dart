@@ -117,6 +117,7 @@ class _QuranScreenState extends State<QuranScreen> {
           Tile(colors: const [Color(0xFFC07A3A), Color(0xFF7A4520)], icon: Icons.tips_and_updates_rounded, label: 'هل تعلم؟', onTap: () => go(context, const DidYouKnowScreen(category: 'quran'))),
           Tile(colors: const [Color(0xFF7A5A1E), Color(0xFF45320F)], icon: Icons.quiz_rounded, label: 'اختبار شامل', onTap: () => go(context, routeFor('/ayat-quiz')!)),
           Tile(colors: const [Color(0xFF5E6B2E), Color(0xFF333B17)], icon: Icons.style_rounded, label: 'بطاقات السور', onTap: () => go(context, routeFor('/surah-cards')!)),
+          Tile(colors: const [Color(0xFF9A4A2E), Color(0xFF5A2616)], icon: Icons.movie_creation_rounded, label: 'مقطع من القرآن', onTap: () => go(context, routeFor('/ayah-clip')!)),
           Tile(colors: const [Color(0xFF8A5A2E), Color(0xFF4E3016)], icon: Icons.segment_rounded, label: 'أوائل الأرباع', onTap: () => go(context, routeFor('/arbaa')!)),
           Tile(colors: const [Color(0xFF3A6E5E), Color(0xFF1C3D33)], icon: Icons.psychology_alt_rounded, label: 'اختبار السور', onTap: () => go(context, routeFor('/surah-quiz')!)),
           Tile(colors: const [Color(0xFF2F6B4F), Color(0xFF173A2A)], icon: Icons.grid_view_rounded, label: 'خريطة قراءتي', onTap: () => go(context, routeFor('/reading-map')!)),

@@ -89,6 +89,7 @@ import 'screens/juz_tools.dart';
 import 'screens/routine_tools.dart';
 import 'screens/study_tools.dart';
 import 'screens/surah_tools.dart';
+import 'screens/ayah_clip_screen.dart';
 import 'screens/sadaqat_log.dart';
 import 'screens/nawawi_hifz.dart';
 import 'screens/garden.dart';
@@ -221,6 +222,7 @@ Widget? routeFor(String path) {
     '/reading-stats' => const ReadingStatsScreen(),
     '/arbaa' => const ArbaaScreen(),
     '/surah-cards' => const SurahCardsScreen(),
+    '/ayah-clip' => const AyahClipScreen(),
     '/surah-quiz' => const SurahQuizScreen(),
     '/reading-map' => const ReadingMapScreen(),
     '/ayah-finder' => const AyahFinderScreen(),

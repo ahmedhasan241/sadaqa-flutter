@@ -196,6 +196,7 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFF2E6B5E), Color(0xFF173D35)], icon: Icons.record_voice_over_rounded, label: 'أحكام التجويد', onTap: () => go(context, routeFor('/tajweed')!)),
           Tile(colors: const [Color(0xFF35577A), Color(0xFF1B2F44)], icon: Icons.compare_arrows_rounded, label: 'المتشابهات اللفظية', onTap: () => go(context, routeFor('/mutashabihat')!)),
           Tile(colors: const [Color(0xFF5E6B2E), Color(0xFF333B17)], icon: Icons.style_rounded, label: 'بطاقات السور', onTap: () => go(context, routeFor('/surah-cards')!)),
+          Tile(colors: const [Color(0xFF9A4A2E), Color(0xFF5A2616)], icon: Icons.movie_creation_rounded, label: 'مقطع من القرآن', onTap: () => go(context, routeFor('/ayah-clip')!)),
           Tile(colors: const [Color(0xFF8A5A2E), Color(0xFF4E3016)], icon: Icons.segment_rounded, label: 'أوائل الأرباع', onTap: () => go(context, routeFor('/arbaa')!)),
           Tile(colors: const [Color(0xFF3A6E5E), Color(0xFF1C3D33)], icon: Icons.psychology_alt_rounded, label: 'اختبار السور', onTap: () => go(context, routeFor('/surah-quiz')!)),
           Tile(colors: const [Color(0xFF2F6B4F), Color(0xFF173A2A)], icon: Icons.grid_view_rounded, label: 'خريطة قراءتي', onTap: () => go(context, routeFor('/reading-map')!)),

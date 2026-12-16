@@ -20,6 +20,9 @@ import UserNotifications
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AdhanPlugin") {
       AdhanPlugin.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AyahVideoPlugin") {
+      AyahVideoPlugin.register(with: registrar)
+    }
   }
 }
 
@@ -186,5 +189,218 @@ final class AdhanPlugin: NSObject, FlutterPlugin {
   private static func write(_ buffer: AVAudioPCMBuffer, to url: URL, settings: [String: Any]) throws {
     let file = try AVAudioFile(forWriting: url, settings: settings, commonFormat: .pcmFormatFloat32, interleaved: false)
     try file.write(from: buffer)
+  }
+}
+
+/// The iPhone side of «sadaqa/video» (lib/services/ayah_clip.dart, «مقطع من القرآن»): still slides, each shown
+/// for as long as its ayah is recited, written as H.264 by AVAssetWriter, then joined with the recitations by
+/// AVAssetExportSession into one MP4 (the MP3s become AAC). A slide without a recitation shows for its time.
+final class AyahVideoPlugin: NSObject, FlutterPlugin {
+  private let channel: FlutterMethodChannel
+  private var cancelled = false
+  private var export: AVAssetExportSession?
+  private var shown = -1
+
+  struct Segment {
+    let image: String
+    let audio: String?
+    let ms: Int
+  }
+
+  enum Failure: Error {
+    case cancelled
+    case failed(String)
+  }
+
+  init(channel: FlutterMethodChannel) {
+    self.channel = channel
+  }
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "sadaqa/video", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(AyahVideoPlugin(channel: channel), channel: channel)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "make":
+      let args = call.arguments as? [String: Any] ?? [:]
+      let raw = args["segments"] as? [[String: Any]] ?? []
+      let segments = raw.compactMap { d -> Segment? in
+        guard let image = d["image"] as? String else { return nil }
+        return Segment(image: image, audio: d["audio"] as? String, ms: (d["ms"] as? NSNumber)?.intValue ?? 0)
+      }
+      guard let out = args["out"] as? String, !segments.isEmpty else {
+        result(FlutterError(code: "video", message: "no slides", details: nil))
+        return
+      }
+      let width = (args["width"] as? NSNumber)?.intValue ?? 1080
+      let height = (args["height"] as? NSNumber)?.intValue ?? 1920
+      let fps = (args["fps"] as? NSNumber)?.int32Value ?? 15
+      cancelled = false
+      DispatchQueue.global(qos: .userInitiated).async {
+        do {
+          try self.make(segments, out: out, width: width, height: height, fps: fps)
+          DispatchQueue.main.async { result(out) }
+        } catch Failure.cancelled {
+          DispatchQueue.main.async { result(FlutterError(code: "cancelled", message: nil, details: nil)) }
+        } catch {
+          DispatchQueue.main.async { result(FlutterError(code: "video", message: "\(error)", details: nil)) }
+        }
+      }
+    case "cancel":
+      cancelled = true
+      export?.cancelExport()
+      result(true)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  /// Every whole per cent at most.
+  private func progress(_ f: Double) {
+    let pc = Int(max(0, min(1, f)) * 100)
+    if pc == shown { return }
+    shown = pc
+    DispatchQueue.main.async { self.channel.invokeMethod("progress", arguments: Double(pc) / 100) }
+  }
+
+  private func make(_ segments: [Segment], out: String, width: Int, height: Int, fps: Int32) throws {
+    shown = -1
+    let fm = FileManager.default
+    let outURL = URL(fileURLWithPath: out)
+    let videoURL = URL(fileURLWithPath: out + ".video.mp4")
+    try? fm.removeItem(at: outURL)
+    try? fm.removeItem(at: videoURL)
+    defer { try? fm.removeItem(at: videoURL) }
+
+    // 1. How long each slide stays: its recitation and a breath after it, or its given time.
+    let gap = CMTime(value: 3, timescale: 10)
+    var tracks: [AVAssetTrack?] = []
+    var durations: [CMTime] = []
+    for s in segments {
+      if let a = s.audio {
+        let asset = AVURLAsset(url: URL(fileURLWithPath: a), options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
+        guard let t = asset.tracks(withMediaType: .audio).first else { throw Failure.failed("no audio in \(a)") }
+        tracks.append(t)
+        durations.append(CMTimeAdd(t.timeRange.duration, gap))
+      } else {
+        tracks.append(nil)
+        durations.append(CMTime(value: CMTimeValue(max(s.ms, 500)), timescale: 1000))
+      }
+    }
+    progress(0.05)
+
+    // 2. The picture: each slide repeated at [fps] for its time.
+    let writer = try AVAssetWriter(outputURL: videoURL, fileType: .mp4)
+    let settings: [String: Any] = [
+      AVVideoCodecKey: AVVideoCodecType.h264,
+      AVVideoWidthKey: width,
+      AVVideoHeightKey: height,
+      AVVideoCompressionPropertiesKey: [
+        AVVideoAverageBitRateKey: width * height > 1_500_000 ? 3_000_000 : 2_000_000,
+        AVVideoMaxKeyFrameIntervalKey: Int(fps) * 2,
+      ],
+    ]
+    let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
+    input.expectsMediaDataInRealTime = false
+    let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
+      kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32ARGB,
+      kCVPixelBufferWidthKey as String: width,
+      kCVPixelBufferHeightKey as String: height,
+    ])
+    writer.add(input)
+    guard writer.startWriting() else { throw writer.error ?? Failure.failed("writer") }
+    writer.startSession(atSourceTime: .zero)
+    let total = max(CMTimeGetSeconds(durations.reduce(CMTime.zero, CMTimeAdd)), 0.1)
+    var frame: Int64 = 0
+    var end = CMTime.zero
+    for (i, s) in segments.enumerated() {
+      end = CMTimeAdd(end, durations[i])
+      guard let buffer = pixelBuffer(s.image, width: width, height: height) else {
+        writer.cancelWriting()
+        throw Failure.failed("slide \(i)")
+      }
+      while CMTimeCompare(CMTime(value: frame, timescale: fps), end) < 0 {
+        while !input.isReadyForMoreMediaData {
+          if cancelled { break }
+          Thread.sleep(forTimeInterval: 0.005)
+        }
+        if cancelled {
+          writer.cancelWriting()
+          throw Failure.cancelled
+        }
+        if !adaptor.append(buffer, withPresentationTime: CMTime(value: frame, timescale: fps)) {
+          throw writer.error ?? Failure.failed("append")
+        }
+        frame += 1
+        progress(0.05 + 0.6 * Double(frame) / Double(fps) / total)
+      }
+    }
+    input.markAsFinished()
+    writer.endSession(atSourceTime: end)
+    let written = DispatchSemaphore(value: 0)
+    writer.finishWriting { written.signal() }
+    written.wait()
+    guard writer.status == .completed else { throw writer.error ?? Failure.failed("finish") }
+
+    // 3. The sound: each recitation at its slide's start, silence between, then both into one MP4.
+    let comp = AVMutableComposition()
+    let video = AVURLAsset(url: videoURL)
+    guard let src = video.tracks(withMediaType: .video).first,
+          let vTrack = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
+    else { throw Failure.failed("video track") }
+    try vTrack.insertTimeRange(src.timeRange, of: src, at: .zero)
+    if tracks.contains(where: { $0 != nil }),
+       let aTrack = comp.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
+      var at = CMTime.zero
+      var filled = CMTime.zero
+      for (i, t) in tracks.enumerated() {
+        if let t = t {
+          if CMTimeCompare(at, filled) > 0 {
+            aTrack.insertEmptyTimeRange(CMTimeRange(start: filled, duration: CMTimeSubtract(at, filled)))
+          }
+          try aTrack.insertTimeRange(t.timeRange, of: t, at: at)
+          filled = CMTimeAdd(at, t.timeRange.duration)
+        }
+        at = CMTimeAdd(at, durations[i])
+      }
+    }
+    if cancelled { throw Failure.cancelled }
+    guard let ex = AVAssetExportSession(asset: comp, presetName: AVAssetExportPresetHighestQuality) else { throw Failure.failed("export") }
+    ex.outputURL = outURL
+    ex.outputFileType = .mp4
+    ex.shouldOptimizeForNetworkUse = true
+    export = ex
+    let exported = DispatchSemaphore(value: 0)
+    ex.exportAsynchronously { exported.signal() }
+    while exported.wait(timeout: .now() + 0.25) == .timedOut {
+      progress(0.65 + 0.35 * Double(ex.progress))
+    }
+    export = nil
+    if cancelled || ex.status == .cancelled { throw Failure.cancelled }
+    guard ex.status == .completed else { throw ex.error ?? Failure.failed("export \(ex.status.rawValue)") }
+    progress(1)
+  }
+
+  /// The PNG slide at [path] drawn into a 32-bit ARGB buffer of the video's size.
+  private func pixelBuffer(_ path: String, width: Int, height: Int) -> CVPixelBuffer? {
+    guard let image = UIImage(contentsOfFile: path)?.cgImage else { return nil }
+    var made: CVPixelBuffer?
+    let attrs: [String: Any] = [
+      kCVPixelBufferCGImageCompatibilityKey as String: true,
+      kCVPixelBufferCGBitmapContextCompatibilityKey as String: true,
+    ]
+    guard CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32ARGB, attrs as CFDictionary, &made) == kCVReturnSuccess,
+          let buffer = made else { return nil }
+    CVPixelBufferLockBaseAddress(buffer, [])
+    defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+    guard let ctx = CGContext(
+      data: CVPixelBufferGetBaseAddress(buffer), width: width, height: height, bitsPerComponent: 8,
+      bytesPerRow: CVPixelBufferGetBytesPerRow(buffer), space: CGColorSpaceCreateDeviceRGB(),
+      bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue
+    ) else { return nil }
+    ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+    return buffer
   }
 }

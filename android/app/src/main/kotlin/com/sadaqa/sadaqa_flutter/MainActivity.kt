@@ -61,6 +61,36 @@ class MainActivity : AudioServiceActivity() {
                 result.notImplemented()
             }
         }
+        // «مقطع من القرآن»: the ayah video is encoded off the main thread; progress goes back as «progress».
+        val video = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadaqa/video")
+        video.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "make" -> {
+                    val segs = (call.argument<List<Map<*, *>>>("segments") ?: emptyList()).map {
+                        AyahVideo.Segment(it["image"] as String, it["audio"] as String?, (it["ms"] as Number?)?.toLong() ?: 0L)
+                    }
+                    val out = call.argument<String>("out")!!
+                    val w = call.argument<Number>("width")?.toInt() ?: 1080
+                    val h = call.argument<Number>("height")?.toInt() ?: 1920
+                    val fps = call.argument<Number>("fps")?.toInt() ?: 15
+                    Thread {
+                        try {
+                            AyahVideo.make(segs, out, w, h, fps) { f -> main.post { video.invokeMethod("progress", f) } }
+                            main.post { result.success(out) }
+                        } catch (e: AyahVideo.Cancelled) {
+                            main.post { result.error("cancelled", null, null) }
+                        } catch (e: Throwable) {
+                            main.post { result.error("video", e.toString(), null) }
+                        }
+                    }.start()
+                }
+                "cancel" -> {
+                    AyahVideo.cancelled = true
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
         // The adhan and the sounding alerts are played by AdhanService (a foreground service), not as
         // notification sounds; see lib/services/adhan.dart.
         val ch = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadaqa/adhan")
