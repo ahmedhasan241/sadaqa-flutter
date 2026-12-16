@@ -54,6 +54,13 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 - **Listening offline (app; the site's phone build had it).** `Downloads` (`lib/services/downloads.dart`): a download button by every surah on a reciter's page, every audio episode and every story episode; «تحميل كل السور» on a reciter's page, one at a time, after a word on the space it takes; the player plays the saved file (`AudioSource.file`) whenever there is one; «التنزيلات» (/downloads, in «المزيد» beside «الإذاعات», on «الاستماع» and in search) lists them with their sizes, plays them all, and removes one or all. Files are kept out of the phone's backups: Android's no_backup folder, iPhone `isExcludedFromBackup` (`noBackup` on the `sadaqa/adhan` channel). A cut-off or failed download leaves nothing behind; live radio is never saved.
 - **Tests.** `test/ayah_audio_test.dart`, `test/downloads_test.dart` (6), `test/story_audio_test.dart` (4); `test_driver/video_check.dart` gains two videos with mp3quran reciters.
 
+## v1.62.1 (app and web): the Qur'an's stories and the Seerah told aloud, and more voices
+
+- «استمع إلى السيرة» on «السيرة النبوية» (`SeriesListen` + `StoryAudio.seerah`, web `SeriesListen` + `seerahAudio`): four whole series, one row each («نور» لمصطفى حسني، د. طارق السويدان، د. راغب السرجاني، الشيخ عثمان الخميس). A tap plays from the first episode with the rest in order; «كل الحلقات» opens the series under «البودكاست».
+- More voices on the story pages: د. طارق السويدان's «قصص الأنبياء» (the same catalogue series as his Seerah; `StorySeries.only` keeps each list to its own episodes), «صور من حياة الصحابة» (Podcast Record), «صور من حياة الصحابيات» (عبد الرحمن رأفت الباشا's book, Podcast Record) and الشيخ مصطفى دياب's lessons. Two catalogue series share a title, so `StorySeries.author` tells them apart. `companionAliases` finds أم سليم as «الغميصاء بنت ملحان» and نسيبة بنت كعب as «نسيبة المازنية». 29 of the 32 Companions now have audio (not حمزة، عمار بن ياسر، سمية).
+- «استمع إلى القصة» on the Qur'an's stories (`StoryAudio.quranStory`, web `quranStoryAudio`): «قصص من القرآن» from إذاعة قطر (presented by الشيخ د. يحيى بطي النعيمي) and عمرو خالد's «قصص القرآن» in two parts. Their episodes are titled by number, so `StorySeries.byDescription` matches the story's words in the description too, and the card shows the description under such a title. 19 of the 20 stories have episodes (all but «قوم سبأ وسيل العرم»). The Sunnah's stories and the kids' corner get none: no series tells them one by one.
+- `test/story_audio_test.dart` (8), `test/series_listen_test.dart` (2).
+
 ## New in v1.61.0 (app and web): death dates and their yearly reminder, «ختمة جماعية», «رابط الدعاء», a dedicated Quran video
 
 | Feature | Flutter | Web | Notes |

@@ -133,9 +133,11 @@ class _ProphetScreenState extends State<ProphetScreen> {
     await Store.set(widget.readKey, read.toList());
   }
 
-  /// «استمع إلى القصة» (v1.62): the prophets' and the Companions' stories have narrated episodes; the others don't.
+  /// «استمع إلى القصة» (v1.62): the prophets', the Companions' and the Qur'an's stories have narrated episodes;
+  /// the Sunnah's stories don't (no series tells them one by one).
   Future<List<StoryEpisodes>> Function()? _audio(Map p) => switch (widget.readKey) {
     'prophetsRead' => () => StoryAudio.prophet('${p['id']}'),
+    'qStoriesRead' => () => StoryAudio.quranStory('${p['id']}'),
     'sahabaRead' => () => StoryAudio.companion('${p['name']}'),
     _ => null,
   };

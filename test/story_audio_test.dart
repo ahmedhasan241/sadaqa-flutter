@@ -70,6 +70,38 @@ void main() {
     expect(asked.where((p) => p == '/api/podcasts/26').length, 1, reason: 'each series is fetched once');
   });
 
+  test("a Qur'an story is found in the descriptions of episodes titled by number", () async {
+    final groups = await http.runWithClient(() => StoryAudio.quranStory('kahf'), () => MockClient((r) async {
+          final body = switch (r.url.path) {
+            '/api/podcasts' => {
+                'items': [
+                  {'id': 909, 'title': 'قصص من القرآن'},
+                  {'id': 133, 'title': 'برنامج قصص القرآن الجزء الأول - عمرو خالد'},
+                ],
+              },
+            '/api/podcasts/909' => {
+                'episodes': [
+                  {..._ep(5, 'الحلقة 5', '2025-01-05'), 'description': 'نقف اليوم عند الدروس المستفادة من قصة أصحاب الكهف، الفتية الذين…'},
+                  {..._ep(6, 'الحلقة 6', '2025-01-06'), 'description': 'قصة صاحب الجنتين الواردة في سورة الكهف'},
+                ],
+              },
+            '/api/podcasts/133' => {
+                'episodes': [
+                  {..._ep(10, 'قصص القرآن - الجزء الأول - الحلقة العاشرة', '2024-03-10'), 'description': 'الحلقة العاشرة (10) قصة أصحاب الكهف'},
+                ],
+              },
+            _ => {'episodes': []},
+          };
+          return http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+        }));
+    expect(groups.map((g) => g.series.label), ['قصص من القرآن، إذاعة قطر', 'قصص القرآن لعمرو خالد، الجزء الأول']);
+    expect(groups.map((g) => g.episodes.single['id']), [5, 10], reason: '«سورة الكهف» alone is not the story of the cave\'s people');
+  });
+
+  test("every Qur'an story has words to find it", () {
+    expect(quranStoryWords.length, 20);
+  });
+
   test('a Companion is found by name in the Companions series', () async {
     final groups = await http.runWithClient(() => StoryAudio.companion('معاذ بن جبل رضي الله عنه'), () => MockClient((r) async {
           final body = switch (r.url.path) {
@@ -93,5 +125,68 @@ void main() {
       [81, 82],
       [7],
     ]);
+  });
+
+  // v1.62.1: one series telling two things, two series with one title, and a Companion's other name.
+  http.Client catalogue() => MockClient((r) async {
+        final body = switch (r.url.path) {
+          '/api/podcasts' => {
+              'items': [
+                {'id': 27, 'title': 'د. طارق السويدان | السيرة النبوية ـ قصص الأنبياء', 'author': 'Dr. Tareq Al Suwaidan'},
+                {'id': 20, 'title': 'Noor - ElSira ElNabwyah - Mustafa Hosny - نور - السيرة النبوية - مصطفى حسني'},
+                {'id': 5708, 'title': 'السيرة النبوية', 'author': 'غيره'},
+                {'id': 22, 'title': 'السيرة النبوية', 'author': 'راغب السرجاني'},
+                {'id': 442, 'title': 'صور من حياة الصحابة', 'author': 'Podcast Record'},
+                {'id': 5690, 'title': 'صور من حياة الصحابة', 'author': 'الشيخ مصطفى دياب'},
+                {'id': 908, 'title': 'صور من حياة الصحابيات', 'author': 'Podcast Record'},
+              ],
+            },
+          '/api/podcasts/27' => {
+              'episodes': [
+                _ep(271, 'السيرة النبوية 01', '2020-09-09T10:00'),
+                _ep(272, 'قصص الأنبياء ـ آدم عليه السلام 1', '2020-09-09T11:00'),
+                _ep(273, 'السيرة النبوية 02', '2020-09-09T12:00'),
+              ],
+            },
+          '/api/podcasts/20' => {
+              'episodes': [_ep(202, 'Episode 2 - Noor - حلقة 2', '2019-05-02'), _ep(201, 'Episode 1 - Noor - حلقة 1', '2019-05-01')],
+            },
+          '/api/podcasts/22' => {'episodes': [_ep(221, '١. المقدمة', '2018-01-01')]},
+          '/api/podcasts/5708' => {'episodes': [_ep(999, 'ليست هذه', '2018-01-01')]},
+          '/api/podcasts/442' => {'episodes': [_ep(4421, 'زيد بن ثابت رضي الله عنه', '2021-01-01')]},
+          '/api/podcasts/5690' => {'episodes': [_ep(5691, 'زيد بن ثابت رضي الله عنه – جامع القرآن', '2016-01-01')]},
+          '/api/podcasts/908' => {
+              'episodes': [
+                _ep(9087, 'صور من حياة الصحابيات - الحلقة (7) - الغميصاء بنت ملحان رضي الله عنها', '2022-01-07'),
+                _ep(9085, 'صور من حياة الصحابيات - الحلقة (5) - نسيبة المازنية رضي الله عنها', '2022-01-05'),
+              ],
+            },
+          _ => {'episodes': []},
+        };
+        return http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+      });
+
+  test('a series that tells the Seerah and the prophets gives each only its own episodes', () async {
+    final (adam, seerah) = await http.runWithClient(() async => (await StoryAudio.prophet('adam'), await StoryAudio.seerah()), catalogue);
+    expect(adam.single.series.label, 'د. طارق السويدان');
+    expect(adam.single.episodes.map((e) => e['id']), [272]);
+    expect(seerah.map((g) => g.series.label), ['«نور»، مصطفى حسني', 'د. طارق السويدان', 'د. راغب السرجاني']);
+    expect(seerah[0].episodes.map((e) => e['id']), [201, 202], reason: 'from the first episode');
+    expect(seerah[1].episodes.map((e) => e['id']), [271, 273], reason: 'no prophet in the Seerah');
+    expect(seerah[2].episodes.map((e) => e['id']), [221], reason: 'the Seerah by its author, not the other «السيرة النبوية»');
+  });
+
+  test('two series with one title are told apart by author, and Companions found by their other names', () async {
+    final (zayd, umSulaym, nusayba) = await http.runWithClient(
+        () async => (
+              await StoryAudio.companion('زيد بن ثابت رضي الله عنه'),
+              await StoryAudio.companion('أم سُليم بنت ملحان رضي الله عنها'),
+              await StoryAudio.companion('نسيبة بنت كعب (أم عمارة) رضي الله عنها'),
+            ),
+        catalogue);
+    expect(zayd.map((g) => g.series.label), ['صور من حياة الصحابة', 'الشيخ مصطفى دياب']);
+    expect(zayd.map((g) => g.episodes.single['id']), [4421, 5691]);
+    expect(umSulaym.single.episodes.single['id'], 9087);
+    expect(nusayba.single.episodes.single['id'], 9085);
   });
 }

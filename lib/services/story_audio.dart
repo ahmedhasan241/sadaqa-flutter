@@ -7,7 +7,18 @@ import 'quran_tools.dart' show normalizeAr;
 class StorySeries {
   /// Its title in the catalogue, and how the story card names it and credits it.
   final String title, label, credit;
-  const StorySeries(this.title, this.label, this.credit);
+
+  /// Episodes titled only by number («الحلقة 12») name their story in the description: look there too.
+  final bool byDescription;
+
+  /// The catalogue's author, when two series share a title («السيرة النبوية», «صور من حياة الصحابة»).
+  final String? author;
+
+  /// Only the episodes whose titles hold this ([storyKey] spelling), when a series tells more than one thing.
+  final String? only;
+  const StorySeries(this.title, this.label, this.credit, {this.byDescription = false, this.author, this.only});
+
+  String get _key => '$title|${author ?? ''}|${only ?? ''}';
 }
 
 /// «استمع إلى القصة» (v1.62): each prophet's and Companion's story told aloud by a person, from series the app
@@ -15,11 +26,60 @@ class StorySeries {
 const prophetSeries = [
   StorySeries('قصص الأنبياء', 'حكاية مسموعة', 'إعداد وتقديم د. علي بشير أحمد، والقرآن بصوت الشيخ أنس العمادي'),
   StorySeries('قصص الأنبياء - عثمان الخميس', 'درس الشيخ عثمان الخميس', 'من دروس الشيخ عثمان الخميس'),
+  StorySeries('د. طارق السويدان | السيرة النبوية ـ قصص الأنبياء', 'د. طارق السويدان', 'من «قصص الأنبياء» للدكتور طارق السويدان', only: 'قصص الانبياء'),
 ];
 const sahabaSeries = [
   StorySeries('Asweyaa - Mustafa Hosny - أسوياء - قصص حياة الصحابة - مصطفى حسني', 'أسوياء، مصطفى حسني', 'من برنامج «أسوياء» للأستاذ مصطفى حسني'),
   StorySeries('قصص الصحابة للمهندس علاء حامد', 'المهندس علاء حامد', 'من «قصص الصحابة» للمهندس علاء حامد'),
+  StorySeries('صور من حياة الصحابة', 'صور من حياة الصحابة', 'من سلسلة «صور من حياة الصحابة»، Podcast Record', author: 'Podcast Record'),
+  StorySeries('صور من حياة الصحابيات', 'صور من حياة الصحابيات', 'من كتاب «صور من حياة الصحابيات» لعبد الرحمن رأفت الباشا، Podcast Record'),
+  StorySeries('صور من حياة الصحابة', 'الشيخ مصطفى دياب', 'من دروس «صور من حياة الصحابة» للشيخ مصطفى دياب', author: 'الشيخ مصطفى دياب'),
 ];
+
+/// Other names the series call a Companion by ([companionKey] spelling, trimmed).
+const companionAliases = {
+  'ام سليم بنت ملحان': ['الغميصاء بنت ملحان', 'الرميصاء بنت ملحان'],
+  'نسيبه بنت كعب': ['نسيبه المازنيه', 'ام عماره'],
+};
+
+/// «استمع إلى السيرة» (v1.62.1): the Prophet's ﷺ life told aloud, each series from its first episode.
+const seerahSeries = [
+  StorySeries('Noor - ElSira ElNabwyah - Mustafa Hosny - نور - السيرة النبوية - مصطفى حسني', '«نور»، مصطفى حسني', 'من برنامج «نور» للأستاذ مصطفى حسني'),
+  StorySeries('د. طارق السويدان | السيرة النبوية ـ قصص الأنبياء', 'د. طارق السويدان', 'من «السيرة النبوية» للدكتور طارق السويدان', only: 'السيره النبويه'),
+  StorySeries('السيرة النبوية', 'د. راغب السرجاني', 'من دروس «السيرة النبوية» للدكتور راغب السرجاني', author: 'راغب السرجاني'),
+  StorySeries('السيرة النبوية العطرة - عثمان الخميس', 'الشيخ عثمان الخميس', 'من دروس «السيرة النبوية العطرة» للشيخ عثمان الخميس'),
+];
+
+/// The Qur'an's stories (v1.62): a radio series told as stories, and عمرو خالد's programme in two parts.
+const quranSeries = [
+  StorySeries('قصص من القرآن', 'قصص من القرآن، إذاعة قطر', 'تقديم الشيخ د. يحيى بطي النعيمي، من إذاعة قطر', byDescription: true),
+  StorySeries('برنامج قصص القرآن الجزء الأول - عمرو خالد', 'قصص القرآن لعمرو خالد، الجزء الأول', 'من برنامج «قصص القرآن» للأستاذ عمرو خالد', byDescription: true),
+  StorySeries('برنامج قصص القرآن- الجزء الثاني - عمرو خالد', 'قصص القرآن لعمرو خالد، الجزء الثاني', 'من برنامج «قصص القرآن» للأستاذ عمرو خالد', byDescription: true),
+];
+
+/// The words that find each of the Qur'an's stories (assets/data/quran_stories.json), already in [storyKey]'s spelling.
+const quranStoryWords = {
+  'ibnay_adam': ['ابني ادم', 'ابنا ادم', 'قابيل', 'هابيل'],
+  'kahf': ['اصحاب الكهف', 'اهل الكهف', 'فتيه الكهف'],
+  'jannatayn': ['صاحب الجنتين'],
+  'musa_khidr': ['الخضر'],
+  'dhulqarnayn': ['ذو القرنين', 'ذوالقرنين', 'ذي القرنين', 'ذا القرنين', 'ياجوج'],
+  'luqman': ['لقمان'],
+  'qarun': ['قارون'],
+  'mumin_firawn': ['مومن ال فرعون'],
+  'firawn_wife': ['امراه فرعون', 'اسيه'],
+  'maryam': ['مريم'],
+  'baqara': ['بقره بني اسراييل'],
+  'sabt': ['اصحاب السبت'],
+  'talut': ['طالوت', 'جالوت'],
+  'qarya_khawiya': ['مر علي قريه', 'عزير'],
+  'ashab_qarya': ['اصحاب القريه', 'مومن ياسين'],
+  'saba_queen': ['ملكه سبا', 'بلقيس', 'الهدهد'],
+  'saba_people': ['سيل العرم', 'قوم سبا'],
+  'ukhdud': ['الاخدود'],
+  'ashab_jannah': ['اصحاب البستان'],
+  'fil': ['اصحاب الفيل', 'ابرهه'],
+};
 
 /// The words that find each prophet's episodes in a title. Harun's story is told with Musa's.
 const prophetWords = {
@@ -67,10 +127,13 @@ class StoryAudio {
 
   /// Every episode of [s], from the catalogue (kept by the API's own cache for offline use).
   static Future<List<Map>> _all(StorySeries s) {
-    final had = _episodes[s.title];
+    final had = _episodes[s._key];
     if (had != null) return had;
     final f = () async {
-      final podcast = (await Api.podcasts()).cast<Map>().firstWhere((p) => p['title'] == s.title, orElse: () => const {});
+      final podcast = (await Api.podcasts()).cast<Map>().firstWhere(
+            (p) => p['title'] == s.title && (s.author == null || p['author'] == s.author),
+            orElse: () => const {},
+          );
       final id = podcast['id'] as num?;
       if (id == null) return <Map>[];
       final out = <Map>[];
@@ -80,13 +143,16 @@ class StoryAudio {
         if (page.length < 30) break;
       }
       // Audio only, oldest first.
-      out.removeWhere((e) => (e['audioUrl'] ?? '').toString().isEmpty || (e['videoId'] ?? '').toString().isNotEmpty);
+      out.removeWhere((e) =>
+          (e['audioUrl'] ?? '').toString().isEmpty ||
+          (e['videoId'] ?? '').toString().isNotEmpty ||
+          (s.only != null && !_has(storyKey('${e['title']}'), s.only!)));
       out.sort((a, b) => '${a['publishedAt'] ?? ''}'.compareTo('${b['publishedAt'] ?? ''}'));
       return out;
     }();
-    _episodes[s.title] = f;
+    _episodes[s._key] = f;
     f.then((_) {}, onError: (_) {
-      _episodes.remove(s.title);
+      _episodes.remove(s._key);
     });
     return f;
   }
@@ -98,7 +164,7 @@ class StoryAudio {
       try {
         final eps = [
           for (final e in await _all(s))
-            if (words.any((w) => _has(storyKey('${e['title']}'), w.trim()))) e,
+            if (words.any((w) => _has(storyKey(s.byDescription ? '${e['title']} ${e['description'] ?? ''}' : '${e['title']}'), w.trim()))) e,
         ];
         if (eps.isNotEmpty) out.add(StoryEpisodes(s, eps));
       } catch (_) {
@@ -120,6 +186,31 @@ class StoryAudio {
     return words == null ? const [] : find(prophetSeries, words);
   }
 
-  /// A Companion's story, by the name in assets/data/sahaba.json.
-  static Future<List<StoryEpisodes>> companion(String name) => find(sahabaSeries, [companionKey(name).trim()]);
+  /// One of the Qur'an's stories, by its id in assets/data/quran_stories.json.
+  static Future<List<StoryEpisodes>> quranStory(String id) async {
+    final words = quranStoryWords[id];
+    return words == null ? const [] : find(quranSeries, words);
+  }
+
+  /// A Companion's story, by the name in assets/data/sahaba.json, or another name the series use.
+  static Future<List<StoryEpisodes>> companion(String name) {
+    final key = companionKey(name).trim();
+    return find(sahabaSeries, [key, ...?companionAliases[key]]);
+  }
+
+  /// Every episode of each series, for a life told from start to end («السيرة»).
+  static Future<List<StoryEpisodes>> whole(List<StorySeries> series) async {
+    final out = <StoryEpisodes>[];
+    for (final s in series) {
+      try {
+        final eps = await _all(s);
+        if (eps.isNotEmpty) out.add(StoryEpisodes(s, eps));
+      } catch (_) {
+        // One series out of reach still leaves the others.
+      }
+    }
+    return out;
+  }
+
+  static Future<List<StoryEpisodes>> seerah() => whole(seerahSeries);
 }

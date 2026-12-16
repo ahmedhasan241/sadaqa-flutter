@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import '../data/repo.dart';
 import '../routes.dart';
+import '../services/story_audio.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../widgets/story_listen.dart';
 import '../widgets/ui.dart';
 
 /// «السيرة النبوية»: the Prophet's ﷺ life as a timeline (phase by phase, with his age at each
@@ -48,6 +50,7 @@ class _SeerahScreenState extends State<SeerahScreen> {
         stats: [(events, 'حدثًا'), (((d['battles'] as List?) ?? const []).length, 'غزوة')],
       ),
       AppButton('رتّب أحداث السيرة', icon: Icons.timeline_rounded, outline: true, onPressed: () => go(context, routeFor('/seerah-order')!)),
+      const SeriesListen(title: 'استمع إلى السيرة', note: 'سلاسل مسموعة تحكي السيرة من أولها، وتعمل حلقاتها واحدة بعد الأخرى', load: StoryAudio.seerah),
       ChipBar<String>(
         items: const [('timeline', 'الخط الزمني'), ('profile', 'التعريف به ﷺ'), ('wives', 'أمهات المؤمنين'), ('children', 'أولاده'), ('battles', 'الغزوات')],
         value: tab,
