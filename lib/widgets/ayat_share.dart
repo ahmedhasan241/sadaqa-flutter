@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../services/ayah_clip.dart';
+import '../services/crash.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
@@ -191,12 +192,13 @@ class _AyatSharePanelState extends State<AyatSharePanel> {
       if (mounted && job == j) setState(() => video = f);
     } on ClipCancelled {
       // stopped by the person
-    } catch (e) {
+    } catch (e, st) {
+      final offline = e is SocketException || e is HttpException || e.toString().contains('Timeout');
+      // The encoder's own words reach «أخطاء التطبيق» in the admin panel, so a phone it fails on can be fixed.
+      if (!offline) Crash.report(e is PlatformException ? 'ayah video: ${e.code} ${e.message}' : 'ayah video: $e', st, kind: 'video');
       if (mounted && job == j) {
         setState(
-          () => error = e is SocketException || e is HttpException || e.toString().contains('Timeout')
-              ? 'تعذّر تنزيل التلاوة، تحقق من الاتصال وحاول مرة أخرى'
-              : 'تعذّر صنع الفيديو على هذا الجهاز، حاول مرة أخرى',
+          () => error = offline ? 'تعذّر تنزيل التلاوة، تحقق من الاتصال وحاول مرة أخرى' : 'تعذّر صنع الفيديو على هذا الجهاز، حاول مرة أخرى',
         );
       }
     }

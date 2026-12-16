@@ -1,9 +1,10 @@
 import 'package:flutter/foundation.dart';
+import '../screens/about.dart' show appVersion;
 import 'api.dart';
 
 /// Sends uncaught errors to the server (/api/crash) so they show in the admin panel, like the RN app.
 class Crash {
-  static const version = 'flutter-1.0.0';
+  static const version = 'flutter-$appVersion';
 
   static void install() {
     final prev = FlutterError.onError;
@@ -21,7 +22,7 @@ class Crash {
     if (kDebugMode) return;
     Api.call('/api/crash', method: 'POST', cache: false, body: {
       'version': version,
-      'platform': 'android-flutter',
+      'platform': defaultTargetPlatform == TargetPlatform.iOS ? 'ios-flutter' : 'android-flutter',
       'device': defaultTargetPlatform.name,
       'items': [
         {'message': e.toString(), 'stack': s?.toString(), 'kind': kind, 'fatal': fatal},

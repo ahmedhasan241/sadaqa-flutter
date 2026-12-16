@@ -304,11 +304,17 @@ final class AyahVideoPlugin: NSObject, FlutterPlugin {
     ]
     let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
     input.expectsMediaDataInRealTime = false
+    // BGRA buffers from the writer's own pool (IOSurface-backed): what the iPhone's hardware encoder
+    // takes as they are. Hand-made 32ARGB buffers worked in tests and failed on phones (v1.60.2).
     let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
-      kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32ARGB,
+      kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
       kCVPixelBufferWidthKey as String: width,
       kCVPixelBufferHeightKey as String: height,
+      kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any](),
+      kCVPixelBufferCGImageCompatibilityKey as String: true,
+      kCVPixelBufferCGBitmapContextCompatibilityKey as String: true,
     ])
+    guard writer.canAdd(input) else { throw Failure.failed("video input") }
     writer.add(input)
     guard writer.startWriting() else { throw writer.error ?? Failure.failed("writer") }
     writer.startSession(atSourceTime: .zero)
@@ -317,7 +323,7 @@ final class AyahVideoPlugin: NSObject, FlutterPlugin {
     var end = CMTime.zero
     for (i, s) in segments.enumerated() {
       end = CMTimeAdd(end, durations[i])
-      guard let buffer = pixelBuffer(s.image, width: width, height: height) else {
+      guard let buffer = pixelBuffer(s.image, width: width, height: height, pool: adaptor.pixelBufferPool) else {
         writer.cancelWriting()
         throw Failure.failed("slide \(i)")
       }
@@ -331,7 +337,9 @@ final class AyahVideoPlugin: NSObject, FlutterPlugin {
           throw Failure.cancelled
         }
         if !adaptor.append(buffer, withPresentationTime: CMTime(value: frame, timescale: fps)) {
-          throw writer.error ?? Failure.failed("append")
+          let why = writer.error ?? Failure.failed("append \(writer.status.rawValue)")
+          writer.cancelWriting()
+          throw why
         }
         frame += 1
         progress(0.05 + 0.6 * Double(frame) / Double(fps) / total)
@@ -383,22 +391,29 @@ final class AyahVideoPlugin: NSObject, FlutterPlugin {
     progress(1)
   }
 
-  /// The PNG slide at [path] drawn into a 32-bit ARGB buffer of the video's size.
-  private func pixelBuffer(_ path: String, width: Int, height: Int) -> CVPixelBuffer? {
+  /// The PNG slide at [path] drawn into a 32-bit BGRA buffer of the video's size, from the writer's
+  /// pool when it has one.
+  private func pixelBuffer(_ path: String, width: Int, height: Int, pool: CVPixelBufferPool?) -> CVPixelBuffer? {
     guard let image = UIImage(contentsOfFile: path)?.cgImage else { return nil }
     var made: CVPixelBuffer?
-    let attrs: [String: Any] = [
-      kCVPixelBufferCGImageCompatibilityKey as String: true,
-      kCVPixelBufferCGBitmapContextCompatibilityKey as String: true,
-    ]
-    guard CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32ARGB, attrs as CFDictionary, &made) == kCVReturnSuccess,
-          let buffer = made else { return nil }
+    if let pool = pool {
+      CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &made)
+    }
+    if made == nil {
+      let attrs: [String: Any] = [
+        kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any](),
+        kCVPixelBufferCGImageCompatibilityKey as String: true,
+        kCVPixelBufferCGBitmapContextCompatibilityKey as String: true,
+      ]
+      guard CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA, attrs as CFDictionary, &made) == kCVReturnSuccess else { return nil }
+    }
+    guard let buffer = made else { return nil }
     CVPixelBufferLockBaseAddress(buffer, [])
     defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
     guard let ctx = CGContext(
       data: CVPixelBufferGetBaseAddress(buffer), width: width, height: height, bitsPerComponent: 8,
       bytesPerRow: CVPixelBufferGetBytesPerRow(buffer), space: CGColorSpaceCreateDeviceRGB(),
-      bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue
+      bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
     ) else { return nil }
     ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
     return buffer
