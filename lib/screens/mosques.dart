@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:geolocator/geolocator.dart';
@@ -27,17 +28,20 @@ Mosque _mosque(double lat, double lng, double la, double lo, String name, bool j
       jami || name.contains('جامع'),
     );
 
-/// Overpass (every mosque mapped in OSM, the best source). Public servers are often busy: they ask
-/// clients to wait and retry, so it tries twice with a pause, then a second server. Null = no answer.
+/// Overpass (every mosque mapped in OSM, the best source). The public server is often busy: it
+/// queues a request for half a minute or more, or answers 429/50x and asks clients to retry, so it
+/// is given 45 s and one retry. Null = no answer.
 Future<List<Mosque>?> _overpass(double lat, double lng, int radius) async {
-  final q = '[out:json][timeout:20];'
+  final q = '[out:json][timeout:25];'
       'nwr["amenity"="place_of_worship"]["religion"="muslim"](around:$radius,$lat,$lng);'
       'out center tags 150;';
-  const tries = ['https://overpass-api.de/api/interpreter', 'https://overpass-api.de/api/interpreter'];
-  for (var i = 0; i < tries.length; i++) {
-    if (i > 0) await Future.delayed(Duration(seconds: 2 * i));
+  final clock = Stopwatch()..start();
+  for (var i = 0; i < 2; i++) {
+    if (i > 0) await Future.delayed(const Duration(seconds: 3));
+    final left = const Duration(seconds: 45) - clock.elapsed;
+    if (left < const Duration(seconds: 5)) break;
     try {
-      final r = await http.post(Uri.parse(tries[i]), body: {'data': q}, headers: _ua).timeout(const Duration(seconds: 15));
+      final r = await http.post(Uri.parse('https://overpass-api.de/api/interpreter'), body: {'data': q}, headers: _ua).timeout(left);
       if (r.statusCode != 200) continue;
       final els = jsonDecode(utf8.decode(r.bodyBytes))['elements'] as List; // an HTML error page fails here
       return [
@@ -57,52 +61,89 @@ Future<List<Mosque>?> _overpass(double lat, double lng, int radius) async {
   return null;
 }
 
-/// Fallback: OSM's own search (Nominatim, "[mosque]" in a box around the point, at most 40 and
-/// one request a second as its rules ask). Fewer results, but it is almost always up.
+final _mosqueName = RegExp(r'مسجد|مصلى|جامع|masjid|mosque|mesjid|musholl?a|cami|moschee|mosquée', caseSensitive: false);
+
+/// A Nominatim result that is a mosque: a place of worship (or a mosque building) that is Muslim,
+/// or, when its religion is not recorded, whose name says so.
+bool _isMosque(Map e) {
+  final place = (e['category'] == 'amenity' && e['type'] == 'place_of_worship') || e['type'] == 'mosque';
+  if (!place) return false;
+  final religion = e['extratags']?['religion'];
+  return religion != null ? religion == 'muslim' : e['type'] == 'mosque' || _mosqueName.hasMatch('${e['name'] ?? ''}');
+}
+
+/// Fallback: OSM's own search (Nominatim) in a box around the point. Asking for "[mosque]" finds
+/// only a few, so it asks for places of worship (kept when Muslim) and for «مسجد» by name: at most
+/// 40 each, one request a second as its rules ask. Fewer results, but it is almost always up.
 Future<List<Mosque>?> _nominatim(double lat, double lng, double d) async {
-  try {
-    final r = await http
-        .get(
-          Uri.parse('https://nominatim.openstreetmap.org/search?format=jsonv2&q=%5Bmosque%5D&bounded=1&limit=40&accept-language=ar'
-              '&viewbox=${lng - d},${lat + d},${lng + d},${lat - d}'),
-          headers: _ua,
-        )
-        .timeout(const Duration(seconds: 20));
-    if (r.statusCode != 200) return null;
-    return [
-      for (final e in jsonDecode(utf8.decode(r.bodyBytes)) as List)
-        _mosque(lat, lng, double.parse('${e['lat']}'), double.parse('${e['lon']}'), (e['name'] ?? '') as String, false),
-    ];
-  } catch (_) {
-    return null;
+  Future<List?> ask(String q) async {
+    try {
+      final r = await http
+          .get(
+            Uri.parse('https://nominatim.openstreetmap.org/search?format=jsonv2&extratags=1&q=$q&bounded=1&limit=40&accept-language=ar'
+                '&viewbox=${lng - d},${lat + d},${lng + d},${lat - d}'),
+            headers: _ua,
+          )
+          .timeout(const Duration(seconds: 20));
+      return r.statusCode == 200 ? jsonDecode(utf8.decode(r.bodyBytes)) as List : null;
+    } catch (_) {
+      return null;
+    }
   }
+
+  final places = await ask('%5Bplace_of_worship%5D');
+  await Future.delayed(const Duration(milliseconds: 1100)); // one request a second
+  final named = await ask(Uri.encodeQueryComponent('مسجد'));
+  if (places == null && named == null) return null;
+  return [
+    for (final e in [...?places, ...?named])
+      if (e is Map && _isMosque(e))
+        _mosque(lat, lng, double.parse('${e['lat']}'), double.parse('${e['lon']}'), (e['name'] ?? '') as String, e['extratags']?['mosque'] == 'jami'),
+  ];
+}
+
+/// Nearest first, the same mosque once (it can be both a point and a building outline), at most 60.
+List<Mosque> _tidy(List<Mosque> out) {
+  final seen = <String>{};
+  return [for (final m in [...out]..sort((a, b) => a.meters.compareTo(b.meters))) if (seen.add('${m.name}|${(m.meters / 40).round()}')) m].take(60).toList();
 }
 
 /// Mosques around a point from OpenStreetMap, nearest first; the circle widens when only a few are
 /// close. Throws when neither service answers.
-Future<List<Mosque>> nearbyMosques(double lat, double lng) async {
-  // The fallback is asked at the same time. A busy Overpass gets 9 s; after that the fallback's
-  // answer is shown, and Overpass is only awaited if the fallback found nothing.
+///
+/// Overpass has every mosque mapped but is often slow, so Nominatim is asked at the same time. If
+/// Overpass has not answered in 9 s, Nominatim's answer is returned, and Overpass's full list goes
+/// to [onBetter] if it comes later with more mosques.
+Future<List<Mosque>> nearbyMosques(double lat, double lng, {void Function(List<Mosque> better)? onBetter}) async {
   final fallback = _nominatim(lat, lng, 0.04);
   final first = _overpass(lat, lng, 3000);
-  var out = await first.timeout(const Duration(seconds: 9), onTimeout: () => null);
-  if (out != null && out.length < 5) out = await _overpass(lat, lng, 15000).timeout(const Duration(seconds: 12), onTimeout: () => null) ?? out;
-  if (out == null) {
-    out = await fallback;
-    if (out == null || out.isEmpty) out = await first ?? out;
-  }
+  Future<List<Mosque>?> widened(List<Mosque>? o) async =>
+      o != null && o.length < 5 ? await _overpass(lat, lng, 15000).timeout(const Duration(seconds: 30), onTimeout: () => null) ?? o : o;
+
+  final quick = await first.timeout(const Duration(seconds: 9), onTimeout: () => null);
+  if (quick != null) return _tidy((await widened(quick))!);
+
+  var out = await fallback;
+  final waited = out == null || out.isEmpty;
+  if (waited) out = await widened(await first) ?? out;
   if (out != null && out.length < 5) {
     await Future.delayed(const Duration(milliseconds: 1100)); // Nominatim: one request a second
-    out = await _nominatim(lat, lng, 0.15) ?? out;
+    final wider = await _nominatim(lat, lng, 0.15);
+    if (wider != null && wider.length > out.length) out = wider;
   }
   if (out == null) throw Exception('no map service answered');
-  // The same mosque can be both a point and a building outline.
-  final seen = <String>{};
-  out = [for (final m in out..sort((a, b) => a.meters.compareTo(b.meters))) if (seen.add('${m.name}|${(m.meters / 40).round()}')) m];
-  return out.take(60).toList();
+  final shown = _tidy(out);
+  if (!waited && onBetter != null) {
+    unawaited(first.then(widened).then((o) {
+      // On a timer, so it always lands after the quick answer even when Overpass was just in time.
+      if (o != null && o.length > shown.length) Timer.run(() => onBetter(_tidy(o)));
+    }));
+  }
+  return shown;
 }
 
-String distanceText(double m) => m < 1000 ? '${toAr(((m / 10).round() * 10))} م' : '${toAr((m / 1000).toStringAsFixed(m < 10000 ? 1 : 0))} كم';
+/// «٣٤٠ م», «١٫٣ كم» (the Arabic decimal sign, as on the site), «١٧ كم».
+String distanceText(double m) => m < 1000 ? '${toAr(((m / 10).round() * 10))} م' : '${toAr((m / 1000).toStringAsFixed(m < 10000 ? 1 : 0)).replaceAll('.', '٫')} كم';
 
 String directionText(double bearing) {
   const names = ['شمال', 'شمال شرق', 'شرق', 'جنوب شرق', 'جنوب', 'جنوب غرب', 'غرب', 'شمال غرب'];
@@ -121,6 +162,7 @@ class _MosquesScreenState extends State<MosquesScreen> {
   String? error;
   String where = '';
   bool fromCity = false;
+  int _run = 0; // a reload drops answers still coming for the one before
 
   @override
   void initState() {
@@ -129,6 +171,7 @@ class _MosquesScreenState extends State<MosquesScreen> {
   }
 
   Future<void> _load() async {
+    final run = ++_run;
     setState(() => (list = null, error = null));
     double? lat, lng;
     try {
@@ -151,10 +194,12 @@ class _MosquesScreenState extends State<MosquesScreen> {
     if (lat == null || lng == null) (lat, lng) = (c.lat, c.lng);
     where = fromCity ? 'حول ${c.name} (لم يتم السماح بالموقع، فالمسافات من وسط المدينة)' : 'حول مكانك الحالي';
     try {
-      final r = await nearbyMosques(lat, lng);
-      if (mounted) setState(() => list = r);
+      final r = await nearbyMosques(lat, lng, onBetter: (better) {
+        if (mounted && run == _run && error == null) setState(() => list = better);
+      });
+      if (mounted && run == _run) setState(() => list = r);
     } catch (_) {
-      if (mounted) setState(() => error = 'تعذّر تحميل المساجد — تحقق من الاتصال وحاول مرة أخرى');
+      if (mounted && run == _run) setState(() => error = 'تعذّر تحميل المساجد — تحقق من الاتصال وحاول مرة أخرى');
     }
   }
 
