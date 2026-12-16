@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_driver/driver_extension.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadaqa_flutter/main.dart';
@@ -36,9 +38,42 @@ Future<void> main() async {
 }
 
 Future<String> _open(String? route) async {
+  // The feature videos (TUTORIAL=features) ask for a few more things.
+  if (route == 'texts') return jsonEncode(_texts());
+  if (route == 'reset-recent') {
+    await Store.set('recentTiles', <String>[]);
+    await loadRecentTiles();
+    return 'ok';
+  }
+  // «/more#1500»: the same screen, with a shorter wait (in milliseconds).
+  final parts = (route ?? '').split('#');
+  final wait = parts.length > 1 ? Duration(milliseconds: int.parse(parts[1])) : const Duration(seconds: 7);
   navKey.currentState?.popUntil((r) => r.isFirst);
   await Future<void>.delayed(const Duration(milliseconds: 800));
-  pendingRoute.value = route;
-  await Future<void>.delayed(const Duration(seconds: 7));
+  pendingRoute.value = parts.first;
+  await Future<void>.delayed(wait);
   return 'ok';
+}
+
+/// The words on the screen in front (its title, banner, sections), so each feature's video can
+/// say what the screen really shows.
+List<String> _texts() {
+  final out = <String>[];
+  void visit(Element e) {
+    final w = e.widget;
+    if (w is Text) {
+      final t = (w.data ?? w.textSpan?.toPlainText() ?? '').trim();
+      bool front;
+      try {
+        front = ModalRoute.of(e)?.isCurrent ?? true;
+      } catch (_) {
+        front = true;
+      }
+      if (t.isNotEmpty && front && !out.contains(t)) out.add(t);
+    }
+    e.visitChildren(visit);
+  }
+
+  WidgetsBinding.instance.rootElement?.visitChildren(visit);
+  return out.take(80).toList();
 }

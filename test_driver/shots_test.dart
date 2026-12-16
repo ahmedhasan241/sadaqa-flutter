@@ -84,6 +84,106 @@ Future<void> _prayerOff(FlutterDriver driver, Future<void> Function(String) shot
   File('${out.path}/steps.json').writeAsStringSync(const JsonEncoder.withIndent('  ').convert({'screen': screen, 'steps': steps}));
 }
 
+/// TUTORIAL=features: for every feature in FEATURES_FILE (promo/tools/features/features.json),
+/// where it sits (a), the screen it opens (b) and the same screen scrolled down (c), plus where to
+/// tap and the screen's words in `<id>.json`. Features already captured are skipped, so a stopped
+/// run can carry on.
+Future<void> _features(FlutterDriver driver, String adb, Directory out, List<Map<String, Object?>> list) async {
+  Future<Map<String, double>> box(SerializableFinder f) async {
+    final tl = await driver.getTopLeft(f);
+    final br = await driver.getBottomRight(f);
+    return {'x': tl.dx, 'y': tl.dy, 'w': br.dx - tl.dx, 'h': br.dy - tl.dy};
+  }
+
+  Future<void> shot(String name) async {
+    await _adbShot(adb, '${out.path}/$name.png');
+    stdout.writeln('saved $name');
+  }
+
+  Future<void> wait(int ms) => Future<void>.delayed(Duration(milliseconds: ms));
+  // «المساجد القريبة» would otherwise stop on the system's location question.
+  for (final perm in ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION']) {
+    await Process.run('adb', ['-s', adb, 'shell', 'pm', 'grant', 'com.sadaqa.ghars', 'android.permission.$perm']);
+  }
+  final screen = await box(find.byType('SadaqaApp'));
+  final dpr = 1080 / screen['w']!;
+  Future<void> adbTap(Map<String, double> b) => Process.run('adb', ['-s', adb, 'shell', 'input', 'tap', '${((b['x']! + b['w']! / 2) * dpr).round()}', '${((b['y']! + b['h']! / 2) * dpr).round()}']);
+  Future<void> swipe() => Process.run('adb', ['-s', adb, 'shell', 'input', 'swipe', '540', '1750', '540', '850', '600']);
+
+  // The folded sections of «المزيد» open once and stay open while the app runs.
+  // Its button reads «عرض المزيد (٥٧)»: the number of tiles it hides.
+  await driver.requestData('/more#2500');
+  final hidden = <String, int>{};
+  for (final f in list) {
+    if (f['folded'] == true) hidden[f['section']! as String] = (hidden[f['section']] ?? 0) + 1;
+  }
+  String ar(int n) => '$n'.split('').map((d) => '٠١٢٣٤٥٦٧٨٩'[int.parse(d)]).join();
+  for (final n in hidden.values) {
+    final more = find.text('عرض المزيد (${ar(n)})');
+    try {
+      await driver.scrollIntoView(more, alignment: 0.5, timeout: const Duration(seconds: 20));
+      await driver.tap(more, timeout: const Duration(seconds: 20));
+      await wait(900);
+    } catch (e) {
+      stdout.writeln('could not unfold $n: $e');
+    }
+  }
+
+  for (final f in list) {
+    final id = f['id']! as String;
+    if (File('${out.path}/$id.json').existsSync()) continue;
+    final label = f['label']! as String;
+    final kind = f['kind']! as String;
+    final slow = f['slow'] == true;
+    try {
+      await driver.requestData('reset-recent');
+      Map<String, double>? tap;
+      if (kind == 'home') {
+        await driver.requestData('/#2500');
+        await shot('$id-a');
+      } else if (kind == 'tab') {
+        await driver.requestData('/#2000');
+        // the home screen keeps where it was scrolled to: back to its top
+        for (var i = 0; i < 3; i++) {
+          await Process.run('adb', ['-s', adb, 'shell', 'input', 'swipe', '540', '700', '540', '1900', '250']);
+        }
+        await wait(1200);
+        // The five tabs share the bar equally, from «الرئيسية» (right) to «المزيد» (left).
+        final home = await box(find.text('الرئيسية'));
+        final more = await box(find.text('المزيد'));
+        final k = (f['tab']! as int) / 4;
+        tap = {'x': home['x']! + (more['x']! - home['x']!) * k, 'y': home['y']!, 'w': home['w']!, 'h': home['h']!};
+        await shot('$id-a');
+        await adbTap(tap);
+      } else {
+        await driver.requestData('/more#1800');
+        final target = kind == 'tile'
+            ? find.ancestor(of: find.text(label), matching: find.byType('Tile'), firstMatchOnly: true)
+            : find.text(label);
+        await driver.scrollIntoView(target, alignment: 0.5, timeout: const Duration(seconds: 10));
+        await wait(900);
+        await shot('$id-a');
+        tap = await box(target);
+        await driver.tap(target, timeout: const Duration(seconds: 10));
+      }
+      await wait(kind == 'home' ? 200 : (f['wait'] as int? ?? (slow ? 7000 : 3800)));
+      if (kind != 'home') await shot('$id-b');
+      final texts = jsonDecode(await driver.requestData('texts'));
+      await swipe();
+      await wait(1600);
+      await shot('$id-c');
+      if (kind == 'home') {
+        await swipe();
+        await wait(1600);
+        await shot('$id-b'); // home: a = top, c = once down, b = twice down
+      }
+      File('${out.path}/$id.json').writeAsStringSync(const JsonEncoder.withIndent(' ').convert({...f, 'screen': screen, 'tap': tap, 'texts': texts}));
+    } catch (e) {
+      stdout.writeln('FAILED $id $label: $e');
+    }
+  }
+}
+
 Future<void> main() async {
   final adb = Platform.environment['ADB_SERIAL'];
   final udid = Platform.environment['SIM_UDID'] ?? 'booted';
@@ -93,6 +193,11 @@ Future<void> main() async {
     await driver.waitUntilFirstFrameRasterized();
     // The welcome animation plays for about 2.3 s.
     await Future<void>.delayed(const Duration(seconds: 6));
+    if (Platform.environment['TUTORIAL'] == 'features' && adb != null) {
+      final list = (jsonDecode(File(Platform.environment['FEATURES_FILE']!).readAsStringSync()) as List).cast<Map<String, Object?>>();
+      await driver.runUnsynchronized(() => _features(driver, adb, out, list));
+      return;
+    }
     if (Platform.environment['TUTORIAL'] == 'prayer-off' && adb != null) {
       // The home screen keeps animating, so the steps never wait for the app to be idle.
       await driver.runUnsynchronized(() => _prayerOff(driver, (name) async {
