@@ -347,7 +347,8 @@ class MiniPlayer extends StatelessWidget {
           child: SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(S.sm, 4, S.sm, S.sm),
+              // The same side margins as the tab dock (14), so the two line up.
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => _nav == null ? null : showNowPlaying(_nav!),

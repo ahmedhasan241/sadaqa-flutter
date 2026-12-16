@@ -103,20 +103,40 @@ class _SadaqaAppState extends State<SadaqaApp> with WidgetsBindingObserver {
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
       ],
-      // The mini player sits under every screen while a surah, radio or podcast plays.
+      // The mini player sits under every screen while a surah, radio or podcast plays (AppFrame).
       builder: (context, child) => ValueListenableBuilder<double>(
         valueListenable: Appearance.textScale,
         builder: (context, k, _) {
           final mq = MediaQuery.of(context);
           return MediaQuery(
             data: mq.copyWith(textScaler: TextScaler.linear((mq.textScaler.scale(10) / 10 * k).clamp(0.8, 2.0))),
-            child: Column(children: [Expanded(child: _Readable(child: child!)), const MiniPlayer()]),
+            child: AppFrame(child: child!),
           );
         },
       ),
       home: const IntroOverlay(child: Shell()),
     );
   }
+}
+
+/// Every screen, with the mini player under it while something plays. The player then keeps clear of
+/// the iPhone's home bar itself, so the screens above it lose that bottom inset: without this the tab
+/// dock left the same room again above the player (a double gap, v1.60.1).
+class AppFrame extends StatelessWidget {
+  final Widget child;
+  const AppFrame({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        Expanded(
+          child: ValueListenableBuilder<Track?>(
+            valueListenable: Player.current,
+            builder: (context, t, page) => t == null ? page! : MediaQuery.removePadding(context: context, removeBottom: true, child: page!),
+            child: _Readable(child: child),
+          ),
+        ),
+        const MiniPlayer(),
+      ]);
 }
 
 /// On tablets, unfolded phones and landscape the pages keep a comfortable reading width in the
