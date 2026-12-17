@@ -332,6 +332,7 @@ const glyphLabels = <String, String>{
   'نعم اليوم': 'sprout',
   'الجنة في القرآن': 'sprout',
   'رسالة إلى نفسي': 'inkwell',
+  'وصيتي وحقوقي': 'inkwell',
   'مفكرة الفوائد': 'inkwell',
   'العلم في القرآن': 'inkwell',
   'الاستماع': 'mic',
