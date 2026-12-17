@@ -260,6 +260,7 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFF2B3A6B), Color(0xFF0B1226)], icon: Icons.wb_sunny_rounded, label: 'أذكار الصباح', onTap: () => go(context, const AzkarReader(id: 'morning'))),
           Tile(colors: const [Color(0xFF2B3A6B), Color(0xFF0B1226)], icon: Icons.shield_rounded, label: 'حصن المسلم', onTap: () => go(context, const HisnScreen())),
           Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.accessibility_new_rounded, label: 'دليل الصلاة', onTap: () => go(context, const PrayerGuideScreen())),
+          Tile(colors: G.night, icon: Icons.mosque_rounded, label: 'صلاة الجنازة', onTap: () => go(context, routeFor('/janazah')!)),
           Tile(colors: const [Color(0xFF3F5527), Color(0xFF364820)], icon: Icons.fingerprint_rounded, label: 'المسبحة', onTap: () => go(context, const TasbihScreen())),
           Tile(colors: const [Color(0xFF3F5527), Color(0xFF364820)], icon: Icons.local_library_rounded, label: 'موسوعة الأدعية', onTap: () => go(context, const DuaLibraryScreen())),
           if (androidAlerts) Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.alarm_rounded, label: 'منبهات الصلاة', onTap: () => go(context, routeFor('/alarms')!)),
