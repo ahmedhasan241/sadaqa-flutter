@@ -1,11 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 import '../data/repo.dart';
 import '../routes.dart';
 import '../services/store.dart';
 import '../services/story_audio.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../widgets/share_card.dart' show appLink;
 import '../widgets/story_listen.dart';
 import '../widgets/ui.dart';
 import 'hadith_reader.dart';
@@ -90,6 +92,21 @@ class _ProphetsScreenState extends State<ProphetsScreen> {
 
 /// One prophet's story: sections, key ayat, authentic hadith and lessons; previous / next at the end.
 /// Also shows a Companion's story (same data shape) with its own colours, tick key and footer.
+/// v1.62.2: where each story set lives on the website, so a shared story opens on its own page.
+const storySitePaths = {'prophetsRead': 'prophets', 'sahabaRead': 'sahaba', 'qStoriesRead': 'quran-stories', 'sunnahStoriesRead': 'sunnah-stories'};
+
+/// What «شارك القصة» sends: the story's name, its summary and a link that opens it on the website (anyone can read it
+/// there without the app), or the app's own page for a set the website doesn't have.
+String storyShareText(String readKey, Map p) {
+  final title = '${p['title'] ?? ''}'.trim(), summary = '${p['summary'] ?? ''}'.trim();
+  final path = storySitePaths[readKey];
+  return [
+    '📖 ${p['name'] ?? ''}${title.isEmpty ? '' : '، $title'}',
+    if (summary.isNotEmpty) summary,
+    'اقرأ القصة كاملة في «غَرْس»، مجانًا لوجه الله:\nhttps://$appLink${path == null ? '' : '/$path/${p['id']}'}',
+  ].join('\n\n');
+}
+
 class ProphetScreen extends StatefulWidget {
   final List<Map> all;
   final int index;
@@ -256,6 +273,12 @@ class _ProphetScreenState extends State<ProphetScreen> {
               ),
           ]),
         ),
+      // «شارك القصة» (v1.62.2): passing a good story on is a reward of its own.
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        AppButton('شارك القصة', icon: Icons.share_rounded, outline: true, onPressed: () => SharePlus.instance.share(ShareParams(text: storyShareText(widget.readKey, p)))),
+        const SizedBox(height: S.xs),
+        Text('«مَنْ دَلَّ عَلَى خَيْرٍ فَلَهُ مِثْلُ أَجْرِ فَاعِلِهِ» رواه مسلم', textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 12)),
+      ]),
       PrevNextBar(
         prevTitle: i > 0 ? _short(widget.all[i - 1]['name']) : null,
         onPrev: i > 0 ? () => _goTo(i - 1) : null,
