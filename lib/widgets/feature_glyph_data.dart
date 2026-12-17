@@ -261,6 +261,7 @@ const glyphLabels = <String, String>{
   'السنن اليومية': 'sunrise',
   'أذكار المساء': 'crescent',
   'سنن النوم': 'crescent',
+  'رأيت رؤيا': 'crescent',
   'القبلة': 'kaaba',
   'دليل العمرة والحج': 'kaaba',
   'اتجاه القبلة': 'kaaba',

@@ -273,6 +273,7 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFF24486B), Color(0xFF12273D)], icon: Icons.nights_stay_rounded, label: 'صيام التطوع', onTap: () => go(context, routeFor('/fasting')!)),
           Tile(colors: const [Color(0xFF2B3A6B), Color(0xFF0B1226)], icon: Icons.wb_twilight_rounded, label: 'السنن اليومية', onTap: () => go(context, routeFor('/sunnah-daily')!)),
           Tile(colors: const [Color(0xFF24486B), Color(0xFF12273D)], icon: Icons.bedtime_rounded, label: 'سنن النوم', onTap: () => go(context, routeFor('/sleep-sunnah')!)),
+          Tile(colors: const [Color(0xFF24486B), Color(0xFF12273D)], icon: Icons.nights_stay_rounded, label: 'رأيت رؤيا', onTap: () => go(context, routeFor('/ruya')!)),
           Tile(colors: const [Color(0xFF4A5D23), Color(0xFF3F501E)], icon: Icons.mosque_rounded, label: 'سنن يوم الجمعة', onTap: () => go(context, routeFor('/jumuah')!)),
           Tile(colors: const [Color(0xFF3F5527), Color(0xFF364820)], icon: Icons.volunteer_activism_rounded, label: 'دعواتي', onTap: () => go(context, routeFor('/my-duas')!)),
           Tile(colors: const [Color(0xFFC4685E), Color(0xFF8C3B33)], icon: Icons.favorite_rounded, label: 'آيات لمشاعرك', onTap: () => go(context, routeFor('/feelings')!)),
