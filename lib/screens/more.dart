@@ -269,6 +269,7 @@ class _MoreScreenState extends State<MoreScreen> {
           if (androidAlerts) Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.alarm_rounded, label: 'منبهات الصلاة', onTap: () => go(context, routeFor('/alarms')!)),
           Tile(colors: const [Color(0xFF3A86A8), Color(0xFF1F4F68)], icon: Icons.mosque_rounded, label: 'المساجد القريبة', onTap: () => go(context, routeFor('/mosques')!)),
           Tile(colors: const [Color(0xFF7BA05B), Color(0xFF4E7034)], icon: Icons.flight_takeoff_rounded, label: 'دليل العمرة والحج', onTap: () => go(context, routeFor('/manasik')!)),
+          Tile(colors: G.gold, icon: Icons.festival_rounded, label: 'أضحيتي', onTap: () => go(context, routeFor('/udhiya')!)),
           Tile(colors: const [Color(0xFF24486B), Color(0xFF12273D)], icon: Icons.nights_stay_rounded, label: 'صيام التطوع', onTap: () => go(context, routeFor('/fasting')!)),
           Tile(colors: const [Color(0xFF2B3A6B), Color(0xFF0B1226)], icon: Icons.wb_twilight_rounded, label: 'السنن اليومية', onTap: () => go(context, routeFor('/sunnah-daily')!)),
           Tile(colors: const [Color(0xFF24486B), Color(0xFF12273D)], icon: Icons.bedtime_rounded, label: 'سنن النوم', onTap: () => go(context, routeFor('/sleep-sunnah')!)),

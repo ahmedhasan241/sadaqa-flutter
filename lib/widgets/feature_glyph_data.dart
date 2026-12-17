@@ -265,6 +265,7 @@ const glyphLabels = <String, String>{
   'دليل العمرة والحج': 'kaaba',
   'اتجاه القبلة': 'kaaba',
   'القبلة بالشمس': 'kaaba',
+  'أضحيتي': 'kaaba',
   'المساجد القريبة': 'mosque',
   'سنن يوم الجمعة': 'mosque',
   'السيرة النبوية': 'mosque',
