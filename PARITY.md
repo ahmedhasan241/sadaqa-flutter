@@ -54,6 +54,10 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 - **Listening offline (app; the site's phone build had it).** `Downloads` (`lib/services/downloads.dart`): a download button by every surah on a reciter's page, every audio episode and every story episode; «تحميل كل السور» on a reciter's page, one at a time, after a word on the space it takes; the player plays the saved file (`AudioSource.file`) whenever there is one; «التنزيلات» (/downloads, in «المزيد» beside «الإذاعات», on «الاستماع» and in search) lists them with their sizes, plays them all, and removes one or all. Files are kept out of the phone's backups: Android's no_backup folder, iPhone `isExcludedFromBackup` (`noBackup` on the `sadaqa/adhan` channel). A cut-off or failed download leaves nothing behind; live radio is never saved.
 - **Tests.** `test/ayah_audio_test.dart`, `test/downloads_test.dart` (6), `test/story_audio_test.dart` (4); `test_driver/video_check.dart` gains two videos with mp3quran reciters.
 
+## v1.62.3 (app and web): more, round by round
+
+- «تحدَّ أصدقاءك» after a quiz round shares the score with a link that opens the same quiz on the website (`/quiz/play?topic=…`), so a friend can play it without the app (`quizChallengeText` in both; the app had no share there before). `test/quiz_challenge_test.dart`.
+
 ## v1.62.2 (app and web): more, round by round
 
 - «أكمل من حيث توقفت» on the series cards («استمع إلى السيرة»): each series shows «أكمل من الحلقة ٧ من ٤٠» and a thin progress bar, and a tap goes on from there (the player then goes on inside the episode); once the last is heard, «أتممتَ السلسلة، اضغط لتبدأها من جديد». App: `seriesProgress` from the player's history (`History`, a finished episode kept at 0). Web: `seriesProgress` from each episode's saved position (`posKey`, now exported), finished within its last 20 seconds. `test/series_listen_test.dart` (4).

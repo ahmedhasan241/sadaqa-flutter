@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 import '../data/repo.dart';
 import '../routes.dart';
 import '../services/store.dart';
@@ -9,6 +10,14 @@ import '../util/ar.dart';
 import '../widgets/kids_ui.dart';
 import '../widgets/ui.dart';
 import 'family_quiz.dart';
+
+/// v1.62.3 (as on the web): «تحدَّ أصدقاءك» after a round: the score, and a link that opens the same quiz on the
+/// website, where a friend can play it without the app.
+String quizChallengeText(String title, int score, int total, String topic) => [
+      'أجبتُ ${toAr(score)} من ${toAr(total)} في اختبار «$title» على تطبيق «غَرْس» 🌱',
+      'هل تستطيع أن تتفوّق عليّ؟ جرّب الاختبار هنا:',
+      'https://sadaqa-zeta.vercel.app/quiz/play?topic=${Uri.encodeComponent(topic)}',
+    ].join('\n');
 
 const quizTopics = [
   ('quran', 'القرآن الكريم', Icons.menu_book_rounded),
@@ -219,6 +228,7 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
       return AppPage(title: widget.title, children: [
         HeroBanner(title: 'أجبت ${toAr(score)} من ${toAr(round.length)}', subtitle: 'رصيدك: ${arCount(((s?['points'] ?? 0) as num).toInt(), pointsN)}', icon: Icons.emoji_events_rounded, colors: score >= round.length * 0.7 ? G.gold : G.primary),
         AppButton('جولة جديدة', icon: Icons.refresh_rounded, onPressed: _start),
+        AppButton('تحدَّ أصدقاءك', icon: Icons.share_rounded, outline: true, onPressed: () => SharePlus.instance.share(ShareParams(text: quizChallengeText(widget.title, score, round.length, widget.topic)))),
       ]);
     }
     final q = round[i];
