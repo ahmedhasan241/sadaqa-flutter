@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import '../util/ar.dart';
 import 'api.dart';
 import 'prayer.dart' show gregMonths;
@@ -131,5 +132,52 @@ class Anniversaries {
   return (
     'ذكرى وفاة ${toAr(list.length)} من أحبابنا',
     'اليوم ذكرى وفاة $joined، فلا تنسَهم من دعائك: اللَّهُمَّ اغْفِرْ لَهُمْ وَارْحَمْهُمْ',
+  );
+}
+
+/// v1.62.2: this phone's own names in «أحبابي» with no death date (added before the date was asked). They are
+/// asked for once a day when the app opens ([shouldAsk]), and reminded of daily until every one has its date.
+class UndatedNames {
+  /// Bumped when a date is saved here, so an open «أحبابنا» reads the list again (and doesn't write the old one back).
+  static final changed = ValueNotifier<int>(0);
+
+  static Future<List<Map<String, dynamic>>> all() async => [
+        for (final x in await Store.get<List>('deceased', []))
+          if (deathDay((x as Map)['date']) == null) Map<String, dynamic>.from(x),
+      ];
+
+  /// Gives own name [id] its date; a published one gets it on the server too (an error there is thrown, the
+  /// date stays saved on the phone).
+  static Future<void> setDate(String id, DateTime date) async {
+    final list = [for (final x in await Store.get<List>('deceased', [])) Map<String, dynamic>.from(x as Map)];
+    final p = list.where((x) => '${x['id']}' == id).firstOrNull;
+    if (p == null) return;
+    p['date'] = isoDay(date);
+    await Store.set('deceased', list);
+    changed.value++;
+    if (p['serverId'] != null && p['publicStatus'] != 'rejected') await Api.setDeathDate(p['serverId'] as int, p['date'] as String);
+  }
+
+  /// True at most once a day, while some name still has no date.
+  static Future<bool> shouldAsk([DateTime? now]) async {
+    final today = dateKey(now);
+    if (await Store.get<String?>('undatedAskedOn', null) == today || (await all()).isEmpty) return false;
+    await Store.set('undatedAskedOn', today);
+    return true;
+  }
+}
+
+/// The daily reminder while names have no death date: (title, body).
+(String, String) undatedNote(List<Map> names) {
+  final n = names.map((x) => '${x['name'] ?? ''}'.trim()).where((x) => x.isNotEmpty).toList();
+  final who = switch (n.length) {
+    0 => 'بعض أحبابك',
+    1 => n.first,
+    2 => '${n[0]} و${n[1]}',
+    _ => '${n[0]} و${n[1]} و${arCount(n.length - 2, const Noun('اسم آخر', 'اسمين آخرين', 'أسماء أخرى', 'اسمًا آخر'))}',
+  };
+  return (
+    'أضف تاريخ وفاة أحبابك',
+    '$who بلا تاريخ وفاة. أضِفه ليصلك تذكير بالدعاء في ذكراهم كل عام، ويصل الجميعَ للأسماء المنشورة',
   );
 }

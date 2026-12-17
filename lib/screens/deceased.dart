@@ -31,6 +31,77 @@ Future<DateTime?> pickDeathDate(BuildContext context, {DateTime? initial}) {
   );
 }
 
+/// v1.62.2: asks, when the app opens (once a day), for the death dates of own names added before it was asked.
+Future<void> showUndatedSheet(BuildContext context) async {
+  var names = await UndatedNames.all();
+  if (names.isEmpty || !context.mounted) return;
+  await showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    backgroundColor: C.bg,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, set) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.8),
+          child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(S.lg, 0, S.lg, S.lg), children: [
+            Row(children: [
+              IconCircle(Icons.event_rounded, color: C.gold, bg: C.goldSoft),
+              const SizedBox(width: S.md),
+              const Expanded(child: Text('أضف تواريخ وفاة أحبابك', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18))),
+            ]),
+            const SizedBox(height: S.sm),
+            Text(
+              'أضفتَ هذه الأسماء قبل أن نسأل عن تاريخ الوفاة. بالتاريخ يصلك تذكير بالدعاء لهم في ذكراهم كل عام، ويصل الجميعَ للأسماء المنشورة.',
+              style: mutedStyle,
+            ),
+            const SizedBox(height: S.md),
+            for (final p in names)
+              Padding(
+                padding: const EdgeInsets.only(bottom: S.sm),
+                child: AppCard(
+                  padding: const EdgeInsets.fromLTRB(S.md, S.sm, S.sm, S.sm),
+                  child: Row(children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('${p['name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                        Text([if (p['relation'] != null) '${p['relation']}', p['gender'] == 'f' ? 'رحمها الله' : 'رحمه الله'].join(' · '), style: mutedStyle.copyWith(fontSize: 13)),
+                      ]),
+                    ),
+                    TextButton.icon(
+                      onPressed: () async {
+                        final d = await pickDeathDate(ctx);
+                        if (d == null) return;
+                        try {
+                          await UndatedNames.setDate('${p['id']}', d);
+                        } catch (e) {
+                          if (ctx.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+                        }
+                        names = await UndatedNames.all();
+                        unawaited(Notify.sync()); // the reminder on that day, and no more «أضف التاريخ» once all are in
+                        if (!ctx.mounted) return;
+                        if (names.isEmpty) {
+                          Navigator.pop(ctx);
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('جزاك الله خيرًا، اكتملت تواريخ أحبابك')));
+                        } else {
+                          set(() {});
+                        }
+                      },
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('أضف التاريخ', maxLines: 1),
+                    ),
+                  ]),
+                ),
+              ),
+            const SizedBox(height: S.xs),
+            OutlinedButton(onPressed: () => Navigator.pop(ctx), child: const Text('لاحقًا', maxLines: 1)),
+          ]),
+        ),
+      ),
+    ),
+  );
+}
+
 /// «تُوفّي في ١ مايو ٢٠١٩».
 String diedOn(DateTime d, bool male) => '${male ? 'تُوفّي' : 'تُوفّيت'} في ${arDay(d)}';
 
@@ -73,6 +144,14 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
   void initState() {
     super.initState();
     _load();
+    UndatedNames.changed.addListener(_load);
+  }
+
+  @override
+  void dispose() {
+    UndatedNames.changed.removeListener(_load);
+    debounce?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {

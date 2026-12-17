@@ -49,6 +49,18 @@ void main() {
     throw StateError('$s:$a');
   }
 
+  test('picked ayat stay one unbroken run: 29 then 31 picks 30 too', () {
+    expect(pickStep(null, null, 29, isPicked: false), PickStep.add, reason: 'the first one');
+    expect(pickStep(29, 29, 30, isPicked: false), PickStep.add, reason: 'the next one');
+    expect(pickStep(29, 29, 31, isPicked: false), PickStep.fill, reason: 'skipping 30 fills it');
+    expect(pickStep(29, 31, 28, isPicked: false), PickStep.before, reason: 'none before the first');
+    expect(pickStep(29, 31, 30, isPicked: true), PickStep.middle, reason: 'letting 30 go would break the run');
+    expect(pickStep(29, 31, 29, isPicked: true), PickStep.remove);
+    expect(pickStep(29, 31, 31, isPicked: true), PickStep.remove);
+    expect(pickStep(1, 1, 300, isPicked: false), PickStep.fill);
+    expect(pickStep(1, 1, 301, isPicked: false), PickStep.tooMany);
+  });
+
   test('ayah numbers fold into runs', () {
     expect(ayahRuns([1, 2, 3, 5, 7, 8]), '١–٣، ٥، ٧–٨');
     expect(ayahRuns([255]), '٢٥٥');
@@ -155,13 +167,14 @@ void main() {
       await t.tap(find.text('تحديد آيات'));
       await _settle(t);
       expect(find.text('حدّدت آية واحدة'), findsOneWidget);
+      // v1.62.2: skipping one picks it too, so the picked ayat are never broken.
       await t.tap(markers.at(2), warnIfMissed: false);
       await _settle(t);
-      expect(find.text('حدّدت آيتين'), findsOneWidget);
-      // Two ayat with one between: fill it.
-      await t.tap(find.text('تحديد ما بينها'));
-      await _settle(t);
       expect(find.text('حدّدت ٣ آيات'), findsOneWidget);
+      expect(find.text('حُدّدت معها الآيات التي بينهما'), findsOneWidget);
+      expect(find.text('تحديد ما بينها'), findsNothing);
+      await t.pump(const Duration(seconds: 5)); // the message bar covers the page's foot for a few seconds
+      await _settle(t);
       await t.tap(find.text('مشاركة'));
       await _settle(t);
       expect(find.text('مشاركة الآيات'), findsOneWidget);
@@ -171,7 +184,7 @@ void main() {
       await _close(t);
     });
 
-    testWidgets('$look: ayat are picked in order, never one before the last picked', (t) async {
+    testWidgets('$look: picked ayat stay one unbroken run, in order', (t) async {
       SharedPreferences.setMockInitialValues({});
       C.dark = dark;
       await t.binding.setSurfaceSize(const Size(390, 844));
@@ -189,27 +202,36 @@ void main() {
           await settle();
         }
 
+        // The message bar covers the page's foot for a few seconds.
+        Future<void> barGone() async {
+          await t.pump(const Duration(seconds: 5));
+          await settle();
+        }
+
         await tapAyah(0);
         await t.tap(find.text('تحديد آيات'));
         await settle();
-        await tapAyah(2);
-        expect(find.text('حدّدت آيتين'), findsOneWidget);
-        // The one between the first and the last picked comes before the last: refused, with a word why.
-        await tapAyah(1);
-        expect(find.text('اختر آية بعد آخر آية حدّدتها'), findsOneWidget);
-        expect(find.text('حدّدت آيتين'), findsOneWidget);
-        // The message bar covers the page's foot for a few seconds.
-        await t.pump(const Duration(seconds: 5));
-        await settle();
-        expect(find.text('اختر آية بعد آخر آية حدّدتها'), findsNothing);
-        // Any picked one can be let go; then the second ayah comes after the last picked one, and the
-        // third after it.
-        await tapAyah(2);
-        expect(find.text('حدّدت آية واحدة'), findsOneWidget);
-        await tapAyah(1);
-        expect(find.text('حدّدت آيتين'), findsOneWidget);
+        // Skipping one picks it too.
         await tapAyah(2);
         expect(find.text('حدّدت ٣ آيات'), findsOneWidget);
+        await barGone();
+        // The middle one can't be let go: the run would break.
+        await tapAyah(1);
+        expect(find.text('الآيات المحدّدة متتالية: ألغِ من أولها أو من آخرها'), findsOneWidget);
+        expect(find.text('حدّدت ٣ آيات'), findsOneWidget);
+        await barGone();
+        // The last and the first can.
+        await tapAyah(2);
+        expect(find.text('حدّدت آيتين'), findsOneWidget);
+        await tapAyah(0);
+        expect(find.text('حدّدت آية واحدة'), findsOneWidget);
+        // None before the first picked.
+        await tapAyah(0);
+        expect(find.text('اختر آية بعد آخر آية حدّدتها'), findsOneWidget);
+        expect(find.text('حدّدت آية واحدة'), findsOneWidget);
+        await barGone();
+        await tapAyah(2);
+        expect(find.text('حدّدت آيتين'), findsOneWidget);
       } finally {
         FlutterError.onError = keep;
       }

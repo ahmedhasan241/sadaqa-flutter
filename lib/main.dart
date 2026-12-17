@@ -203,6 +203,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver, SingleTicker
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _openPending();
       _adhanBar();
+      // v1.62.2: names added before the death date was asked: ask for their dates (once a day), a moment after opening.
+      Future.delayed(const Duration(seconds: 2), () async {
+        if (mounted && await UndatedNames.shouldAsk() && mounted) await showUndatedSheet(context);
+      });
     });
     // While the app stays open (on a trip), look again every 15 minutes.
     _where = Timer.periodic(const Duration(minutes: 15), (_) => _followLocation());

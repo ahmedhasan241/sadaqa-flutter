@@ -180,22 +180,40 @@ class _MushafScreenState extends State<MushafScreen> {
     });
   }
 
-  /// Ayat are picked in order, so the order tapped is the order shared: a new one comes after the last
-  /// one picked. Any picked ayah can still be let go, and «تحديد ما بينها» fills what was skipped.
-  void _togglePick(int s, int a, String text) {
+  /// v1.62.2: the picked ayat are one unbroken run, in the mushaf's order (`pickStep`). Tapping a later ayah picks
+  /// it and every ayah between (29 then 31 picks 30 too); only the first or the last can be let go.
+  Future<void> _togglePick(int s, int a, String text) async {
     final k = '$s:$a';
     final sorted = _pickedSorted;
     void note(String m) => ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(m)));
-    if (picked.containsKey(k)) {
-      setState(() => picked.remove(k));
-    } else if (sorted.isNotEmpty && (surahs[s - 1]['start'] as int) + a < _global(sorted.last)) {
-      note('اختر آية بعد آخر آية حدّدتها');
-    } else if (picked.length >= clipPickMax) {
-      note('يمكن تحديد حتى ${toAr(clipPickMax)} آية في المرة');
-    } else {
-      setState(() => picked[k] = PickedAyah(s, a, text));
+    final step = pickStep(
+      sorted.isEmpty ? null : _global(sorted.first),
+      sorted.isEmpty ? null : _global(sorted.last),
+      (surahs[s - 1]['start'] as int) + a,
+      isPicked: picked.containsKey(k),
+    );
+    switch (step) {
+      case PickStep.add:
+        setState(() => picked[k] = PickedAyah(s, a, text));
+      case PickStep.remove:
+        setState(() => picked.remove(k));
+      case PickStep.before:
+        note('اختر آية بعد آخر آية حدّدتها');
+      case PickStep.middle:
+        note('الآيات المحدّدة متتالية: ألغِ من أولها أو من آخرها');
+      case PickStep.tooMany:
+        note('يمكن تحديد حتى ${toAr(clipPickMax)} آية في المرة');
+      case PickStep.fill:
+        final more = await AyahTexts.range(sorted.last.s, sorted.last.a, s, a, max: clipPickMax + 1);
+        if (!mounted) return;
+        setState(() {
+          for (final x in more) {
+            picked[x.key] = x;
+          }
+        });
+        note('حُدّدت معها الآيات التي بينهما');
     }
   }
 
@@ -208,27 +226,6 @@ class _MushafScreenState extends State<MushafScreen> {
 
   int _global(PickedAyah a) => (surahs[a.s - 1]['start'] as int) + a.a;
 
-  /// The picked ayat skip some between the first and the last.
-  bool get _hasGaps {
-    final l = _pickedSorted;
-    return l.length >= 2 && _global(l.last) - _global(l.first) + 1 > l.length;
-  }
-
-  Future<void> _fillGaps() async {
-    final l = _pickedSorted;
-    final all = await AyahTexts.range(l.first.s, l.first.a, l.last.s, l.last.a, max: clipPickMax + 1);
-    if (!mounted) return;
-    if (all.length > clipPickMax) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('يمكن تحديد حتى ${toAr(clipPickMax)} آية في المرة')));
-      return;
-    }
-    setState(() {
-      for (final a in all) {
-        picked[a.key] = a;
-      }
-    });
-  }
-
   Widget _pickTop(Color barBg) => Container(
         color: barBg,
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
@@ -237,7 +234,7 @@ class _MushafScreenState extends State<MushafScreen> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(picked.isEmpty ? 'حدّد الآيات' : picked.length == 2 ? 'حدّدت آيتين' : 'حدّدت ${arCount(picked.length, ayahsN)}', maxLines: 1, style: const TextStyle(fontFamily: F.serif, fontWeight: FontWeight.w700, fontSize: 18, color: Colors.white)),
-              Text('اضغط على الآيات بالترتيب، ولو في صفحات أخرى', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: C.goldLight)),
+              Text('اضغط على آخر آية تريدها، ولو في صفحة أخرى', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: C.goldLight)),
             ]),
           ),
           if (picked.isNotEmpty) IconButton(tooltip: 'مسح التحديد', onPressed: () => setState(picked.clear), icon: const Icon(Icons.deselect_rounded, color: Colors.white)),
@@ -248,17 +245,6 @@ class _MushafScreenState extends State<MushafScreen> {
         decoration: BoxDecoration(color: dark ? const Color(0xFF0B1210) : C.card, border: Border(top: BorderSide(color: dark ? Colors.black : C.border))),
         padding: const EdgeInsets.fromLTRB(S.md, S.sm, S.md, S.sm),
         child: Row(children: [
-          if (_hasGaps) ...[
-            Expanded(
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46), foregroundColor: dark ? Colors.white : C.primary),
-                onPressed: _fillGaps,
-                icon: const Icon(Icons.unfold_more_rounded),
-                label: const Text('تحديد ما بينها', maxLines: 1),
-              ),
-            ),
-            const SizedBox(width: S.sm),
-          ],
           Expanded(
             child: FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: C.goldFill, minimumSize: const Size.fromHeight(46)),

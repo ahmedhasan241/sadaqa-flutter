@@ -138,6 +138,19 @@ const clipImageMaxChars = 1400;
 /// The most ayat the mushaf lets you pick at once.
 const clipPickMax = 300;
 
+/// What a tap does while picking ayat (v1.62.2): the picked ayat are always one unbroken run, so nothing is skipped
+/// inside a share. A later ayah adds itself and fills whatever lies between; only the first or the last can be let go.
+enum PickStep { add, fill, remove, before, middle, tooMany }
+
+/// [first] and [last] are the run's ends and [g] the tapped ayah, all counted through the whole mushaf.
+PickStep pickStep(int? first, int? last, int g, {required bool isPicked, int max = clipPickMax}) {
+  if (first == null || last == null) return PickStep.add;
+  if (isPicked) return g == first || g == last ? PickStep.remove : PickStep.middle;
+  if (g < first) return PickStep.before;
+  if (g - first + 1 > max) return PickStep.tooMany;
+  return g == last + 1 ? PickStep.add : PickStep.fill;
+}
+
 String shortSurahName(String name) => name.replaceFirst(RegExp(r'^سُورَةُ\s*'), '');
 
 /// «١–٣، ٥، ٧–٨»: ayah numbers folded into runs.

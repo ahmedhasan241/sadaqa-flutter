@@ -42,6 +42,8 @@ final ValueNotifier<String?> pendingRoute = ValueNotifier(null);
 const _budget = 470, _datedMax = 180, _daysAhead = 14;
 /// Death anniversaries: one reminder on the day, [annivAfter] after Dhuhr, for all the names of that day.
 const annivIdBase = 4600000, annivAfter = Duration(minutes: 10), annivPrayer = 'Dhuhr';
+/// v1.62.2: names in «أحبابي» with no death date: one reminder a day, [undatedAfter] after Asr, until all have it.
+const undatedIdBase = 4660000, undatedAfter = Duration(minutes: 20), undatedPrayer = 'Asr';
 
 /// «صلّيت» / «صلّيت جماعة» / «إغلاق» — handled even when the app is closed (background isolate).
 @pragma('vm:entry-point')
@@ -447,7 +449,7 @@ class Notify {
       var plan = await _dated(s, days);
       if (plan.length > _datedMax) plan = plan.sublist(0, _datedMax);
       // The anniversary reminders come whatever the settings: they have no switch in the app.
-      plan = [...plan, ...await anniversaryPlan(days)]..sort((a, b) => a.at.compareTo(b.at));
+      plan = [...plan, ...await anniversaryPlan(days), ...await undatedPlan(days)]..sort((a, b) => a.at.compareTo(b.at));
       final exact = await canExact();
       final mode = exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
       // The app sounds the adhan, the alarms, the alerts before the prayer and the iqama, and the person's
@@ -570,6 +572,19 @@ class Notify {
     return out;
   }
 
+  /// While some of this phone's own names have no death date ([UndatedNames]): one reminder a day, [undatedAfter]
+  /// after Asr, that opens «أحبابنا». The plan is written again on every open, so it stops once the dates are in.
+  static Future<List<Planned>> undatedPlan(List<PrayerDay> days) async {
+    final names = await UndatedNames.all();
+    if (names.isEmpty || days.isEmpty) return const [];
+    final (title, body) = undatedNote(names);
+    return [
+      for (final d in days)
+        if (d.t[undatedPrayer] case final at?)
+          Planned(at.add(undatedAfter), title, body, Ch.nudge, route: '/deceased', id: undatedIdBase + d.date.difference(DateTime(2025)).inDays % 50000),
+    ];
+  }
+
   /// The dated plan for [days]: the prayers and the alerts around them, the adhkar and the reminders.
   static Future<List<Planned>> _dated(NotifySettings s, List<PrayerDay> days) async {
     final act = await Tracker.activity();
@@ -589,7 +604,7 @@ class Notify {
   /// So [_iosAdhan] adhans (a week) come first, the rest of the plan fills what is left in time order, and
   /// «صلّي على محمد ﷺ» is one notification that repeats. Alarms, the varied adhkar and «تنبيهاتي الخاصة»
   /// are Android only (`androidAlerts`). The plan is written again on every open, as on Android.
-  static const _iosMax = 60, _iosAdhan = 35, _iosDays = 8, _iosAnniv = 8;
+  static const _iosMax = 60, _iosAdhan = 35, _iosDays = 8, _iosAnniv = 8, _iosUndated = 3;
 
   static Future<int> _syncIos({bool ask = false}) async {
     try {
@@ -614,7 +629,10 @@ class Notify {
       final days = await Prayer.days(_iosDays);
       bool ahead(Planned p) => p.at.isAfter(now.add(const Duration(seconds: 5)));
       // The death anniversaries first (the next three days of them at most), then the adhans, then the rest.
-      final anniv = (await anniversaryPlan(days)).where(ahead).take(_iosAnniv).toList();
+      final anniv = [
+        ...(await anniversaryPlan(days)).where(ahead).take(_iosAnniv),
+        ...(await undatedPlan(days)).where(ahead).take(_iosUndated),
+      ];
       final plan = [...(await _dated(s, days)).where((p) => p.channel != Ch.alarm && ahead(p)), ...anniv]..sort((a, b) => a.at.compareTo(b.at));
       bool isAdhan(Planned p) => p.prayerKey != null && p.channel == Ch.prayer;
       final free = _iosMax - (sal > 0 ? 1 : 0) - anniv.length;
