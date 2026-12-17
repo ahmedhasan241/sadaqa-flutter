@@ -5,10 +5,12 @@ import 'package:flutter_compass/flutter_compass.dart';
 import 'package:material_ui/material_ui.dart';
 import '../routes.dart';
 import '../services/prayer.dart';
+import '../services/sun_qibla.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/motion.dart';
 import '../widgets/ui.dart';
+import 'kin_tools.dart' show fullDateLabel;
 import 'settings.dart';
 
 const _kaaba = (lat: 21.4225, lng: 39.8262);
@@ -197,6 +199,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
           const SizedBox(height: S.md),
           if (live && accuracy != null && accuracy! > 25) _tip(Icons.warning_amber_rounded, 'دقة البوصلة ضعيفة — حرّك الهاتف على شكل الرقم ٨ عدة مرات، وابتعد عن المعادن والمغناطيس.'),
           _tip(Icons.info_outline_rounded, 'ضع الهاتف مستويًا على كفّك، وأبعده عن السمّاعات والأجهزة المعدنية. إن بدت البوصلة غير دقيقة فحرّكه على شكل ٨.'),
+          SunQiblaSection(lat: c.lat, lng: c.lng),
         ]),
       ]),
     );
@@ -222,6 +225,116 @@ class _QiblaScreenState extends State<QiblaScreen> {
           Expanded(child: Text(t, style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.6))),
         ]),
       );
+}
+
+/// «القبلة بالشمس»: today's moments when the sun is in the qibla direction or right behind it, and the two
+/// days a year it stands above the Kaaba (services/sun_qibla.dart). Worked out once per place, not on every
+/// compass tick.
+class SunQiblaSection extends StatefulWidget {
+  final double lat, lng;
+  final DateTime? now;
+  const SunQiblaSection({super.key, required this.lat, required this.lng, this.now});
+  @override
+  State<SunQiblaSection> createState() => _SunQiblaSectionState();
+}
+
+class _SunQiblaSectionState extends State<SunQiblaSection> {
+  late DateTime now;
+  List<SunQiblaMoment> today = const [];
+  ({DateTime day, List<SunQiblaMoment> moments})? next;
+  List<DateTime> transits = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _work();
+  }
+
+  @override
+  void didUpdateWidget(SunQiblaSection old) {
+    super.didUpdateWidget(old);
+    if (old.lat != widget.lat || old.lng != widget.lng) _work();
+  }
+
+  void _work() {
+    now = widget.now ?? DateTime.now();
+    today = sunQiblaMoments(widget.lat, widget.lng, now);
+    next = today.any((m) => m.at.isAfter(now)) ? null : nextSunQiblaDay(widget.lat, widget.lng, DateTime(now.year, now.month, now.day + 1));
+    transits = nextKaabaTransits(now);
+  }
+
+  static String _what(SunQiblaKind k) =>
+      k == SunQiblaKind.face ? 'الشمس في جهة القبلة: استقبلها، وظلّك خلفك' : 'الشمس خلف القبلة: اجعلها خلفك، فظلّك يشير إلى القبلة';
+  static IconData _icon(SunQiblaKind k) => k == SunQiblaKind.face ? Icons.wb_sunny_outlined : Icons.accessibility_new_rounded;
+
+  Widget _label(String t) => Padding(
+        padding: const EdgeInsets.only(top: S.md),
+        child: Text(t, style: const TextStyle(color: C.goldOnDark, fontWeight: FontWeight.w700, fontSize: 13.5)),
+      );
+
+  Widget _row(IconData icon, String head, String text, {bool dim = false}) => Padding(
+        padding: const EdgeInsets.only(top: S.sm),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, color: dim ? Colors.white38 : C.goldOnDark, size: 20),
+          const SizedBox(width: S.sm),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(head, style: TextStyle(color: dim ? Colors.white54 : Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
+              Text(text, style: TextStyle(color: dim ? Colors.white54 : Colors.white70, fontSize: 13, height: 1.55)),
+            ]),
+          ),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    const body = TextStyle(color: Colors.white70, fontSize: 13, height: 1.6);
+    final n = next;
+    return Container(
+      margin: const EdgeInsets.only(top: S.lg),
+      padding: const EdgeInsets.all(S.md),
+      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(R.md), border: Border.all(color: Colors.white12)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Row(children: [
+          Icon(Icons.wb_sunny_rounded, color: C.goldOnDark, size: 22),
+          SizedBox(width: S.sm),
+          Expanded(child: Text('القبلة بالشمس، بلا بوصلة', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16))),
+        ]),
+        const SizedBox(height: S.xs),
+        const Text('في هذه الأوقات يدلّك ظلّك، أو ظلّ أي شيء قائم، على القبلة، ولو لم تعمل البوصلة.', style: body),
+        if (today.isNotEmpty) ...[
+          _label('اليوم'),
+          for (final m in today)
+            _row(_icon(m.kind), m.at.isAfter(now) ? clock(m.at.toLocal()) : '${clock(m.at.toLocal())}، مضى', _what(m.kind), dim: !m.at.isAfter(now)),
+        ] else
+          const Padding(
+            padding: EdgeInsets.only(top: S.md),
+            child: Text('لا تمرّ الشمس اليوم بجهة القبلة ولا خلفها وهي فوق الأفق في مدينتك.', style: body),
+          ),
+        if (n != null) ...[
+          _label('${today.isEmpty ? 'أقرب يوم' : 'التالي'}: ${fullDateLabel(dateKey(n.day))}'),
+          for (final m in n.moments) _row(_icon(m.kind), clock(m.at.toLocal()), _what(m.kind)),
+        ],
+        const Divider(color: Colors.white12, height: S.xl),
+        const Row(children: [
+          Icon(Icons.mosque_rounded, color: C.goldOnDark, size: 22),
+          SizedBox(width: S.sm),
+          Expanded(child: Text('تعامد الشمس على الكعبة', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16))),
+        ]),
+        const SizedBox(height: S.xs),
+        const Text('مرتين في السنة تقف الشمس فوق الكعبة تمامًا، فكل من يراها في تلك اللحظة يستقبلها يستقبل القبلة.', style: body),
+        for (final t in transits)
+          _row(
+            Icons.event_rounded,
+            '${fullDateLabel(dateKey(t.toLocal()))}، ${clock(t.toLocal())}',
+            sunPosition(t, widget.lat, widget.lng).elevation > 3 ? 'الشمس فوق الأفق عندك وقتها، وجهتها هي القبلة' : 'الشمس تحت الأفق عندك وقتها، فلا تراها من مدينتك',
+          ),
+        const SizedBox(height: S.md),
+        const Text('لا تحدّق في الشمس، يكفيك الظلّ. يُحسب موقع الشمس بمعادلات NOAA الفلكية بدقة دقيقة تقريبًا، والأوقات بتوقيت هاتفك.',
+            style: TextStyle(color: Colors.white54, fontSize: 12, height: 1.6)),
+      ]),
+    );
+  }
 }
 
 /// The rotating dial: emerald face, degree ticks, Arabic cardinals and the Kaaba at the qibla bearing.
