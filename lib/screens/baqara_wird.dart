@@ -115,7 +115,7 @@ class _BaqaraWirdScreenState extends State<BaqaraWirdScreen> {
     return AppPage(title: 'ورد البقرة اليومي', children: [
       Container(
         padding: const EdgeInsets.all(S.lg),
-        decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: G.primary), borderRadius: BorderRadius.circular(R.xl), boxShadow: raisedShadow),
+        decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: G.primary), borderRadius: BorderRadius.circular(R.xl), boxShadow: raisedShadow),
         child: Row(children: [
           SizedBox(
             width: 84,

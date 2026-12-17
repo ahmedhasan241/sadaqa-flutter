@@ -89,7 +89,7 @@ class _MoreScreenState extends State<MoreScreen> {
         const SizedBox(height: S.md),
         AppCard(
           onTap: () => go(context, const JourneyScreen()),
-          gradient: const LinearGradient(colors: G.primary, begin: AlignmentDirectional.centerStart, end: AlignmentDirectional.centerEnd),
+          gradient: LinearGradient(colors: G.primary, begin: AlignmentDirectional.centerStart, end: AlignmentDirectional.centerEnd),
           padding: const EdgeInsets.fromLTRB(S.md, S.md, S.md, S.md),
           child: Row(children: [
             const GradientIcon(Icons.local_fire_department_rounded, G.gold, size: 46),

@@ -67,7 +67,7 @@ class _ProphetsScreenState extends State<ProphetsScreen> {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: read.contains(l[i]['id']) ? const LinearGradient(colors: G.primary) : const LinearGradient(colors: G.gold),
+                gradient: read.contains(l[i]['id']) ? LinearGradient(colors: G.primary) : const LinearGradient(colors: G.gold),
               ),
               child: read.contains(l[i]['id'])
                   ? const Icon(Icons.check_rounded, color: Colors.white)

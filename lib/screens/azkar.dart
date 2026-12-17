@@ -74,7 +74,7 @@ class _AzkarScreenState extends State<AzkarScreen> {
         AppCard(
           onTap: () => go(context, const HisnScreen()),
           child: Row(children: [
-            const Float(distance: 2.5, ms: 2600, child: GradientIcon(Icons.shield_rounded, G.primary, size: 46)),
+            Float(distance: 2.5, ms: 2600, child: GradientIcon(Icons.shield_rounded, G.primary, size: 46)),
             const SizedBox(width: S.md),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

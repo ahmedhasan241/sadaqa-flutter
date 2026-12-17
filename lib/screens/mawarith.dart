@@ -87,7 +87,7 @@ class _MawarithScreenState extends State<MawarithScreen> {
   Widget build(BuildContext context) {
     final d = divide(_input);
     return AppPage(title: 'حاسبة المواريث', children: [
-      const HeroBanner(
+      HeroBanner(
         kicker: '«ألحقوا الفرائض بأهلها، فما بقي فهو لأولى رجل ذكر» رواه البخاري',
         title: 'حاسبة المواريث',
         subtitle: 'اختر الورثة الأحياء يوم الوفاة، فتظهر لك أنصبتهم وسببها على قول جمهور العلماء',

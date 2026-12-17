@@ -34,8 +34,8 @@ String formatDuration(num? sec) {
 
 /// Look of each podcast section (same sections as the server): icon and gradient, in display order.
 const podcastSections = <String, (IconData, List<Color>)>{
-  'دروس ومواعظ': (Icons.mic_rounded, G.primary),
-  'القرآن والتجويد': (Icons.menu_book_rounded, G.dusk),
+  'دروس ومواعظ': (Icons.mic_rounded, G.olive),
+  'القرآن والتجويد': (Icons.menu_book_rounded, G.oliveDeep),
   'التفسير والخواطر': (Icons.chrome_reader_mode_rounded, G.sky),
   'السيرة وقصص الأنبياء': (Icons.nightlight_round, G.night),
   'العقيدة والأذكار': (Icons.auto_awesome_rounded, G.gold),

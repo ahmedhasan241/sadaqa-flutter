@@ -254,7 +254,7 @@ class _FamilyPrayersScreenState extends State<FamilyPrayersScreen> {
         // Header: the family, the next prayer, and how many finished today's prayers.
         Container(
           padding: const EdgeInsets.all(S.lg),
-          decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: G.primary), borderRadius: BorderRadius.circular(R.xl), boxShadow: raisedShadow),
+          decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: G.primary), borderRadius: BorderRadius.circular(R.xl), boxShadow: raisedShadow),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
               Icon(Icons.family_restroom_rounded, color: C.goldOnDark, size: 30),

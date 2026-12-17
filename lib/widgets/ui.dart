@@ -117,12 +117,14 @@ class HeroBanner extends StatelessWidget {
   final String? kicker, subtitle;
   final IconData? icon;
   final List<(int, String)> stats;
-  final List<Color> colors;
+  /// The banner's gradient; by default the main one, in the colours of the part of the day.
+  final List<Color>? colors;
   final Widget? child;
-  const HeroBanner({super.key, required this.title, this.kicker, this.subtitle, this.icon, this.stats = const [], this.colors = G.primary, this.child});
+  const HeroBanner({super.key, required this.title, this.kicker, this.subtitle, this.icon, this.stats = const [], this.colors, this.child});
 
   @override
   Widget build(BuildContext context) {
+    final colors = this.colors ?? G.primary;
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -529,7 +531,7 @@ class ChipBar<T> extends StatelessWidget {
                 padding: EdgeInsetsDirectional.only(start: 14, end: counted ? 8 : 14),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  gradient: on ? const LinearGradient(colors: G.primary) : null,
+                  gradient: on ? LinearGradient(colors: G.primary) : null,
                   color: on ? null : (fill ?? C.card),
                   borderRadius: BorderRadius.circular(99),
                   border: Border.all(color: on ? C.primary : C.border),

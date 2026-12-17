@@ -239,7 +239,7 @@ class ClipTheme {
 }
 
 const clipThemes = [
-  ClipTheme('زيتوني', G.primary, Colors.white, Color(0xFFF0A27E), Color(0xFFF7EBDD), Color(0xFFF7EBDD)),
+  ClipTheme('زيتوني', G.olive, Colors.white, Color(0xFFF0A27E), Color(0xFFF7EBDD), Color(0xFFF7EBDD)),
   ClipTheme('ليلي', G.night, Colors.white, Color(0xFFF0A27E), Color(0xFFD8E3F0), Color(0xFFD8E3F0)),
   ClipTheme('طيني', [Color(0xFFF2C9A8), Color(0xFFD98A5E)], Color(0xFF2B1407), Color(0xFF34431A), Color(0xFF4A2412), Colors.white),
   ClipTheme('ورقي', [Color(0xFFFFFCF6), Color(0xFFF3EAD6)], Color(0xFF1F2416), Color(0xFF4A5D23), Color(0xFF66695B), Color(0xFFB5532C)),

@@ -478,7 +478,7 @@ class PlayerArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mark = DecoratedBox(
-      decoration: const BoxDecoration(gradient: LinearGradient(colors: G.primary, begin: Alignment.topCenter, end: Alignment.bottomCenter)),
+      decoration: BoxDecoration(gradient: LinearGradient(colors: G.primary, begin: Alignment.topCenter, end: Alignment.bottomCenter)),
       child: Center(child: Icon(t.live ? Icons.radio_rounded : Icons.graphic_eq_rounded, color: Colors.white, size: size * 0.48)),
     );
     return ClipRRect(

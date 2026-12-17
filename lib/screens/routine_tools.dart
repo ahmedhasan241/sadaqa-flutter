@@ -189,7 +189,7 @@ class _QuizActivityScreenState extends State<QuizActivityScreen> {
                         clipBehavior: Clip.antiAlias,
                         alignment: Alignment.bottomCenter,
                         decoration: BoxDecoration(color: C.border, borderRadius: BorderRadius.circular(6)),
-                        child: FractionallySizedBox(heightFactor: d.asked > 0 ? d.right / d.asked : 0, widthFactor: 1, child: const ColoredBox(color: C.primaryFill)),
+                        child: FractionallySizedBox(heightFactor: d.asked > 0 ? d.right / d.asked : 0, widthFactor: 1, child: ColoredBox(color: C.primaryFill)),
                       ),
                       const SizedBox(height: 6),
                       FittedBox(

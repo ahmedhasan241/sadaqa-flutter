@@ -149,7 +149,7 @@ class _Header extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(S.lg),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: G.primary),
+        gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: G.primary),
         borderRadius: BorderRadius.circular(R.xl),
         boxShadow: raisedShadow,
       ),

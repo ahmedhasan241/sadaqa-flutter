@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../services/appearance.dart';
+import '../services/time_colors.dart';
 import '../services/notify.dart';
 import '../services/reciters.dart';
 import 'listen.dart';
@@ -109,6 +110,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
           }),
           const SizedBox(height: 6),
           Text('الداكن أريح للعين في الليل ويوفّر البطارية في الشاشات الحديثة. «داكن ليلًا فقط» يجعله داكنًا من ٦ مساءً إلى ٦ صباحًا وفاتحًا في النهار.', style: mutedStyle),
+          const SizedBox(height: S.md),
+          SwitchRow(
+            label: 'ألوان حسب وقت الصلاة',
+            sub: TimeColors.on.value ? 'تتغيّر ألوان التطبيق مع كل صلاة حسب مواقيت مدينتك. الآن: ألوان ${dayTimeNames[C.time]}' : 'ألوان التطبيق زيتونية ثابتة طول اليوم',
+            value: TimeColors.on.value,
+            onChanged: (v) async {
+              await TimeColors.set(v);
+              if (mounted) setState(() {});
+            },
+          ),
+          const SizedBox(height: S.sm),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final d in DayTime.values)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: C.dark ? dayTones[d]!.primarySoftD : dayTones[d]!.primarySoftL,
+                  borderRadius: BorderRadius.circular(99),
+                  border: Border.all(color: TimeColors.on.value && d == C.time ? (C.dark ? dayTones[d]!.primaryD : dayTones[d]!.primaryL) : Colors.transparent, width: 1.5),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Container(width: 10, height: 10, decoration: BoxDecoration(color: dayTones[d]!.primaryL, shape: BoxShape.circle)),
+                  const SizedBox(width: 5),
+                  Text(dayTimeNames[d]!, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: C.dark ? dayTones[d]!.primaryD : dayTones[d]!.primaryL)),
+                ]),
+              ),
+          ]),
           const SizedBox(height: S.md),
           _choice<double>('حجم الخط في التطبيق', Appearance.textScale.value, const [(0.9, 'صغير'), (1.0, 'عادي'), (1.12, 'كبير'), (1.25, 'كبير جدًا')], (v) async {
             await Appearance.setTextScale(v);

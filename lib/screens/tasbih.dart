@@ -247,7 +247,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
                     width: 216,
                     height: 216,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: G.primary),
+                      gradient: LinearGradient(colors: G.primary),
                       shape: BoxShape.circle,
                       boxShadow: C.dark ? null : raisedShadow,
                     ),

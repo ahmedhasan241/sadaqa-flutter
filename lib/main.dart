@@ -12,6 +12,7 @@ import 'screens/listen.dart';
 import 'services/anniversaries.dart';
 import 'services/adhan.dart';
 import 'services/appearance.dart';
+import 'services/time_colors.dart';
 import 'services/crash.dart';
 import 'services/home_widget.dart';
 import 'services/notify.dart';
@@ -37,6 +38,7 @@ Future<void> main() async {
       return Notify.init();
     }),
     Appearance.load(),
+    TimeColors.load(), // the colours of the part of the day, before the first frame
     loadRecentTiles(),
   ]);
   runApp(const SadaqaApp());
@@ -257,6 +259,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver, SingleTicker
     if (s == AppLifecycleState.resumed) {
       Store.invalidate(); // notification buttons may have written while the app was away
       Appearance.apply(); // «داكن ليلًا فقط» follows the clock
+      TimeColors.refresh(); // a prayer may have come while the app was away
       _followLocation();
       HomeWidget.update(); // keeps 30 days ahead in the widget
       Usage.ping(); // a new day may have begun while the app was in the background

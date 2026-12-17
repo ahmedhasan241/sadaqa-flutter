@@ -231,7 +231,7 @@ class _ReciteWriteScreenState extends State<ReciteWriteScreen> {
     return [
       Container(
         padding: const EdgeInsets.all(S.lg),
-        decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: G.primary), borderRadius: BorderRadius.circular(R.xl), boxShadow: raisedShadow),
+        decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: G.primary), borderRadius: BorderRadius.circular(R.xl), boxShadow: raisedShadow),
         child: Row(children: [
           Float(child: Icon(Icons.edit_note_rounded, color: C.goldOnDark, size: 48)),
           const SizedBox(width: S.md),

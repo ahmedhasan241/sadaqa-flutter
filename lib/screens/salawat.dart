@@ -100,7 +100,7 @@ class _SalawatScreenState extends State<SalawatScreen> {
       Container(
         padding: const EdgeInsets.all(S.xl),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: G.primary, begin: Alignment.topRight, end: Alignment.bottomLeft),
+          gradient: LinearGradient(colors: G.primary, begin: Alignment.topRight, end: Alignment.bottomLeft),
           borderRadius: BorderRadius.circular(R.xl),
           boxShadow: raisedShadow,
         ),

@@ -257,7 +257,7 @@ class _TodayCard extends StatelessWidget {
     final done = prayerKeys.where((k) => st(k) > 0).length;
     return Container(
       padding: const EdgeInsets.all(S.lg),
-      decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: G.primary), borderRadius: BorderRadius.circular(R.xl), boxShadow: raisedShadow),
+      decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: G.primary), borderRadius: BorderRadius.circular(R.xl), boxShadow: raisedShadow),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(
@@ -449,7 +449,7 @@ class _Stat extends StatelessWidget {
   Widget build(BuildContext context) => Expanded(
         child: Container(
           padding: const EdgeInsets.all(S.md),
-          decoration: BoxDecoration(gradient: const LinearGradient(colors: G.primary), borderRadius: BorderRadius.circular(R.md)),
+          decoration: BoxDecoration(gradient: LinearGradient(colors: G.primary), borderRadius: BorderRadius.circular(R.md)),
           child: Column(children: [
             Icon(icon, color: C.goldOnDark, size: 20),
             Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 20)),

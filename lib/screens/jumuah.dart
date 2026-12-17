@@ -237,7 +237,7 @@ class _SunnahCard extends StatelessWidget {
               height: 36,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: done ? const LinearGradient(colors: G.primary) : null,
+                gradient: done ? LinearGradient(colors: G.primary) : null,
                 color: done ? null : C.goldSoft,
               ),
               child: Icon(done ? Icons.check_rounded : iconFor(s['icon'] as String?), size: 19, color: done ? Colors.white : C.gold),

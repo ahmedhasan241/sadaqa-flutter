@@ -163,7 +163,7 @@ class _DateConverterScreenState extends State<DateConverterScreen> {
         ),
       Container(
         padding: const EdgeInsets.all(S.lg),
-        decoration: BoxDecoration(gradient: const LinearGradient(colors: G.primary, begin: Alignment.topRight, end: Alignment.bottomLeft), borderRadius: BorderRadius.circular(R.lg), boxShadow: raisedShadow),
+        decoration: BoxDecoration(gradient: LinearGradient(colors: G.primary, begin: Alignment.topRight, end: Alignment.bottomLeft), borderRadius: BorderRadius.circular(R.lg), boxShadow: raisedShadow),
         child: Column(children: [
           Text(g2h ? 'يوافق بالتقويم الهجري' : 'يوافق بالتقويم الميلادي', style: TextStyle(color: C.goldLight, fontSize: 13)),
           const SizedBox(height: 4),

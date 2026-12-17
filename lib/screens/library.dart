@@ -137,7 +137,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 height: 132,
                 padding: const EdgeInsetsDirectional.fromSTEB(S.md, S.sm, S.sm, S.sm),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: G.primary, begin: Alignment.topRight, end: Alignment.bottomLeft),
+                  gradient: LinearGradient(colors: G.primary, begin: Alignment.topRight, end: Alignment.bottomLeft),
                   borderRadius: BorderRadius.circular(12),
                   border: BorderDirectional(start: BorderSide(color: C.gold, width: 6)),
                   boxShadow: cardShadow,
@@ -214,7 +214,7 @@ class _LibraryListScreenState extends State<LibraryListScreen> {
         child: Row(children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-            decoration: BoxDecoration(gradient: const LinearGradient(colors: G.primary), borderRadius: BorderRadius.circular(99)),
+            decoration: BoxDecoration(gradient: LinearGradient(colors: G.primary), borderRadius: BorderRadius.circular(99)),
             child: Text(c > 0 ? '${centuryName(c)} الهجري' : centuryName(c), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
           ),
           const SizedBox(width: S.sm),
