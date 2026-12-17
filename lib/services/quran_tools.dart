@@ -4,6 +4,7 @@ import '../data/repo.dart';
 import '../util/ar.dart' show dateKey;
 import 'store.dart';
 import 'tracker.dart';
+import '../util/days.dart';
 
 const pageCount = 604;
 
@@ -147,7 +148,7 @@ class QuranTools {
   static int? khatmaDays(Map k) {
     final a = DateTime.tryParse('${k['startedAt'] ?? ''}'), b = DateTime.tryParse('${k['finishedAt'] ?? ''}');
     if (a == null || b == null) return null;
-    return DateTime(b.year, b.month, b.day).difference(DateTime(a.year, a.month, a.day)).inDays + 1;
+    return daysBetween(a, b) + 1;
   }
 
   static ({int day, int from, int to, int behind, bool done}) todayPlan(Map k) {
@@ -155,7 +156,7 @@ class QuranTools {
     final s0 = DateTime(start.year, start.month, start.day);
     final now = DateTime.now();
     final t0 = DateTime(now.year, now.month, now.day);
-    final day = (t0.difference(s0).inDays + 1).clamp(1, (k['days'] as num).toInt());
+    final day = (daysBetween(s0, t0) + 1).clamp(1, (k['days'] as num).toInt());
     final per = pagesPerDay(k);
     final to = (day * per).clamp(0, pageCount);
     final from = ((day - 1) * per + 1).clamp(0, pageCount);

@@ -13,6 +13,7 @@ import 'hisn.dart';
 import 'plans.dart';
 import 'quran_duas.dart';
 import 'search.dart';
+import '../util/days.dart';
 
 /// A shelf section: title, short description, and its du'as ({title, text, source}).
 typedef LibSection = ({String id, String title, String sub, bool quran, List<Map> items});
@@ -61,7 +62,7 @@ class DuaLibrary {
   static Future<Map> ofTheDay() async {
     final all = [for (final s in await sunnah()) ...s.items];
     final now = DateTime.now();
-    final day = now.difference(DateTime(now.year)).inDays + now.year * 366;
+    final day = dayOfYear(now) + now.year * 366;
     return all[day % all.length];
   }
 

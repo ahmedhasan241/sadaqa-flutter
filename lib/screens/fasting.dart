@@ -147,7 +147,7 @@ class _FastingScreenState extends State<FastingScreen> {
   }
 
   Widget _dayRow(FastDay f, DateTime today) {
-    final diff = f.date.difference(today).inDays;
+    final diff = daysBetween(today, f.date);
     final when = diff == 0 ? 'اليوم' : diff == 1 ? 'غدًا' : 'بعد ${toAr(diff)} أيام';
     final done = log.contains(_key(f.date));
     final no = f.forbidden != null;

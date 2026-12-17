@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../util/search_match.dart';
 import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
+import '../util/days.dart';
 
 String _today() {
   final d = DateTime.now();
@@ -46,7 +47,7 @@ class _DeedsScreenState extends State<DeedsScreen> {
     final words = searchWords(q);
     final items = words.isEmpty ? inTab : inTab.where((d) => matchesAll(searchKey('${d['title']} ${d['reward']} ${d['text']}'), words)).toList();
     final now = DateTime.now();
-    final pick = all.isEmpty ? null : all[(now.difference(DateTime(now.year)).inDays) % all.length];
+    final pick = all.isEmpty ? null : all[dayOfYear(now) % all.length];
     return AppPage(title: 'أعمال بأجور عظيمة', children: [
       HeroBanner(
         kicker: 'من السنة الصحيحة',

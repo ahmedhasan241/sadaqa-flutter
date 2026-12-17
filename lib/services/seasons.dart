@@ -2,14 +2,14 @@ import 'package:hijri/hijri_calendar.dart';
 import '../util/ar.dart';
 import 'store.dart';
 import 'tracker.dart';
+import '../util/days.dart';
+
+export '../util/days.dart' show daysBetween;
 
 /// Seasons of worship worked out on the phone from the Umm al-Qura calendar (same rules as RN
 /// `seasonDates.ts`); the person can shift the Hijri date ±2 days in settings.
 DateTime _mid(DateTime d) => DateTime(d.year, d.month, d.day);
 DateTime _add(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
-// Rounded, not floored: a span over the spring clock change is an hour short of whole days (149 instead of 150
-// days to Eid al-Adha 1448 from 17 December 2026 in Cairo). The site rounds the same way.
-int daysBetween(DateTime a, DateTime b) => (_mid(b).difference(_mid(a)).inMinutes / 1440).round();
 
 ({int d, int m, int y}) hijriOf(DateTime date) {
   final h = HijriCalendar.fromDate(date);

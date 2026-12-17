@@ -22,6 +22,7 @@ import 'kids_tasbih.dart';
 import 'kids_teacher.dart';
 import 'mushaf.dart';
 import 'prophets.dart';
+import '../util/days.dart';
 
 /// «ركن الطفل المسلم»: a playful hub for children (with a parent): «نور» the lantern greets them,
 /// stars add up to levels, and big colourful sections open du'as, manners, short surahs, the pillars,
@@ -187,7 +188,7 @@ class _KidsScreenState extends State<KidsScreen> {
     if (d == null) return const LoadingPage(title: 'ركن الطفل');
     final duas = ((d['duas'] as List?) ?? const []).cast<Map>();
     final now = DateTime.now();
-    final today = duas.isEmpty ? null : duas[now.difference(DateTime(now.year)).inDays % duas.length];
+    final today = duas.isEmpty ? null : duas[dayOfYear(now) % duas.length];
     return AppPage(title: 'ركن الطفل المسلم', children: [
       _Hero(total: total, name: name, onName: _editName, onCertificate: _certificate),
       if (bedtimeDue) FadeIn(child: KidsBedtimeNudge(onTap: () => _open(_sections.firstWhere((s) => s.id == 'bedtime')))),

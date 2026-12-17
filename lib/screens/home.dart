@@ -41,6 +41,7 @@ import 'prayer_guide.dart';
 import 'settings.dart';
 import 'tasbih.dart';
 import 'tracker.dart';
+import '../util/days.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -141,7 +142,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final p = await Tracker.prayedOn(dateKey());
     // Ayah and nasiha of the day.
     final daily = (await Repo.load('daily_ayat'))['DAILY_AYAT'] as List;
-    final doy = DateTime.now().difference(DateTime(DateTime.now().year)).inDays;
+    final doy = dayOfYear(DateTime.now());
     final pick = daily[doy % daily.length] as List;
     final q = await Repo.quran();
     String? text;

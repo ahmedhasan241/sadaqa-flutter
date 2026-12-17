@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/ui.dart';
 import 'mushaf.dart';
+import '../util/days.dart';
 
 const jumuahColors = [Color(0xFF4F6327), Color(0xFF3F501E)];
 
@@ -112,7 +113,7 @@ class _JumuahScreenState extends State<JumuahScreen> {
     final isToday = DateUtils.isSameDay(now, f.date);
     final live = isToday && now.isAfter(start) && now.isBefore(maghrib);
     final (String status, IconData icon) = switch (true) {
-      _ when !isToday => ('الجمعة القادمة بعد ${arCount(f.date.difference(DateTime(now.year, now.month, now.day)).inDays, daysN)}', Icons.event_rounded),
+      _ when !isToday => ('الجمعة القادمة بعد ${arCount(daysBetween(now, f.date), daysN)}', Icons.event_rounded),
       _ when live => ('الآن وقتها — أكثِر من الدعاء، تنتهي بعد ${_inMinutes(maghrib.difference(now))}', Icons.campaign_rounded),
       _ when now.isBefore(start) => ('تبدأ بعد ${_inMinutes(start.difference(now))}', Icons.hourglass_top_rounded),
       _ => ('انتهت لهذا الأسبوع — تقبّل الله دعاءك', Icons.check_circle_rounded),
@@ -165,7 +166,7 @@ class _JumuahScreenState extends State<JumuahScreen> {
     final virtue = d['virtue'] as Map?, warning = d['warning'] as Map?;
     final now = DateTime.now();
     final isFriday = now.weekday == DateTime.friday;
-    final left = friDate.difference(DateTime(now.year, now.month, now.day)).inDays;
+    final left = daysBetween(now, friDate);
     return AppPage(title: 'سنن يوم الجمعة', children: [
       HeroBanner(
         kicker: isFriday ? 'اليوم الجمعة — جمعة مباركة' : (left == 1 ? 'الجمعة غدًا' : 'الجمعة بعد ${arCount(left, daysN)}'),

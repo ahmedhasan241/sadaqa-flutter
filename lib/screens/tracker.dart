@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/motion.dart';
 import '../widgets/ui.dart';
+import '../util/days.dart';
 
 /// «متابعة العبادات»: today's five prayers as a timeline (tap: prayed → in congregation → clear),
 /// the last week, a month calendar coloured by how many prayers each day has, badges earned from the
@@ -76,7 +77,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
       if (n >= 5) {
         full++;
         final d = DateTime.tryParse(k);
-        run = (d != null && prev != null && d.difference(prev).inDays == 1) ? run + 1 : 1;
+        run = (d != null && prev != null && daysBetween(prev, d) == 1) ? run + 1 : 1;
         prev = d;
         best = math.max(best, run);
       } else {

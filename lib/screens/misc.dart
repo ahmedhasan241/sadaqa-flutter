@@ -8,6 +8,7 @@ import '../util/ar.dart';
 import '../widgets/motion.dart';
 import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
+import '../util/days.dart';
 
 // ---------------- Nasiha ----------------
 
@@ -31,7 +32,7 @@ class _NasihaScreenState extends State<NasihaScreen> {
   Widget build(BuildContext context) {
     final topics = <String>{for (final n in all) n['topic'] as String}.toList();
     final list = topic == null ? all : all.where((n) => n['topic'] == topic).toList();
-    final doy = DateTime.now().difference(DateTime(DateTime.now().year)).inDays;
+    final doy = dayOfYear(DateTime.now());
     final today = all.isEmpty ? null : all[doy % all.length];
     return AppPage(title: 'مواعظ ونصائح', children: [
       if (today != null)

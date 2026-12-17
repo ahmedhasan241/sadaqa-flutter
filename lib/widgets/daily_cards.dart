@@ -16,6 +16,7 @@ import '../screens/misc.dart' show NamesScreen;
 import 'motion.dart';
 import 'share_card.dart';
 import 'ui.dart';
+import '../util/days.dart';
 
 /// The cards of the home screen that change every day (v1.36): «وقت مبارك الآن», «اسم الله
 /// اليوم», «هل تعلم؟», «وصية اليوم» (v1.43), «سنة من سنن الله» (v1.44), «عمل اليوم بأجر عظيم» and «دعاء اليوم». Each one loads
@@ -23,7 +24,7 @@ import 'ui.dart';
 
 int _doy([DateTime? d]) {
   final n = d ?? DateTime.now();
-  return n.difference(DateTime(n.year)).inDays;
+  return dayOfYear(n);
 }
 
 /// '#3A86A8' → Color.

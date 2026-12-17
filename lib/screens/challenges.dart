@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/kids_ui.dart';
 import '../widgets/ui.dart';
+import '../util/days.dart';
 
 Color tintOf(String? t) => switch (t) { 'gold' => C.gold, 'rose' => C.rose, 'sky' => C.sky, _ => C.primary };
 Color softOf(String? t) => switch (t) { 'gold' => C.goldSoft, 'rose' => C.roseSoft, 'sky' => C.skySoft, _ => C.primarySoft };
@@ -259,7 +260,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
     DateTime? prev;
     for (final k in sorted) {
       final d = DateTime.parse(k);
-      cur = prev != null && d.difference(prev).inDays == 1 ? cur + 1 : 1;
+      cur = prev != null && daysBetween(prev, d) == 1 ? cur + 1 : 1;
       if (cur > best) best = cur;
       prev = d;
     }

@@ -5,6 +5,7 @@ import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
 import '../widgets/ui.dart';
+import '../util/days.dart';
 
 /// «دعواتي»: the user's own list of du'as — what they keep asking Allah for, for themselves and
 /// for others. Each du'a counts how often it was made, and can be marked «استُجيبت» with the date,
@@ -73,7 +74,7 @@ class _MyDuasScreenState extends State<MyDuasScreen> {
     if (from == null) return 0;
     final a = DateTime.tryParse(from), b = to == null ? DateTime.now() : DateTime.tryParse(to);
     if (a == null || b == null) return 0;
-    return DateTime(b.year, b.month, b.day).difference(DateTime(a.year, a.month, a.day)).inDays;
+    return daysBetween(a, b);
   }
 
   void _prayed(Map<String, dynamic> d) {

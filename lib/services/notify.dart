@@ -17,6 +17,7 @@ import 'settings.dart';
 import 'sounds.dart';
 import 'store.dart';
 import 'tracker.dart';
+import '../util/days.dart';
 
 final _plugin = FlutterLocalNotificationsPlugin();
 const _iosPrayerCategory = 'prayer';
@@ -465,7 +466,7 @@ class Notify {
           dhikrNight: s.dhikrNight,
           now: DateTime.now(),
           dhikrCount: varied.length,
-          dayOffset: DateTime.now().difference(DateTime(DateTime.now().year)).inDays,
+          dayOffset: dayOfYear(DateTime.now()),
           budget: _budget - plan.length,
           keepKinds: native,
           quiet: s.quietHours ? (s.quietFrom, s.quietTo) : null);
@@ -567,7 +568,7 @@ class Notify {
       final at = d.t[annivPrayer];
       if (at == null) continue;
       final (title, body) = anniversaryNote(ofDay);
-      out.add(Planned(at.add(annivAfter), title, body, Ch.nudge, route: '/deceased', id: annivIdBase + d.date.difference(DateTime(2025)).inDays % 50000));
+      out.add(Planned(at.add(annivAfter), title, body, Ch.nudge, route: '/deceased', id: annivIdBase + daysBetween(DateTime(2025), d.date) % 50000));
     }
     return out;
   }
@@ -581,7 +582,7 @@ class Notify {
     return [
       for (final d in days)
         if (d.t[undatedPrayer] case final at?)
-          Planned(at.add(undatedAfter), title, body, Ch.nudge, route: '/deceased', id: undatedIdBase + d.date.difference(DateTime(2025)).inDays % 50000),
+          Planned(at.add(undatedAfter), title, body, Ch.nudge, route: '/deceased', id: undatedIdBase + daysBetween(DateTime(2025), d.date) % 50000),
     ];
   }
 

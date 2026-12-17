@@ -1,6 +1,7 @@
 import '../util/ar.dart';
 import 'prayer.dart';
 import 'settings.dart';
+import '../util/days.dart';
 
 /// Which Android channel (and so which sound) a planned alert uses.
 enum Ch { prayer, nudge, azkar, reminders, alarm }
@@ -22,7 +23,7 @@ class Planned {
 
 /// Ids: prayer alerts are stable so their nudges can be cancelled when the prayer is logged.
 const followUps = 2;
-int _dayNum(String day) => DateTime.parse(day).difference(DateTime(2025)).inDays % 5000;
+int _dayNum(String day) => daysBetween(DateTime(2025), DateTime.parse(day)) % 5000;
 int prayerAlertId(String day, String prayer, [int follow = 0]) => 1000000 + _dayNum(day) * 100 + prayerKeys.indexOf(prayer) * 10 + follow;
 int alarmId(String day, String prayer) => prayer == 'Qiyam' ? prayerAlertId(day, 'Isha', 8) : prayerAlertId(day, prayer, 9);
 const dhikrIdBase = 3000000;
@@ -52,7 +53,7 @@ DateTime _at(DateTime day, String hhmm, [int plus = 0]) {
   return DateTime(day.year, day.month, day.day, int.parse(p[0]), int.parse(p[1]) + plus);
 }
 
-int _dayOfYear(DateTime d) => d.difference(DateTime(d.year)).inDays + 1;
+int _dayOfYear(DateTime d) => dayOfYear(d) + 1;
 
 /// Plans every dated notification for the given days (pure: easy to test, no scheduling here).
 List<Planned> buildSchedule(NotifySettings s, List<PrayerDay> days, DateTime now, Ctx ctx, {List<dynamic> reminders = const [], List<dynamic> nasiha = const []}) {

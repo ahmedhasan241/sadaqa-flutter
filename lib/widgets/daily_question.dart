@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../util/ar.dart';
 import 'motion.dart';
 import 'ui.dart';
+import '../util/days.dart';
 
 /// «سؤال اليوم» on the home screen: one question from the quiz bank per day (the same all day),
 /// answered in place; the answer and a running score are kept (Store `dailyQ`).
@@ -37,7 +38,7 @@ class _DailyQuestionState extends State<DailyQuestion> {
     final saved = Map<String, dynamic>.from(await Store.get<Map>('dailyQ', {}));
     if (!mounted || all.isEmpty) return;
     final now = DateTime.now();
-    final doy = now.difference(DateTime(now.year)).inDays;
+    final doy = dayOfYear(now);
     // A stride that is prime to the bank size walks through every question before repeating.
     final i = (doy * 97 + now.year) % all.length;
     final opts = ((all[i]['options'] as List?) ?? const []).length;
