@@ -480,6 +480,7 @@ const searchPlaces = <(String, String, IconData, String)>[
   ('خطة الحفظ', 'خطه الحفظ كم يوما احتاج لحفظ جزء او القران ورد الحفظ اليومي موعد الختم', Icons.event_available_rounded, '/hifz-plan'),
   ('لحظة سكينة', 'لحظه سكينه تنفس هدوء استرخاء قلق توتر ذكر', Icons.spa_rounded, '/calm'),
   ('وصيتي وحقوقي', 'وصيتي وصيه الوصيه اكتب وصيتك ديون دين ديوني اللي علي اللي ليا امانات امانه حقوق سداد', Icons.history_edu_rounded, '/wasiyya'),
+  ('رفيق السفر', 'سفر السفر مسافر صلاه المسافر قصر القصر جمع الجمع مسافه القصر دعاء السفر اداب السفر رحله', Icons.luggage_rounded, '/safar'),
   ('خلفيات إيمانية', 'خلفيات خلفيه خلفية شاشه القفل الرئيسيه وولبيبر wallpaper صوره للموبايل ايه ذكر', Icons.wallpaper_rounded, '/wallpapers'),
   ('صلة الرحم', 'صله الرحم الاقارب الاهل الوالدين بر اتصال زياره تواصل', Icons.family_restroom_rounded, '/kin'),
   ('رسالة إلى نفسي', 'رساله الى نفسي المستقبل كبسوله زمنيه اكتب لنفسك تفتح بعد سنه', Icons.markunread_mailbox_rounded, '/letters'),

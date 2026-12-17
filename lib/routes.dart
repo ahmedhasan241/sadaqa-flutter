@@ -8,6 +8,7 @@ import 'screens/hifz_tools.dart';
 import 'screens/plan_tools.dart';
 import 'screens/calm_tools.dart';
 import 'screens/wallpapers.dart';
+import 'screens/safar.dart';
 import 'screens/wasiyya.dart';
 import 'screens/kin_tools.dart';
 import 'screens/hisn.dart';
@@ -281,6 +282,7 @@ Widget? routeFor(String path) {
       '/calm' => const CalmScreen(),
       '/wallpapers' => const WallpapersScreen(),
       '/wasiyya' => const WasiyyaScreen(),
+    '/safar' => const SafarScreen(),
       '/blessings' => const BlessingsScreen(),
       '/kin' => const KinScreen(),
       '/letters' => const LettersScreen(),
