@@ -11,6 +11,7 @@ import 'screens/wallpapers.dart';
 import 'screens/janazah.dart';
 import 'screens/mawlud.dart';
 import 'screens/my_day.dart';
+import 'screens/sahw.dart';
 import 'screens/safar.dart';
 import 'screens/wasiyya.dart';
 import 'screens/kin_tools.dart';
@@ -289,6 +290,7 @@ Widget? routeFor(String path) {
     '/my-day' => const MyDayScreen(),
     '/janazah' => const JanazahScreen(),
     '/mawlud' => const MawludScreen(),
+    '/sahw' => const SahwScreen(),
       '/blessings' => const BlessingsScreen(),
       '/kin' => const KinScreen(),
       '/letters' => const LettersScreen(),
