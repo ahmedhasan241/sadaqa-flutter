@@ -366,6 +366,7 @@ const glyphLabels = <String, String>{
   'أوقات الفضل اليوم': 'hourglass',
   'سنن الله': 'hourglass',
   'سنن الله في القرآن': 'hourglass',
+  'يومي مع الصلاة': 'hourglass',
   'آيات الكون في القرآن': 'sun',
   'آيات الكون': 'sun',
   'الوضوء خطوة بخطوة': 'ewer',
