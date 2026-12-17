@@ -11,6 +11,16 @@ import '../widgets/kids_ui.dart';
 import '../widgets/ui.dart';
 import 'family_quiz.dart';
 
+/// v1.62.3 (as on the web): «اسأل صديقًا» sends a question with its four choices, not the answer, and a link that
+/// opens that very question on the website.
+String quizAskText(Map q) => [
+      'سؤال من تطبيق «غَرْس» 🌱',
+      q['q'],
+      for (var i = 0; i < (q['options'] as List).length; i++) '${'أبجد'[i]}) ${q['options'][i]}',
+      'تعرف الإجابة؟ جاوب هنا:',
+      'https://sadaqa-zeta.vercel.app/quiz?q=${Uri.encodeComponent('${q['id']}')}',
+    ].join('\n');
+
 /// v1.62.3 (as on the web): «تحدَّ أصدقاءك» after a round: the score, and a link that opens the same quiz on the
 /// website, where a friend can play it without the app.
 String quizChallengeText(String title, int score, int total, String topic) => [
@@ -57,7 +67,13 @@ class Quiz {
     return (right, s);
   }
 
-  static Map questionOfDay(List all) => all[(DateTime.now().difference(DateTime(2024)).inDays * 13) % all.length];
+  /// v1.62.3: days counted as the website counts them (from 1 January 1970, by this device's date), so the app and the
+  /// site ask the same «سؤال اليوم» and a friend sent there finds the same one.
+  static Map questionOfDay(List all, [DateTime? now]) {
+    final d = now ?? DateTime.now();
+    final day = DateTime.utc(d.year, d.month, d.day).difference(DateTime.utc(1970)).inDays;
+    return all[(day * 13) % all.length];
+  }
 
   static List round(List all, String topic, Map s, [int n = 10]) {
     final pool = [for (final q in all) if (topic == 'all' || q['topic'] == topic) q]..shuffle();
@@ -124,6 +140,10 @@ class _QuizScreenState extends State<QuizScreen> {
             ),
           if (answered && q['explain'] != null) Padding(padding: const EdgeInsets.only(top: S.sm), child: Text(q['explain'], style: mutedStyle.copyWith(fontSize: 14))),
           if (picked == -1) Text('أجبت عن سؤال اليوم — عُد غدًا لسؤال جديد', style: mutedStyle),
+          if (answered) ...[
+            const SizedBox(height: S.sm),
+            AppButton('اسأل صديقًا', icon: Icons.share_rounded, outline: true, onPressed: () => SharePlus.instance.share(ShareParams(text: quizAskText(q)))),
+          ],
         ]),
       ),
       const SectionTitle('اختبر نفسك'),

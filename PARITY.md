@@ -57,6 +57,7 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 ## v1.62.3 (app and web): more, round by round
 
 - «تحدَّ أصدقاءك» after a quiz round shares the score with a link that opens the same quiz on the website (`/quiz/play?topic=…`), so a friend can play it without the app (`quizChallengeText` in both; the app had no share there before). `test/quiz_challenge_test.dart`.
+- «اسأل صديقًا» under «سؤال اليوم» once answered: the question and its four choices (no answer) with a link `/quiz?q=id`; the site shows that question on top as «سؤال أرسله لك صديق», and after it «اسأل صديقًا آخر» (`quizAskText`, `quizById`). The app's «سؤال اليوم» now counts days as the site does (from 1970 by the device's date): on 17 December 2026 the app asked quran-38 and the site quran-53; now both ask the same. Same test file.
 
 ## v1.62.2 (app and web): more, round by round
 

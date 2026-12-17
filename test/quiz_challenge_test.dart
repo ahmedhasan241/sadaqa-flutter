@@ -15,6 +15,24 @@ void main() {
     expect(quizChallengeText('جولة متنوعة', 3, 10, 'all'), endsWith('?topic=all'));
   });
 
+  test('«اسأل صديقًا» sends the question and its choices, not the answer', () {
+    final q = {'id': 'seerah-5', 'q': 'كم كان عمر النبي ﷺ حين بُعث بالرسالة؟', 'options': ['٣٠ سنة', '٣٥ سنة', '٤٠ سنة', '٤٥ سنة'], 'answer': 2, 'explain': 'بُعث وهو ابن أربعين'};
+    final s = quizAskText(q);
+    expect(s, contains('كم كان عمر النبي ﷺ'));
+    expect(s, contains('أ) ٣٠ سنة'));
+    expect(s, contains('د) ٤٥ سنة'));
+    expect(s, isNot(contains('أربعين')), reason: 'no answer and no explanation');
+    expect(s.split('\n').last, 'https://sadaqa-zeta.vercel.app/quiz?q=seerah-5');
+  });
+
+  test('«سؤال اليوم» is the one the website asks on the same day', () {
+    final all = [for (var i = 0; i < 490; i++) {'id': 'q$i'}];
+    // The website: (days since 1 January 1970 by the local date) × 13, over the 490 questions.
+    expect(Quiz.questionOfDay(all, DateTime(2026, 12, 17, 23, 30))['id'], 'q${(20804 * 13) % 490}');
+    expect(Quiz.questionOfDay(all, DateTime(2026, 12, 17, 0, 5)), same(Quiz.questionOfDay(all, DateTime(2026, 12, 17, 23, 59))));
+    expect(Quiz.questionOfDay(all, DateTime(2026, 12, 18)), isNot(same(Quiz.questionOfDay(all, DateTime(2026, 12, 17)))));
+  });
+
   testWidgets('the end of a round has «تحدَّ أصدقاءك»', (t) async {
     SharedPreferences.setMockInitialValues({});
     // Tall, so every answer and button fits: the test font draws each letter as a wide square.
