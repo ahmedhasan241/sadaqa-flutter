@@ -257,6 +257,7 @@ const glyphLabels = <String, String>{
   'صل على النبي ﷺ': 'tasbih',
   'أذكار الصباح': 'sunrise',
   'أذكار الصباح والمساء': 'sunrise',
+  'خلفيات إيمانية': 'sunrise',
   'السنن اليومية': 'sunrise',
   'أذكار المساء': 'crescent',
   'سنن النوم': 'crescent',
