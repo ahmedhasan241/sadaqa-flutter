@@ -264,6 +264,7 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.accessibility_new_rounded, label: 'دليل الصلاة', onTap: () => go(context, const PrayerGuideScreen())),
           Tile(colors: G.night, icon: Icons.mosque_rounded, label: 'صلاة الجنازة', onTap: () => go(context, routeFor('/janazah')!)),
           Tile(colors: G.dusk, icon: Icons.replay_rounded, label: 'سجود السهو', onTap: () => go(context, routeFor('/sahw')!)),
+          Tile(colors: G.dusk, icon: Icons.directions_walk_rounded, label: 'فاتتني ركعة', onTap: () => go(context, routeFor('/masbuq')!)),
           Tile(colors: const [Color(0xFF3F5527), Color(0xFF364820)], icon: Icons.fingerprint_rounded, label: 'المسبحة', onTap: () => go(context, const TasbihScreen())),
           Tile(colors: const [Color(0xFF3F5527), Color(0xFF364820)], icon: Icons.local_library_rounded, label: 'موسوعة الأدعية', onTap: () => go(context, const DuaLibraryScreen())),
           if (androidAlerts) Tile(colors: const [Color(0xFFCF7A4E), Color(0xFF9E4826)], icon: Icons.alarm_rounded, label: 'منبهات الصلاة', onTap: () => go(context, routeFor('/alarms')!)),
