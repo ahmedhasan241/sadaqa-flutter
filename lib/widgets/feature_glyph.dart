@@ -17,6 +17,38 @@ class FeatureGlyph extends StatelessWidget {
       );
 }
 
+/// v1.62.6 «أيقونات بالصور»: the shape as a small full-colour picture (a scene with its own sky or backdrop, light
+/// and shadow), drawn by tool/feature_pictures.mjs into assets/pictures; the tiles show these instead of the flat
+/// shapes, rounded like the old icon squares. The flat shapes stay for banners, wallpapers and the welcome.
+class FeaturePicture extends StatelessWidget {
+  final String name;
+  final double size;
+  const FeaturePicture(this.name, {super.key, required this.size});
+
+  static bool has(String? name) => name != null && featurePictures.contains(name);
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(size * 0.34);
+    // Decoded at the size it is shown, not the file's 192 px.
+    final px = (size * MediaQuery.devicePixelRatioOf(context)).round().clamp(32, 192);
+    return ExcludeSemantics(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(borderRadius: radius, boxShadow: const [BoxShadow(color: Color(0x261D1608), blurRadius: 10, offset: Offset(0, 4))]),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: Image.asset('assets/pictures/$name.webp', width: size, height: size, fit: BoxFit.cover, cacheWidth: px, filterQuality: FilterQuality.medium, gaplessPlayback: true),
+        ),
+      ),
+    );
+  }
+}
+
+/// The shapes that have a picture (tool/feature_pictures.mjs draws every one).
+const featurePictures = {'balloons', 'books', 'bulb', 'calendar', 'clipboard', 'crescent', 'dates', 'ewer', 'hands', 'hourglass', 'house', 'inkwell', 'kaaba', 'lantern', 'mic', 'minaret', 'mosque', 'mushaf', 'openbook', 'palm', 'rug', 'scales', 'screen', 'shield', 'ship', 'sprout', 'sun', 'sunrise', 'tasbih', 'trophy', 'well'};
+
 /// The shape for a tile: by its name for the main features (as the website does), else by its icon; null keeps the icon.
 String? glyphFor({String? label, IconData? icon}) {
   final byName = label == null ? null : glyphLabels[label.replaceAll(RegExp('[\u064B-\u0652\u0670\u0640]'), '').trim()];

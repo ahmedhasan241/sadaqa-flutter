@@ -197,6 +197,7 @@ class IconCircle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final g = glyph ?? glyphFor(icon: icon);
+    if (FeaturePicture.has(g)) return FeaturePicture(g!, size: size); // v1.62.6: the picture, when the shape has one
     final ink = color ?? C.primary;
     return Container(
       width: size,

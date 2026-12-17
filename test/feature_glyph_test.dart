@@ -66,7 +66,24 @@ void main() {
       }
     });
 
-    testWidgets('a tile shows the drawn shape instead of the icon', (t) async {
+    test('every shape has its picture, here and on the website', () {
+      expect(featurePictures, featureGlyphs.keys.toSet());
+      for (final name in featurePictures) {
+        final f = File('assets/pictures/$name.webp');
+        expect(f.existsSync(), isTrue, reason: name);
+        expect(f.lengthSync(), inInclusiveRange(1000, 12000), reason: '$name stays small');
+        final site = File('../sadaqa/assets/pictures/$name.webp');
+        if (site.existsSync()) expect(site.readAsBytesSync(), f.readAsBytesSync(), reason: '$name is the same picture');
+      }
+      final list = File('../sadaqa/src/components/featurePictures.ts');
+      if (list.existsSync()) {
+        for (final name in featurePictures) {
+          expect(list.readAsStringSync(), contains("  $name: require('../../assets/pictures/$name.webp'),"), reason: name);
+        }
+      }
+    });
+
+    testWidgets('a tile shows the picture instead of the icon', (t) async {
       await t.pumpWidget(MaterialApp(
         home: Scaffold(
           body: Row(children: [
@@ -76,7 +93,8 @@ void main() {
         ),
       ));
       await t.pump(const Duration(seconds: 1));
-      expect(find.byWidgetPredicate((w) => w is FeatureGlyph && w.name == 'kaaba'), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is FeaturePicture && w.name == 'kaaba'), findsOneWidget);
+      expect(find.byType(Image), findsOneWidget);
       expect(find.byIcon(Icons.explore_rounded), findsNothing);
       expect(find.byIcon(Icons.settings_rounded), findsOneWidget, reason: 'no shape for it, so the icon stays');
     });

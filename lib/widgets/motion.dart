@@ -496,7 +496,11 @@ class GradientIcon extends StatelessWidget {
   final String? glyph;
   const GradientIcon(this.icon, this.colors, {super.key, this.size = 50, this.glyph});
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) {
+    // v1.62.6: a shape that has a picture shows the picture instead of the gradient square.
+    final pic = glyph ?? glyphFor(icon: icon);
+    if (FeaturePicture.has(pic)) return FeaturePicture(pic!, size: size);
+    return Container(
         width: size,
         height: size,
         decoration: BoxDecoration(
@@ -510,4 +514,5 @@ class GradientIcon extends StatelessWidget {
           null => Icon(icon, color: Colors.white, size: size * 0.46),
         },
       );
+  }
 }

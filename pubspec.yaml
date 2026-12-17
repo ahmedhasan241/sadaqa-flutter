@@ -82,6 +82,7 @@ flutter:
     - assets/data/
     - assets/sounds/
     - assets/images/
+    - assets/pictures/
   fonts:
     - family: Cairo
       fonts:
