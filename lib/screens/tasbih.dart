@@ -5,11 +5,12 @@ import '../data/repo.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../widgets/misbaha.dart';
 import '../widgets/ui.dart';
 
 String _day(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-/// Digital tasbih: tap the big circle; vibrates at the end of each round. The count of each dhikr
+/// Digital tasbih: tap the misbaha or pull its beads round ([Misbaha]); vibrates at the end of each round. The count of each dhikr
 /// is kept when you leave, your own adhkar can be added, and the totals of today and of the last
 /// week are shown. Stored in Store `tasbih2` (plus the old `tasbihTotal`).
 class TasbihScreen extends StatefulWidget {
@@ -143,7 +144,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final progress = (count % target) / target;
+    final shown = count > 0 && count % target == 0 ? target : count % target;
     final rounds = count ~/ target;
     final now = DateTime.now();
     final week = [for (var i = 6; i >= 0; i--) now.subtract(Duration(days: i))];
@@ -227,58 +228,49 @@ class _TasbihScreenState extends State<TasbihScreen> {
             textAlign: TextAlign.center,
             style: serifStyle.copyWith(fontSize: 28, color: C.primary),
           ),
+        // v1.62.6: a real misbaha: tap it, or pull the beads round with a finger.
         Center(
-          child: GestureDetector(
-            onTap: _tap,
-            child: SizedBox(
-              width: 260,
-              height: 260,
-              child: Stack(
+          child: Misbaha(
+            count: count,
+            onBead: _tap,
+            progress: shown / target,
+            semanticsLabel: 'سبّح، العدد ${toAr(shown)} من ${toAr(target)}',
+            child: IgnorePointer(
+              child: Container(
+                width: 160,
+                height: 160,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(colors: G.primary),
+                  shape: BoxShape.circle,
+                  boxShadow: C.dark ? null : raisedShadow,
+                ),
                 alignment: Alignment.center,
-                children: [
-                  SizedBox.expand(
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(end: progress),
-                      duration: const Duration(milliseconds: 180),
-                      builder: (_, v, _) => CircularProgressIndicator(value: v, strokeWidth: 10, strokeCap: StrokeCap.round, color: C.gold, backgroundColor: C.goldSoft),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Each bead bumps the number (and a full round pops bigger).
+                    TweenAnimationBuilder<double>(
+                      key: ValueKey(count),
+                      tween: Tween(begin: count > 0 && count % target == 0 ? 1.35 : 1.15, end: 1),
+                      duration: const Duration(milliseconds: 260),
+                      curve: Curves.easeOutBack,
+                      builder: (_, s, child) => Transform.scale(scale: s, child: child),
+                      child: Text(
+                        toAr(shown),
+                        style: const TextStyle(color: Colors.white, fontSize: 50, fontWeight: FontWeight.w700, height: 1.15),
+                      ),
                     ),
-                  ),
-                  Container(
-                    width: 216,
-                    height: 216,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(colors: G.primary),
-                      shape: BoxShape.circle,
-                      boxShadow: C.dark ? null : raisedShadow,
+                    Text(
+                      rounds > 0 ? 'الدورة ${toAr(rounds + (count % target == 0 ? 0 : 1))}، المجموع ${toAr(count)}' : 'من ${toAr(target)}',
+                      style: const TextStyle(color: C.onPrimaryMuted, fontSize: 12),
                     ),
-                    alignment: Alignment.center,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Each tap bumps the number (and a full round pops bigger).
-                        TweenAnimationBuilder<double>(
-                          key: ValueKey(count),
-                          tween: Tween(begin: count > 0 && count % target == 0 ? 1.35 : 1.15, end: 1),
-                          duration: const Duration(milliseconds: 260),
-                          curve: Curves.easeOutBack,
-                          builder: (_, s, child) => Transform.scale(scale: s, child: child),
-                          child: Text(
-                            toAr(count % target == 0 && count > 0 ? target : count % target),
-                            style: const TextStyle(color: Colors.white, fontSize: 58, fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                        Text(
-                          rounds > 0 ? 'الدورة ${toAr(rounds + (count % target == 0 ? 0 : 1))}، المجموع ${toAr(count)}' : 'اضغط للتسبيح',
-                          style: const TextStyle(color: C.onPrimaryMuted, fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         ),
+        Text('اضغط على المسبحة أو اسحب حبّاتها بإصبعك', textAlign: TextAlign.center, style: mutedStyle.copyWith(fontSize: 12.5)),
         AppButton(
           'تصفير هذا الذكر',
           outline: true,

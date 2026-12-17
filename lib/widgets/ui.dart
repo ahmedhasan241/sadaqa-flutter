@@ -193,11 +193,15 @@ class IconCircle extends StatelessWidget {
 
   /// v1.62.3: the real-shape drawing to show instead of [icon] (see [glyphFor]); by default the one for the icon.
   final String? glyph;
-  const IconCircle(this.icon, {super.key, this.size = 44, this.color, this.bg, this.glyph});
+
+  /// v1.62.6: a tile's press (0 → 1), played by the picture as a gleam and a hop.
+  final Animation<double>? pulse;
+  const IconCircle(this.icon, {super.key, this.size = 44, this.color, this.bg, this.glyph, this.pulse});
   @override
   Widget build(BuildContext context) {
     final g = glyph ?? glyphFor(icon: icon);
-    if (FeaturePicture.has(g)) return FeaturePicture(g!, size: size); // v1.62.6: the picture, when the shape has one
+    // v1.62.6: the picture, when the shape has one; greyed out where the muted colour marks a feature switched off.
+    if (FeaturePicture.has(g)) return FeaturePicture(g!, size: size, pulse: pulse, dimmed: color == C.muted);
     final ink = color ?? C.primary;
     return Container(
       width: size,
@@ -279,7 +283,10 @@ class _TileState extends State<Tile> with SingleTickerProviderStateMixin {
     final panel = _TilePanel.of(context);
     if (panel != null) return _flat(context, panel.columns);
     final g = glyphFor(label: widget.label, icon: widget.icon);
-    final icon = widget.colors != null ? GradientIcon(widget.icon, widget.colors!, size: 44, glyph: g) : IconCircle(widget.icon, color: widget.tint, bg: widget.bg, glyph: g);
+    final pic = FeaturePicture.has(g);
+    final icon = widget.colors != null
+        ? GradientIcon(widget.icon, widget.colors!, size: 44, glyph: g, pulse: pic ? w : null)
+        : IconCircle(widget.icon, color: widget.tint, bg: widget.bg, glyph: g, pulse: pic ? w : null);
     // Every tile has the same shape: the icon at a fixed spot on top and a one-line label (a long
     // one shrinks to fit rather than wrapping), so icons and labels line up across the grid.
     const fontSize = 12.5, lineHeight = 1.45;
@@ -290,7 +297,7 @@ class _TileState extends State<Tile> with SingleTickerProviderStateMixin {
       onTap: _tap,
       padding: const EdgeInsets.fromLTRB(S.xs, S.md + 2, S.xs, S.md),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        _wiggle(icon),
+        pic ? icon : _wiggle(icon),
         const SizedBox(height: S.sm),
         SizedBox(
           height: labelBox,
@@ -314,7 +321,10 @@ class _TileState extends State<Tile> with SingleTickerProviderStateMixin {
   Widget _flat(BuildContext context, int columns) {
     final size = columns >= 4 ? 46.0 : 52.0;
     final g = glyphFor(label: widget.label, icon: widget.icon);
-    final icon = widget.colors != null ? GradientIcon(widget.icon, widget.colors!, size: size, glyph: g) : IconCircle(widget.icon, size: size, color: widget.tint, bg: widget.bg, glyph: g);
+    final pic = FeaturePicture.has(g);
+    final icon = widget.colors != null
+        ? GradientIcon(widget.icon, widget.colors!, size: size, glyph: g, pulse: pic ? w : null)
+        : IconCircle(widget.icon, size: size, color: widget.tint, bg: widget.bg, glyph: g, pulse: pic ? w : null);
     const fontSize = 12.0, lineHeight = 1.45;
     final labelBox = MediaQuery.textScalerOf(context).scale(fontSize) * lineHeight + 2;
     return Listener(
@@ -332,7 +342,7 @@ class _TileState extends State<Tile> with SingleTickerProviderStateMixin {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(2, S.sm, 2, S.sm - 2),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                _wiggle(icon),
+                pic ? icon : _wiggle(icon),
                 const SizedBox(height: S.sm - 1),
                 SizedBox(
                   height: labelBox,

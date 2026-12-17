@@ -1014,7 +1014,7 @@ class _DuoCard extends StatelessWidget {
         padding: const EdgeInsets.all(S.md),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            GradientIcon(icon, colors, size: 40),
+            GradientIcon(icon, colors, size: 40, glyph: glyphFor(label: title, icon: icon)),
             const Spacer(),
             if (!done) Pulse(child: Container(width: 9, height: 9, decoration: BoxDecoration(color: C.gold, shape: BoxShape.circle))),
           ]),

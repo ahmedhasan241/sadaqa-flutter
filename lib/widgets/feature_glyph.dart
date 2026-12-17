@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'feature_glyph_data.dart';
+import 'feature_picture_data.dart';
 
 /// v1.62.3 «أيقونات حقيقية»: a feature's icon drawn as the real thing (a mosque, the Kaaba, a mushaf on its stand,
 /// prayer beads…), in two tones: [color] and [accent]. The shapes come from tool/feature_glyphs.mjs, which also
@@ -17,41 +18,153 @@ class FeatureGlyph extends StatelessWidget {
       );
 }
 
-/// v1.62.6 «أيقونات بالصور»: the shape as a small full-colour picture (a scene with its own sky or backdrop, light
-/// and shadow), drawn by tool/feature_pictures.mjs into assets/pictures; the tiles show these instead of the flat
-/// shapes, rounded like the old icon squares. The flat shapes stay for banners, wallpapers and the welcome.
-class FeaturePicture extends StatelessWidget {
+/// v1.62.6 «صور تفاعلية»: the feature as a small full-colour picture (a scene with its own sky or backdrop, light
+/// and shadow), drawn by tool/feature_pictures.mjs into assets/pictures; tiles and icon squares show these instead
+/// of icons, rounded like the old squares. The flat shapes stay for banners, wallpapers and the welcome.
+///
+/// It answers a touch: it leans toward the finger and sinks a little, a gleam of light crosses it, and it springs
+/// back when let go. Nothing runs until it is touched. [pulse] (a tile's press, 0 → 1) plays the gleam and a small
+/// hop for a touch anywhere on the tile. [dimmed] greys it out for a feature that is switched off.
+class FeaturePicture extends StatefulWidget {
   final String name;
   final double size;
-  const FeaturePicture(this.name, {super.key, required this.size});
+  final Animation<double>? pulse;
+  final bool dimmed;
+  const FeaturePicture(this.name, {super.key, required this.size, this.pulse, this.dimmed = false});
 
   static bool has(String? name) => name != null && featurePictures.contains(name);
 
   @override
+  State<FeaturePicture> createState() => _FeaturePictureState();
+}
+
+class _FeaturePictureState extends State<FeaturePicture> with TickerProviderStateMixin {
+  // Made on the first touch: most pictures on a screen are never touched.
+  AnimationController? _press, _gleam;
+  Offset _lean = Offset.zero; // where the finger is, −1 … 1 on each axis
+
+  static const _grey = ColorFilter.matrix([
+    0.2126, 0.7152, 0.0722, 0, 0, //
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0, 0, 0, 0.55, 0,
+  ]);
+
+  @override
+  void dispose() {
+    _press?.dispose();
+    _gleam?.dispose();
+    super.dispose();
+  }
+
+  bool get _still => MediaQuery.disableAnimationsOf(context);
+
+  void _aim(Offset local) {
+    final half = widget.size / 2;
+    _lean = Offset(((local.dx - half) / half).clamp(-1.0, 1.0), ((local.dy - half) / half).clamp(-1.0, 1.0));
+  }
+
+  void _down(PointerDownEvent e) {
+    if (_still) return;
+    _aim(e.localPosition);
+    (_press ??= AnimationController(vsync: this, duration: const Duration(milliseconds: 140))..addListener(_tick)).forward();
+    if (widget.pulse == null) (_gleam ??= AnimationController(vsync: this, duration: const Duration(milliseconds: 700))..addListener(_tick)).forward(from: 0);
+  }
+
+  void _move(PointerMoveEvent e) {
+    if (_press == null || _press!.value == 0) return;
+    setState(() => _aim(e.localPosition));
+  }
+
+  void _up(PointerEvent _) => _press?.animateBack(0, duration: const Duration(milliseconds: 650), curve: Curves.elasticOut);
+
+  void _tick() => setState(() {});
+
+  @override
   Widget build(BuildContext context) {
+    final size = widget.size;
     final radius = BorderRadius.circular(size * 0.34);
     // Decoded at the size it is shown, not the file's 192 px.
     final px = (size * MediaQuery.devicePixelRatioOf(context)).round().clamp(32, 192);
+    Widget picture = Image.asset('assets/pictures/${widget.name}.webp', width: size, height: size, fit: BoxFit.cover, cacheWidth: px, filterQuality: FilterQuality.medium, gaplessPlayback: true);
+    if (widget.dimmed) picture = ColorFiltered(colorFilter: _grey, child: picture);
+    final gleam = widget.pulse ?? _gleam;
+    final card = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(borderRadius: radius, boxShadow: widget.dimmed ? null : const [BoxShadow(color: Color(0x261D1608), blurRadius: 10, offset: Offset(0, 4))]),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: gleam == null
+            ? picture
+            : Stack(fit: StackFit.expand, children: [
+                picture,
+                IgnorePointer(child: AnimatedBuilder(animation: gleam, builder: (_, _) => _Gleam(gleam.value))),
+              ]),
+      ),
+    );
+    final pulse = widget.pulse;
     return ExcludeSemantics(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(borderRadius: radius, boxShadow: const [BoxShadow(color: Color(0x261D1608), blurRadius: 10, offset: Offset(0, 4))]),
-        child: ClipRRect(
-          borderRadius: radius,
-          child: Image.asset('assets/pictures/$name.webp', width: size, height: size, fit: BoxFit.cover, cacheWidth: px, filterQuality: FilterQuality.medium, gaplessPlayback: true),
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: _down,
+        onPointerMove: _move,
+        onPointerUp: _up,
+        onPointerCancel: _up,
+        child: AnimatedBuilder(
+          animation: Listenable.merge([?pulse]),
+          builder: (_, child) {
+            final p = _press?.value ?? 0; // overshoots below 0 on the way back: a little pop
+            // A tile's press: a short hop up and back.
+            final t = pulse?.value ?? 0;
+            final hop = t == 0 || t == 1 ? 0.0 : -math.sin(t * math.pi) * size * 0.08;
+            final m = Matrix4.identity()
+              ..setEntry(3, 2, 0.0018)
+              ..translateByDouble(0, hop, 0, 1)
+              // The finger's side sinks away from the eye.
+              ..rotateX(_lean.dy * 0.32 * p)
+              ..rotateY(-_lean.dx * 0.32 * p)
+              ..scaleByDouble(1 - 0.07 * p, 1 - 0.07 * p, 1, 1);
+            return Transform(alignment: Alignment.center, transform: m, child: child);
+          },
+          child: card,
         ),
       ),
     );
   }
 }
 
-/// The shapes that have a picture (tool/feature_pictures.mjs draws every one).
-const featurePictures = {'balloons', 'books', 'bulb', 'calendar', 'clipboard', 'crescent', 'dates', 'ewer', 'hands', 'hourglass', 'house', 'inkwell', 'kaaba', 'lantern', 'mic', 'minaret', 'mosque', 'mushaf', 'openbook', 'palm', 'rug', 'scales', 'screen', 'shield', 'ship', 'sprout', 'sun', 'sunrise', 'tasbih', 'trophy', 'well'};
+/// A band of light crossing the picture from the top corner to the bottom one as [t] goes 0 → 1.
+class _Gleam extends StatelessWidget {
+  final double t;
+  const _Gleam(this.t);
+
+  @override
+  Widget build(BuildContext context) {
+    if (t <= 0 || t >= 1) return const SizedBox.expand();
+    final at = -0.25 + Curves.easeOut.transform(t) * 1.5;
+    double s(double v) => v.clamp(0.0, 1.0);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: const [Color(0x00FFFFFF), Color(0x99FFFFFF), Color(0x00FFFFFF)],
+          stops: [s(at - 0.16), s(at), s(at + 0.16)],
+        ),
+      ),
+    );
+  }
+}
 
 /// The shape for a tile: by its name for the main features (as the website does), else by its icon; null keeps the icon.
 String? glyphFor({String? label, IconData? icon}) {
-  final byName = label == null ? null : glyphLabels[label.replaceAll(RegExp('[\u064B-\u0652\u0670\u0640]'), '').trim()];
+  String? byName;
+  if (label != null) {
+    final l = label.replaceAll(RegExp('[\u064B-\u0652\u0670\u0640]'), '').trim();
+    // A live count after the name («صلواتي ٣/٥») does not change which feature it is.
+    byName = glyphLabels[l] ?? glyphLabels[l.replaceFirst(RegExp(r'\s*[0-9\u0660-\u0669]+\s*/\s*[0-9\u0660-\u0669]+$'), '')];
+  }
   return byName ?? (icon == null ? null : glyphAppIcons[icon]);
 }
 

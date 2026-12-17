@@ -1,8 +1,10 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadaqa_flutter/theme.dart';
 import 'package:sadaqa_flutter/widgets/feature_glyph.dart';
 import 'package:sadaqa_flutter/widgets/feature_glyph_data.dart';
+import 'package:sadaqa_flutter/widgets/feature_picture_data.dart';
 import 'package:sadaqa_flutter/widgets/intro.dart';
 import 'package:sadaqa_flutter/widgets/ui.dart';
 
@@ -44,13 +46,17 @@ void main() {
       expect(glyphFor(label: 'صلة الرحم'), 'house');
       expect(glyphFor(label: 'أعمالٌ يجري أجرها'), 'well');
       expect(glyphFor(label: 'شيء آخر', icon: Icons.mosque_rounded), 'mosque');
-      expect(glyphFor(label: 'شيء آخر', icon: Icons.settings_rounded), isNull);
+      expect(glyphFor(label: 'شيء آخر', icon: Icons.settings_rounded), 'gear');
+      expect(glyphFor(label: 'شيء آخر', icon: Icons.arrow_back_rounded), isNull, reason: 'controls keep their icon');
+      expect(glyphFor(label: 'اختبار السور'), 'quizgold');
+      expect(glyphFor(label: 'دقّتي في الاختبارات'), 'pie');
+      expect(glyphFor(label: 'حيوانات في القرآن'), 'camel');
       expect(glyphFor(), isNull);
     });
 
     test('every name and icon points at a shape that exists', () {
       for (final g in [...glyphLabels.values, ...glyphAppIcons.values]) {
-        expect(featureGlyphs.containsKey(g), isTrue, reason: g);
+        expect(featureGlyphs.containsKey(g) || featurePictures.contains(g), isTrue, reason: g);
       }
     });
 
@@ -67,7 +73,8 @@ void main() {
     });
 
     test('every shape has its picture, here and on the website', () {
-      expect(featurePictures, featureGlyphs.keys.toSet());
+      expect(featurePictures.containsAll(featureGlyphs.keys), isTrue, reason: 'every flat shape has a picture too');
+      expect(featurePictures.containsAll({...glyphLabels.values, ...glyphAppIcons.values}), isTrue, reason: 'every name and icon lands on a picture');
       for (final name in featurePictures) {
         final f = File('assets/pictures/$name.webp');
         expect(f.existsSync(), isTrue, reason: name);
@@ -88,7 +95,7 @@ void main() {
         home: Scaffold(
           body: Row(children: [
             Expanded(child: Tile(icon: Icons.explore_rounded, label: 'القبلة', onTap: () {})),
-            Expanded(child: Tile(icon: Icons.settings_rounded, label: 'الإعدادات', onTap: () {})),
+            Expanded(child: Tile(icon: Icons.arrow_back_rounded, label: 'رجوع', onTap: () {})),
           ]),
         ),
       ));
@@ -96,7 +103,39 @@ void main() {
       expect(find.byWidgetPredicate((w) => w is FeaturePicture && w.name == 'kaaba'), findsOneWidget);
       expect(find.byType(Image), findsOneWidget);
       expect(find.byIcon(Icons.explore_rounded), findsNothing);
-      expect(find.byIcon(Icons.settings_rounded), findsOneWidget, reason: 'no shape for it, so the icon stays');
+      expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget, reason: 'a control keeps its icon');
+    });
+
+    testWidgets('the picture answers a touch and settles back', (t) async {
+      var taps = 0;
+      await t.pumpWidget(MaterialApp(
+        home: Scaffold(body: Center(child: SizedBox(width: 120, child: Tile(icon: Icons.explore_rounded, label: 'القبلة', onTap: () => taps++)))),
+      ));
+      await t.pump(const Duration(seconds: 1));
+      // Leaning turns it (entries 0,2 and 1,2) and sinking shrinks it (0,0); at rest only the perspective is set.
+      bool leaning() {
+        final m = t.widget<Transform>(find.descendant(of: find.byType(FeaturePicture), matching: find.byType(Transform)).first).transform;
+        return (m.entry(0, 0) - 1).abs() > 0.001 || m.entry(0, 2).abs() > 0.001 || m.entry(1, 2).abs() > 0.001;
+      }
+      expect(leaning(), isFalse, reason: 'still until touched');
+      final pic = find.byType(FeaturePicture);
+      final g = await t.startGesture(t.getCenter(pic) - const Offset(12, 12));
+      await t.pump(); // the animation starts on the next frame
+      await t.pump(const Duration(milliseconds: 200));
+      expect(leaning(), isTrue, reason: 'it leans toward the finger');
+      expect(find.byType(DecoratedBox).evaluate().any((e) => (e.widget as DecoratedBox).decoration is BoxDecoration && ((e.widget as DecoratedBox).decoration as BoxDecoration).gradient is LinearGradient), isTrue, reason: 'a gleam crosses it');
+      await g.up();
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      expect(leaning(), isFalse, reason: 'and settles back');
+      expect(taps, 1, reason: 'the tile still opens');
+    });
+
+    testWidgets('a switched-off feature shows its picture greyed out', (t) async {
+      await t.pumpWidget(MaterialApp(home: Scaffold(body: IconCircle(Icons.alarm_rounded, color: C.muted))));
+      await t.pump();
+      expect(find.byWidgetPredicate((w) => w is FeaturePicture && w.name == 'bell' && w.dimmed), findsOneWidget);
+      expect(find.byType(ColorFiltered), findsOneWidget);
     });
   });
 

@@ -3,8 +3,9 @@
  * with its own sky or backdrop, light from the top left and soft shadows (a white mosque under a golden dome, the
  * Kaaba on its marble floor, a green mushaf…). Never people or faces. One source for the app and the website:
  *
- *   node tool/feature_pictures.mjs              writes assets/pictures/<name>.webp here and in ../sadaqa, and the site's
- *                                               list of them (src/components/featurePictures.ts)
+ *   node tool/feature_pictures.mjs              writes assets/pictures/<name>.webp here and in ../sadaqa, and the list of
+ *                                               them for each (lib/widgets/feature_picture_data.dart,
+ *                                               ../sadaqa/src/components/featurePictures.ts)
  *   node tool/feature_pictures.mjs --sheet F    also writes a contact sheet PNG to F (large and at tile size)
  *
  * The pictures are square; the app and the site round their corners like the old icon squares.
@@ -40,6 +41,11 @@ function picture(draw) {
     blur(sd) {
       const i = id();
       defs.push(`<filter id="${i}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${sd}"/></filter>`);
+      return `url(#${i})`;
+    },
+    clip(content) {
+      const i = id();
+      defs.push(`<clipPath id="${i}">${content}</clipPath>`);
       return `url(#${i})`;
     },
     mask(content) {
@@ -95,6 +101,17 @@ const octo = (cx, cy, r) => {
   };
   return sq(Math.PI / 4) + sq(0);
 };
+/** A cog: `teeth` flat-topped teeth between radius r and R. */
+const gearPath = (cx, cy, R, r, teeth) => {
+  let d = '';
+  const step = (2 * Math.PI) / teeth;
+  const pt = (rad, a) => `${r2(cx + Math.cos(a) * rad)} ${r2(cy + Math.sin(a) * rad)}`;
+  for (let k = 0; k < teeth; k++) {
+    const a = k * step;
+    d += `${k ? 'L' : 'M'}${pt(r, a)}L${pt(R, a + step * 0.12)}L${pt(R, a + step * 0.42)}L${pt(r, a + step * 0.54)}`;
+  }
+  return d + 'Z';
+};
 const minaret = (h, x, top, bottom, w = 20) => {
   const c = x + w / 2;
   return `<rect x="${x}" y="${top}" width="${w}" height="${bottom - top}" fill="${h.lin([[0, '#FFFFFF'], [1, '#D8CDB8']], 0, 0, 1, 0)}" ${EDGE}/>
@@ -104,6 +121,18 @@ const minaret = (h, x, top, bottom, w = 20) => {
     <circle cx="${c}" cy="${top - 31}" r="3.5" fill="${gold(h)}"/>
     <path d="${arch(c - 3, top + 22, 6, 12)}" fill="#3E8B86"/>`;
 };
+
+const quizCard = (h, bg, main, side, mark) => `${sky(h, bg[0], bg[1])}${light(h)}
+  ${shadow(h, 120, 218, 76, 8)}
+  <path d="M168 36H220A16 16 0 0 1 236 52V92A16 16 0 0 1 220 108H214L216 124L198 108H168Z" fill="${h.lin([[0, side[0]], [1, side[1]]])}" ${EDGE}/>
+  <circle cx="190" cy="72" r="5" fill="#FFFFFF"/><circle cx="206" cy="72" r="5" fill="#FFFFFF"/><circle cx="222" cy="72" r="5" fill="#FFFFFF"/>
+  <path d="M44 56H168A22 22 0 0 1 190 78V156A22 22 0 0 1 168 178H108L72 210L78 178H44A22 22 0 0 1 22 156V78A22 22 0 0 1 44 56Z" fill="${h.lin([[0, main[0]], [1, main[1]]], 0, 0, 1, 1)}" ${EDGE}/>
+  <path d="M36 70C44 64 60 62 80 62" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity=".35"/>
+  <g transform="translate(212 0) scale(-1 1)">
+    <path d="M82 98C82 80 92 70 108 70C124 70 132 80 132 92C132 106 122 112 114 118C108 122 106 128 106 138" stroke="${mark ?? gold(h)}" stroke-width="16" stroke-linecap="round" fill="none"/>
+    <circle cx="106" cy="160" r="10" fill="${mark ?? '#F2C14E'}"/>
+  </g>`;
+
 
 // ── The pictures ─────────────────────────────────────────────────────────────────────────────────────────────
 export const PICTURES = {
@@ -458,6 +487,282 @@ export const PICTURES = {
     <circle cx="84" cy="170" r="5" fill="#FBEFD8"/><circle cx="112" cy="170" r="5" fill="#FBEFD8"/><circle cx="140" cy="170" r="5" fill="#FBEFD8"/><circle cx="168" cy="170" r="5" fill="#FBEFD8"/>
     <path d="M0 214C34 204 54 218 90 210C126 202 150 218 186 210C216 204 236 214 256 208V256H0Z" fill="${h.lin([[0, '#6CC0E6'], [1, '#2E86B0']])}" opacity=".9"/>
     <path d="M20 222C40 216 56 224 76 220M150 226C170 220 186 228 206 224" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".6" fill="none"/>`,
+
+  // ── Round two: a picture for every feature, so no tile keeps a plain icon ──────────────────────────────────
+  heart: (h) => `${sky(h, '#FFE4E6', '#FFF6EF')}${light(h)}
+    <circle cx="128" cy="124" r="100" fill="${h.rad([[0, '#FFB3BE', 0.55], [1, '#FFB3BE', 0]])}"/>
+    ${sparkle(56, 62, 9, '#FFFFFF')}${sparkle(204, 70, 7, '#FFFFFF')}${sparkle(200, 192, 6, '#F28C9C')}
+    ${shadow(h, 128, 216, 62, 8)}
+    <path d="M128 208C98 186 42 150 42 100C42 70 64 50 90 50C106 50 120 58 128 72C136 58 150 50 166 50C192 50 214 70 214 100C214 150 158 186 128 208Z" fill="${h.rad([[0, '#FF9AA8'], [0.55, '#E23A52'], [1, '#A3162E']], 0.34, 0.3, 0.8)}" ${EDGE}/>
+    <path d="M70 86C74 72 86 64 100 64" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" fill="none" opacity=".6"/>`,
+
+  quiz: (h) => quizCard(h, ['#DFF1EC', '#FBF8EE'], ['#3AA58A', '#17654F'], ['#F7D37A', '#D9A033']),
+  quizgold: (h) => quizCard(h, ['#FBF0D6', '#FBF8EE'], ['#E9A93A', '#A8641A'], ['#7FC6EC', '#2E86B0'], '#FFF8E6'),
+  quizred: (h) => quizCard(h, ['#FBE6E6', '#FBF8EE'], ['#D9545A', '#8E2430'], ['#9AD8A8', '#2F8A5C']),
+
+  chart: (h) => `${sky(h, '#E4EEF8', '#FBF8F1')}${light(h)}
+    ${shadow(h, 128, 218, 88, 8)}
+    <rect x="40" y="48" width="176" height="166" rx="18" fill="${h.lin([[0, '#FFFFFF'], [1, '#EEE8DC']])}" ${EDGE}/>
+    <path d="M60 92H196M60 128H196M60 164H196" stroke="#E4DDD0" stroke-width="2"/>
+    <path d="M58 198H198" stroke="#CFC6B4" stroke-width="3" stroke-linecap="round"/>
+    <rect x="68" y="150" width="28" height="48" rx="6" fill="${h.lin([[0, '#5BB3D4'], [1, '#2D6E8E']])}"/>
+    <rect x="114" y="116" width="28" height="82" rx="6" fill="${h.lin([[0, '#F7D37A'], [1, '#D9A033']])}"/>
+    <rect x="160" y="80" width="28" height="118" rx="6" fill="${h.lin([[0, '#5FC08A'], [1, '#2F8A5C']])}"/>
+    <path d="M64 136L106 104L136 116L182 66" stroke="#D9473A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M166 60L192 56L188 82Z" fill="#D9473A"/>`,
+
+  star: (h) => `${sky(h, '#DCE4FA', '#F8F5FC')}${light(h, 0.3)}
+    <circle cx="128" cy="124" r="100" fill="${h.rad([[0, '#FFE7A0', 0.6], [1, '#FFE7A0', 0]])}"/>
+    ${sparkle(50, 60, 10, '#F2C14E')}${sparkle(208, 64, 7, '#F2C14E')}${sparkle(206, 196, 8, '#FFFFFF')}${sparkle(52, 190, 6, '#FFFFFF')}
+    ${shadow(h, 128, 218, 58, 7)}
+    <path d="${starPath(128, 126, 88, 0.48)}" fill="${h.rad([[0, '#FFF6CF'], [0.5, '#F5C94F'], [1, '#C8871C']], 0.38, 0.32, 0.78)}" ${EDGE}/>
+    <path d="M100 96L118 74" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" opacity=".55"/>`,
+
+  medallion: (h) => `${sky(h, '#0F4C4A', '#23807A')}
+    <circle cx="128" cy="128" r="110" fill="${h.rad([[0, '#FFE7A0', 0.35], [1, '#FFE7A0', 0]])}"/>
+    ${sparkle(40, 44, 7, '#FFE9B0')}${sparkle(220, 214, 6, '#FFE9B0')}
+    <path d="${octo(128, 128, 96)}" fill="${gold(h)}" ${EDGE}/>
+    <circle cx="128" cy="128" r="66" fill="${h.rad([[0, '#1E7D72'], [1, '#0E4A44']], 0.4, 0.35, 0.75)}"/>
+    <circle cx="128" cy="128" r="66" fill="none" stroke="#F2C14E" stroke-width="3"/>
+    <path d="${octo(128, 128, 46)}" fill="none" stroke="#F2C14E" stroke-width="3.5"/>
+    <path d="${starPath(128, 128, 22, 0.5, 8)}" fill="#F7D37A"/>
+    ${Array.from({ length: 8 }, (_, k) => {
+      const a = (k * Math.PI) / 4 + Math.PI / 8;
+      return `<circle cx="${r2(128 + Math.cos(a) * 56)}" cy="${r2(128 + Math.sin(a) * 56)}" r="4" fill="#F7D37A"/>`;
+    }).join('')}`,
+
+  search: (h) => `${sky(h, '#E6F0F7', '#FBF7EE')}${light(h)}
+    ${shadow(h, 124, 218, 88, 8)}
+    <rect x="40" y="44" width="132" height="170" rx="12" fill="${h.lin([[0, '#FFFFFF'], [1, '#EEE6D4']])}" ${EDGE}/>
+    <path d="M60 76H150M60 96H150M60 116H128M60 136H150M60 156H118M60 176H140" stroke="#CFC2A6" stroke-width="5" stroke-linecap="round"/>
+    <path d="M178 160L220 202" stroke="${h.lin([[0, '#A9784A'], [1, '#5C3A1E']])}" stroke-width="20" stroke-linecap="round"/>
+    <circle cx="148" cy="128" r="50" fill="${h.rad([[0, '#E8F7FF', 0.85], [1, '#9DD3EE', 0.6]])}"/>
+    <circle cx="148" cy="128" r="50" fill="none" stroke="${gold(h)}" stroke-width="12"/>
+    <path d="M118 112C122 98 132 90 144 88" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" fill="none" opacity=".8"/>`,
+
+  flame: (h) => `${sky(h, '#3B1D12', '#82391A')}
+    <circle cx="128" cy="140" r="104" fill="${h.rad([[0, '#FFB347', 0.55], [1, '#FFB347', 0]])}"/>
+    ${sparkle(58, 70, 5, '#FFD27A')}${sparkle(196, 56, 4, '#FFD27A')}${sparkle(206, 120, 3, '#FFE3A8')}
+    <g stroke-linecap="round"><path d="M70 214L186 188" stroke="${h.lin([[0, '#8A5A34'], [1, '#4A2A12']])}" stroke-width="16"/><path d="M70 188L186 214" stroke="${h.lin([[0, '#9C6A3E'], [1, '#5A3418']])}" stroke-width="16"/></g>
+    <path d="M128 26C142 66 184 92 184 146C184 184 160 206 128 206C96 206 72 184 72 146C72 116 92 96 104 78C108 102 118 110 124 112C118 82 122 54 128 26Z" fill="${h.rad([[0, '#FFF3B0'], [0.45, '#FFA530'], [1, '#D9381E']], 0.5, 0.7, 0.75)}"/>
+    <path d="M128 108C138 130 158 140 158 164C158 186 144 198 128 198C112 198 98 186 98 164C98 148 108 140 114 128C118 142 124 146 128 146C126 132 126 120 128 108Z" fill="${h.rad([[0, '#FFFFFF'], [0.5, '#FFF0A0'], [1, '#FFC23E']], 0.5, 0.7, 0.7)}"/>`,
+
+  cards: (h) => `${sky(h, '#F6EAD8', '#FBF6EE')}${light(h)}
+    ${shadow(h, 128, 218, 80, 9)}
+    <g transform="rotate(-18 128 214)"><rect x="76" y="54" width="104" height="146" rx="14" fill="${h.lin([[0, '#2E9467'], [1, '#155E3F']], 0, 0, 1, 1)}" ${EDGE}/><path d="${octo(128, 127, 20)}" fill="#F2C14E"/></g>
+    <g transform="rotate(18 128 214)"><rect x="76" y="54" width="104" height="146" rx="14" fill="${h.lin([[0, '#C2464A'], [1, '#7E1F26']], 0, 0, 1, 1)}" ${EDGE}/><path d="${octo(128, 127, 20)}" fill="#F2C14E"/></g>
+    <rect x="76" y="48" width="104" height="150" rx="14" fill="${h.lin([[0, '#FFFFFF'], [1, '#F1E6CF']])}" ${EDGE}/>
+    <rect x="86" y="58" width="84" height="130" rx="9" fill="none" stroke="${gold(h)}" stroke-width="3"/>
+    <path d="${starPath(128, 112, 22, 0.45, 8)}" fill="${gold(h)}"/>
+    <path d="M100 152H156M108 166H148" stroke="#CDB98F" stroke-width="5" stroke-linecap="round"/>`,
+
+  lawh: (h) => `${sky(h, '#F4E8D4', '#FBF7EF')}${light(h)}
+    ${shadow(h, 128, 222, 76, 8)}
+    <path d="M100 66V50C100 30 156 30 156 50V66H140V52C140 44 116 44 116 52V66Z" fill="${h.lin([[0, '#C99258'], [1, '#8A5A2C']])}" ${EDGE}/>
+    <rect x="54" y="60" width="148" height="160" rx="22" fill="${h.lin([[0, '#E3B477'], [1, '#A86E37']], 0, 0, 1, 1)}" ${EDGE}/>
+    <rect x="68" y="76" width="120" height="130" rx="12" fill="${h.lin([[0, '#FBEBCB'], [1, '#EBD3A6']])}"/>
+    <g stroke="#5A3A1C" stroke-width="3.6" stroke-linecap="round" fill="none" opacity=".75">
+      <path d="M170 98c-6-6-12 4-18 0s-8-8-14-2-10 4-16 0-10-6-16 0-8 4-12 2"/>
+      <path d="M172 122c-8 4-10-6-18-2s-6 6-14 4-8-8-16-4-10 6-18 2-8-4-14-2"/>
+      <path d="M168 146c-6-6-10 4-18 0s-8-6-14 0-12 2-18-2-8 4-14 2"/>
+      <path d="M170 170c-8 4-12-6-20-2s-8 6-16 2-8-6-16-2"/>
+    </g>
+    <circle cx="112" cy="110" r="2.6" fill="#5A3A1C"/><circle cx="148" cy="134" r="2.6" fill="#5A3A1C"/><circle cx="96" cy="158" r="2.6" fill="#5A3A1C"/>`,
+
+  puzzle: (h) => `${sky(h, '#E6F3E2', '#FBF8EE')}${light(h)}
+    ${shadow(h, 128, 216, 84, 8)}
+    <path d="M44 76H118V106C130 96 152 104 152 122C152 140 130 148 118 138V194H44V150C54 160 74 154 74 136C74 118 54 112 44 122Z" fill="${h.rad([[0, '#7FD3A0'], [1, '#257A4C']], 0.35, 0.3, 0.8)}" ${EDGE}/>
+    <g transform="translate(12 -12) rotate(6 170 130)"><path d="M126 76H204V194H126V150C136 160 158 152 158 134C158 116 136 108 126 118Z" fill="${h.rad([[0, '#FFE08A'], [1, '#D08E1C']], 0.35, 0.3, 0.8)}" ${EDGE}/></g>
+    <path d="M56 92L92 92" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity=".45"/>
+    ${sparkle(200, 50, 8, '#F2C14E')}`,
+
+  target: (h) => `${sky(h, '#E2EFF9', '#FBF8F1')}${light(h)}
+    ${shadow(h, 118, 222, 70, 8)}
+    <path d="M84 196L66 224M152 196L170 224" stroke="#8A5A2C" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="118" cy="130" r="86" fill="${h.lin([[0, '#E4584A'], [1, '#A8281E']])}" ${EDGE}/>
+    <circle cx="118" cy="130" r="68" fill="#FFF6E6"/>
+    <circle cx="118" cy="130" r="50" fill="${h.lin([[0, '#E4584A'], [1, '#B42E22']])}"/>
+    <circle cx="118" cy="130" r="32" fill="#FFF6E6"/>
+    <circle cx="118" cy="130" r="15" fill="#D9473A"/>
+    <circle cx="118" cy="130" r="86" fill="${h.rad([[0, '#FFFFFF', 0.25], [1, '#FFFFFF', 0]], 0.3, 0.25, 0.6)}"/>
+    <path d="M222 36L124 124" stroke="${h.lin([[0, '#8A5A34'], [1, '#5C3A1E']])}" stroke-width="6" stroke-linecap="round"/>
+    <path d="M222 36L206 32L198 46L212 50Z M222 36L226 52L212 60L208 46Z" fill="#2F8A5C"/>`,
+
+  globe: (h) => {
+    const clip = h.clip(`<circle cx="128" cy="116" r="74"/>`);
+    return `${sky(h, '#E0F0FA', '#F8FBFD')}${light(h)}
+      <circle cx="128" cy="116" r="100" fill="${h.rad([[0, '#BDE6FA', 0.6], [1, '#BDE6FA', 0]])}"/>
+      ${shadow(h, 128, 224, 50, 6)}
+      <path d="M102 222H154L146 206H110Z" fill="${gold(h)}" ${EDGE}/><rect x="124" y="190" width="8" height="18" fill="#B98420"/>
+      <path d="M46 116A82 82 0 0 0 128 198" stroke="${gold(h)}" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <circle cx="128" cy="116" r="74" fill="${h.rad([[0, '#9FE0F8'], [0.55, '#3D9AD0'], [1, '#1D5C8A']], 0.36, 0.3, 0.8)}"/>
+      <g clip-path="${clip}" fill="${h.lin([[0, '#8CD06A'], [1, '#3E8A2E']])}">
+        <path d="M66 70C84 58 104 64 110 80C116 96 100 104 104 118C108 132 92 146 78 140C62 132 66 112 58 100C52 88 56 78 66 70Z"/>
+        <path d="M130 62C150 54 178 60 190 80C198 96 186 104 174 102C162 100 160 112 150 116C138 120 128 108 132 96C136 84 120 72 130 62Z"/>
+        <path d="M136 132C152 126 174 132 180 150C186 168 168 184 152 182C138 180 140 166 134 156C128 146 124 138 136 132Z"/>
+      </g>
+      <g fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="2"><ellipse cx="128" cy="116" rx="74" ry="26"/><ellipse cx="128" cy="116" rx="30" ry="74"/><path d="M54 116H202M128 42V190"/></g>
+      <path d="M86 78C94 66 106 58 120 54" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" fill="none" opacity=".55"/>`;
+  },
+
+  camel: (h) => `${sky(h, '#F5A86E', '#FCE7C6')}
+    <circle cx="190" cy="104" r="34" fill="${h.rad([[0, '#FFF6D0'], [1, '#FFC765']])}"/>
+    <circle cx="190" cy="104" r="70" fill="${h.rad([[0, '#FFE3A0', 0.5], [1, '#FFE3A0', 0]])}"/>
+    <path d="M0 176C60 160 120 170 170 178C210 184 236 176 256 170V256H0Z" fill="${h.lin([[0, '#E9B877'], [1, '#C98E4E']])}"/>
+    <path d="M0 210C70 192 150 206 256 196V256H0Z" fill="${h.lin([[0, '#D9A05E'], [1, '#B4783A']])}"/>
+    ${shadow(h, 140, 204, 70, 6, 0.28)}
+    <g fill="${h.lin([[0, '#B07A45'], [1, '#71461F']])}">
+      <path d="M110 160V200H118V164ZM126 160V202H134V164ZM172 160V200H180V164ZM188 158V200H196V162Z"/>
+      <path d="M100 146C100 122 114 108 130 108C142 108 148 94 160 94C174 94 184 108 186 122C198 124 206 134 206 148C206 160 198 166 188 166H114C106 166 100 158 100 146Z"/>
+      <path d="M66 86C82 88 92 102 100 122L112 142L100 150L90 130C84 118 78 108 64 104Z"/>
+      <ellipse cx="58" cy="92" rx="17" ry="10" transform="rotate(-12 58 92)"/>
+      <path d="M62 82L66 72L70 82Z"/>
+      <path d="M204 146C210 156 210 166 206 174" stroke="#71461F" stroke-width="4" fill="none" stroke-linecap="round"/>
+    </g>
+    <path d="M140 108C144 98 172 94 180 112L172 132H142Z" fill="${h.lin([[0, '#C8343A'], [1, '#8A1E26']])}"/>
+    <path d="M144 118H176M142 126H172" stroke="#F2C14E" stroke-width="3"/>
+    <circle cx="52" cy="89" r="2" fill="#2A1A0A"/>`,
+
+  rose: (h) => `${sky(h, '#FFE8EC', '#FBF6EE')}${light(h)}
+    ${shadow(h, 128, 222, 54, 7)}
+    <path d="M128 216C126 190 130 160 128 132" stroke="${h.lin([[0, '#6DAA3E'], [1, '#2F6A1E']])}" stroke-width="8" stroke-linecap="round" fill="none"/>
+    <path d="M128 182C110 164 86 166 74 176C90 190 112 192 128 182Z" fill="${h.lin([[0, '#8CC152'], [1, '#3E7A22']])}"/>
+    <path d="M129 166C146 150 170 152 182 162C166 176 144 178 129 166Z" fill="${h.lin([[0, '#8CC152'], [1, '#3E7A22']])}"/>
+    <ellipse cx="102" cy="108" rx="32" ry="38" transform="rotate(-24 102 108)" fill="${h.rad([[0, '#F0606E'], [1, '#A81E32']], 0.4, 0.35, 0.8)}"/>
+    <ellipse cx="154" cy="108" rx="32" ry="38" transform="rotate(24 154 108)" fill="${h.rad([[0, '#F0606E'], [1, '#A81E32']], 0.4, 0.35, 0.8)}"/>
+    <path d="M86 112C88 144 108 152 128 152C148 152 168 144 170 112C156 128 100 128 86 112Z" fill="${h.lin([[0, '#D83A4E'], [1, '#8E1628']])}"/>
+    <path d="M100 96C100 70 156 70 156 96C156 118 140 128 128 128C116 128 100 118 100 96Z" fill="${h.rad([[0, '#FF8090'], [0.6, '#D02840'], [1, '#8E1628']], 0.45, 0.4, 0.75)}"/>
+    <path d="M130 94C122 96 116 90 120 84C126 76 140 80 142 90C144 104 128 112 114 104" stroke="#7A1022" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M108 84C110 76 118 70 126 70" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" fill="none" opacity=".45"/>`,
+
+  clouds: (h) => `${sky(h, '#8FD0F2', '#EEF8FD')}
+    <g opacity=".5" filter="${h.blur(6)}" fill="#FFFFFF"><path d="M128 -10L88 140H118Z"/><path d="M128 -10L150 140H178Z"/><path d="M128 -10L40 120H70Z"/><path d="M128 -10L206 120H232Z"/></g>
+    <circle cx="128" cy="20" r="70" fill="${h.rad([[0, '#FFF3C4', 0.9], [1, '#FFF3C4', 0]])}"/>
+    ${sparkle(60, 64, 8, '#FFFFFF')}${sparkle(200, 58, 6, '#FFFFFF')}${sparkle(214, 106, 4, '#FFFFFF')}
+    <g fill="${h.lin([[0, '#FFFFFF'], [1, '#D9E9F4']])}">
+      <circle cx="88" cy="146" r="40"/><circle cx="132" cy="122" r="52"/><circle cx="178" cy="142" r="40"/><circle cx="56" cy="170" r="28"/><circle cx="208" cy="168" r="26"/>
+      <rect x="40" y="150" width="190" height="46" rx="23"/>
+    </g>
+    <path d="M96 116C102 100 116 90 132 88" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" fill="none"/>
+    ${cloud(60, 60, 0.7, '#FFFFFF', 0.8)}`,
+
+  greendome: (h) => `${sky(h, '#86CDF0', '#EEF8FC')}${light(h)}${cloud(54, 62, 0.8)}
+    <path d="M0 204C80 194 176 194 256 204V256H0Z" fill="${h.lin([[0, '#F3E3B9'], [1, '#D9BC84']])}"/>
+    ${shadow(h, 120, 210, 92, 8)}
+    <rect x="186" y="66" width="20" height="140" fill="${h.lin([[0, '#FFFFFF'], [1, '#D8CDB8']], 0, 0, 1, 0)}" ${EDGE}/>
+    <rect x="182" y="98" width="28" height="7" rx="2" fill="#EFE6D4" ${EDGE}/><rect x="182" y="140" width="28" height="7" rx="2" fill="#EFE6D4" ${EDGE}/>
+    <path d="M186 66L196 34L206 66Z" fill="${h.lin([[0, '#5FC27A'], [1, '#1F6E3A']])}" ${EDGE}/>
+    <path d="${crescent(197, 26, 5)}" fill="${gold(h)}"/>
+    <rect x="34" y="150" width="146" height="58" rx="3" fill="${h.lin([[0, '#FFFFFF'], [1, '#E3D8C4']], 0, 0, 1, 0)}" ${EDGE}/>
+    <rect x="76" y="116" width="62" height="38" fill="${h.lin([[0, '#FFFFFF'], [1, '#E3D8C4']], 0, 0, 1, 0)}" ${EDGE}/>
+    <path d="M70 120C70 86 88 66 107 54C126 66 144 86 144 120Z" fill="${h.rad([[0, '#A8E8B4'], [0.5, '#2F9A52'], [1, '#165A2E']], 0.34, 0.3, 0.85)}" ${EDGE}/>
+    <path d="M82 112C82 94 90 80 100 72C96 86 92 98 92 112Z" fill="#FFFFFF" opacity=".35"/>
+    <rect x="105.5" y="38" width="3" height="18" fill="#D9A33A"/><path d="${crescent(108, 33, 6)}" fill="${gold(h)}"/>
+    <path d="${arch(50, 200, 14, 28)}" fill="#3E8B86"/><path d="${arch(78, 200, 14, 28)}" fill="#3E8B86"/><path d="${arch(122, 200, 14, 28)}" fill="#3E8B86"/><path d="${arch(150, 200, 14, 28)}" fill="#3E8B86"/>`,
+
+  bell: (h) => `${sky(h, '#ECE6F7', '#FBF7EF')}${light(h)}
+    <path d="M40 100C30 116 30 140 40 156M24 88C8 112 8 144 24 168M216 100C226 116 226 140 216 156M232 88C248 112 248 144 232 168" stroke="#8A78C8" stroke-width="6" stroke-linecap="round" fill="none" opacity=".55"/>
+    ${shadow(h, 128, 222, 64, 8)}
+    <circle cx="128" cy="196" r="15" fill="${h.rad([[0, '#FFE08A'], [1, '#B07A1A']], 0.35, 0.3, 0.8)}"/>
+    <path d="M128 36C140 36 148 44 148 52C178 60 190 90 190 124V158L206 178H50L66 158V124C66 90 78 60 108 52C108 44 116 36 128 36Z" fill="${h.lin([[0, '#FFF0B8'], [0.45, '#F5C84F'], [1, '#B97C17']], 0, 0, 1, 0)}" ${EDGE}/>
+    <rect x="44" y="172" width="168" height="14" rx="7" fill="${h.lin([[0, '#F5C84F'], [1, '#B97C17']])}" ${EDGE}/>
+    <path d="M90 140V122C90 98 100 80 116 74" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" fill="none" opacity=".55"/>`,
+
+  gear: (h) => `${sky(h, '#E5EBF1', '#FAF8F3')}${light(h)}
+    ${shadow(h, 136, 222, 84, 8)}
+    <path d="${gearPath(102, 114, 70, 56, 10)}" fill="${h.lin([[0, '#F7D37A'], [1, '#B98420']], 0, 0, 1, 1)}" ${EDGE}/>
+    <circle cx="102" cy="114" r="38" fill="${h.rad([[0, '#E9B649'], [1, '#B07A1A']])}"/><circle cx="102" cy="114" r="18" fill="#F1EAE0" ${EDGE}/>
+    <path d="${gearPath(178, 176, 44, 34, 8)}" fill="${h.lin([[0, '#C9D1DA'], [1, '#6E7884']], 0, 0, 1, 1)}" ${EDGE}/>
+    <circle cx="178" cy="176" r="22" fill="${h.rad([[0, '#B9C2CC'], [1, '#7D868F']])}"/><circle cx="178" cy="176" r="10" fill="#F1EAE0" ${EDGE}/>
+    <path d="M70 84C78 72 90 64 104 62" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" fill="none" opacity=".5"/>`,
+
+  radio: (h) => `${sky(h, '#F5E8D6', '#FBF6EE')}${light(h)}
+    ${shadow(h, 128, 222, 92, 8)}
+    <path d="M166 74L210 24" stroke="#8A919B" stroke-width="4" stroke-linecap="round"/><circle cx="210" cy="24" r="6" fill="#B9C0CA"/>
+    <rect x="36" y="72" width="184" height="142" rx="24" fill="${h.lin([[0, '#C8854A'], [1, '#7C4A22']], 0, 0, 1, 1)}" ${EDGE}/>
+    <rect x="48" y="84" width="160" height="118" rx="16" fill="${h.lin([[0, '#B47640'], [1, '#86512A']])}" opacity=".6"/>
+    <circle cx="98" cy="142" r="44" fill="${h.lin([[0, '#EFE0C2'], [1, '#CDB58A']])}"/>
+    <g stroke="#9C8358" stroke-width="2.5" opacity=".8">${[-30, -20, -10, 0, 10, 20, 30].map((d) => `<path d="M${68 + d * 0 + 30 + d} ${142 - Math.round(Math.sqrt(44 * 44 - d * d) * 0.9)}V${142 + Math.round(Math.sqrt(44 * 44 - d * d) * 0.9)}"/>`).join('')}</g>
+    <rect x="152" y="100" width="52" height="30" rx="6" fill="#FFF6E2" ${EDGE}/>
+    <path d="M158 112V122M166 116V122M174 112V122M182 116V122M190 112V122M198 116V122" stroke="#8A7A5A" stroke-width="2"/>
+    <path d="M178 104V128" stroke="#D9473A" stroke-width="3"/>
+    <circle cx="162" cy="166" r="14" fill="${h.rad([[0, '#FFE08A'], [1, '#B07A1A']], 0.35, 0.3, 0.8)}"/><circle cx="194" cy="166" r="14" fill="${h.rad([[0, '#FFE08A'], [1, '#B07A1A']], 0.35, 0.3, 0.8)}"/>
+    <path d="M52 92C60 84 72 82 90 82" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity=".35"/>`,
+
+  gift: (h) => `${sky(h, '#FCE6E2', '#FBF6EE')}${light(h)}
+    ${sparkle(46, 60, 8, '#F2C14E')}${sparkle(214, 70, 7, '#7FC6EC')}${sparkle(206, 196, 5, '#E0644C')}
+    ${shadow(h, 128, 222, 80, 8)}
+    <rect x="58" y="112" width="140" height="102" rx="10" fill="${h.lin([[0, '#3AA58A'], [1, '#17654F']], 0, 0, 1, 1)}" ${EDGE}/>
+    <path d="${octo(84, 142, 7)}${octo(172, 142, 7)}${octo(84, 188, 7)}${octo(172, 188, 7)}" fill="#FFF1D2" opacity=".8"/>
+    <rect x="48" y="92" width="160" height="30" rx="8" fill="${h.lin([[0, '#4CC0A0'], [1, '#1F7A60']])}" ${EDGE}/>
+    <rect x="117" y="92" width="22" height="122" fill="${gold(h)}"/>
+    <path d="M128 92C114 64 84 62 82 78C80 92 108 94 128 92Z" fill="${gold(h)}" ${EDGE}/>
+    <path d="M128 92C142 64 172 62 174 78C176 92 148 94 128 92Z" fill="${gold(h)}" ${EDGE}/>
+    <circle cx="128" cy="92" r="9" fill="#E0A93A"/>`,
+
+  honey: (h) => `${sky(h, '#FFF1D2', '#FBE1AE')}${light(h)}
+    <g fill="none" stroke="#E9B95A" stroke-width="3" opacity=".45">${[[34, 40], [62, 56], [34, 72], [210, 168], [228, 200]].map(([x, y]) => `<path d="M${x} ${y - 14}L${x + 12} ${y - 7}V${y + 7}L${x} ${y + 14}L${x - 12} ${y + 7}V${y - 7}Z"/>`).join('')}</g>
+    ${shadow(h, 120, 222, 70, 8)}
+    <path d="M70 92H170V104C186 116 192 136 192 160C192 196 172 214 120 214C68 214 48 196 48 160C48 136 54 116 70 104Z" fill="${h.lin([[0, '#FFC94A'], [0.6, '#E58E14'], [1, '#B4600A']], 0, 0, 1, 1)}" ${EDGE}/>
+    <path d="M60 128C58 150 62 176 76 194" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" fill="none" opacity=".45"/>
+    <ellipse cx="120" cy="160" rx="34" ry="24" fill="#FFF6DE"/>
+    <path d="M120 146L132 153V167L120 174L108 167V153Z" fill="none" stroke="#C47A12" stroke-width="3"/>
+    <path d="M62 92C62 76 178 76 178 92L182 104H58Z" fill="${h.lin([[0, '#F4E2C2'], [1, '#C9AC7C']])}" ${EDGE}/>
+    <path d="M60 100H180" stroke="#8A5A2C" stroke-width="4"/>
+    <path d="M176 84L222 30" stroke="${h.lin([[0, '#C99258'], [1, '#8A5A2C']])}" stroke-width="7" stroke-linecap="round"/>
+    <g fill="${h.lin([[0, '#D99B52'], [1, '#9A6430']])}"><ellipse cx="172" cy="90" rx="12" ry="9" transform="rotate(-50 172 90)"/></g>
+    <path d="M170 98C170 110 166 116 166 122A5 5 0 0 0 176 122C176 116 172 110 170 98Z" fill="#E58E14"/>`,
+
+  coins: (h) => {
+    const stack = (x, base, n) =>
+      Array.from({ length: n }, (_, i) => {
+        const y = base - i * 11;
+        return `<path d="M${x - 30} ${y}V${y + 7}A30 10 0 0 0 ${x + 30} ${y + 7}V${y}Z" fill="#B97C17"/><ellipse cx="${x}" cy="${y}" rx="30" ry="10" fill="${h.lin([[0, '#FFE79A'], [1, '#D9A033']], 0, 0, 1, 0)}" stroke="#A86F12" stroke-width="1.5"/>`;
+      }).join('');
+    return `${sky(h, '#EAF3E2', '#FBF8EE')}${light(h)}
+      ${shadow(h, 128, 216, 96, 9)}
+      ${stack(64, 198, 6)}${stack(192, 198, 8)}
+      <circle cx="128" cy="140" r="54" fill="${h.lin([[0, '#B97C17'], [1, '#8A5A10']])}"/>
+      <circle cx="124" cy="136" r="54" fill="${h.rad([[0, '#FFF3C0'], [0.5, '#F5C94F'], [1, '#C68A1E']], 0.35, 0.3, 0.8)}" ${EDGE}/>
+      <circle cx="124" cy="136" r="42" fill="none" stroke="#B98420" stroke-width="3"/>
+      <path d="${crescent(120, 136, 24)}" fill="#C68A1E"/><path d="${starPath(140, 130, 8)}" fill="#C68A1E"/>
+      <path d="M86 112C92 100 102 92 114 88" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" fill="none" opacity=".6"/>`;
+  },
+
+  letter: (h) => `${sky(h, '#E6EFF8', '#FBF7EF')}${light(h)}
+    ${shadow(h, 128, 214, 92, 8)}
+    <rect x="36" y="64" width="184" height="134" rx="14" fill="${h.lin([[0, '#FFFBF1'], [1, '#EADFC6']])}" ${EDGE}/>
+    <path d="M36 190L110 132M220 190L146 132" stroke="#D6C6A4" stroke-width="3"/>
+    <path d="M40 72L128 142L216 72" fill="${h.lin([[0, '#F4EAD4'], [1, '#DCCBA6']])}" stroke="#C9B48A" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="128" cy="142" r="24" fill="${h.rad([[0, '#E86A5C'], [1, '#9C2A20']], 0.35, 0.3, 0.8)}"/>
+    <path d="${octo(128, 142, 12)}" fill="#7A1A12" opacity=".55"/>
+    <path d="M116 132C118 126 124 122 130 122" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" fill="none" opacity=".5"/>`,
+
+  pie: (h) => {
+    const wedge = (a0, a1, r, dx = 0, dy = 0) => {
+      const p = (a) => `${r2(128 + dx + Math.cos(a) * r)} ${r2(122 + dy + Math.sin(a) * r)}`;
+      return `M${128 + dx} ${122 + dy}L${p(a0)}A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${p(a1)}Z`;
+    };
+    const d = (deg) => ((deg - 90) * Math.PI) / 180;
+    return `${sky(h, '#E8F1F8', '#FBF8F1')}${light(h)}
+      ${shadow(h, 128, 216, 80, 8)}
+      <path d="${wedge(d(0), d(210), 70)}" fill="${h.rad([[0, '#7FD3A0'], [1, '#257A4C']], 0.4, 0.4, 0.7)}" ${EDGE}/>
+      <path d="${wedge(d(210), d(300), 70)}" fill="${h.rad([[0, '#FFE08A'], [1, '#D08E1C']], 0.4, 0.4, 0.7)}" ${EDGE}/>
+      <path d="${wedge(d(300), d(360), 70, 10, -8)}" fill="${h.rad([[0, '#F48A7E'], [1, '#B8342A']], 0.4, 0.4, 0.7)}" ${EDGE}/>
+      <circle cx="128" cy="122" r="70" fill="${h.rad([[0, '#FFFFFF', 0.3], [1, '#FFFFFF', 0]], 0.3, 0.25, 0.6)}"/>
+      <rect x="66" y="206" width="14" height="10" rx="3" fill="#2F8A5C"/><rect x="108" y="206" width="14" height="10" rx="3" fill="#D9A033"/><rect x="150" y="206" width="14" height="10" rx="3" fill="#C8443A"/>`;
+  },
+
+  heatmap: (h) => {
+    const level = [0.25, 0.9, 0.55, 1, 0.4, 0.75, 0.6, 1, 0.3, 0.85, 1, 0.5, 0.95, 0.7, 0.35, 1, 0.8, 0.45, 0.9, 1, 0.6, 0.2, 0.75, 1, 0.55, 0.85, 1, 0.4, 0.7, 0.95];
+    const cells = level.map((v, i) => `<rect x="${58 + (i % 6) * 24}" y="${100 + Math.floor(i / 6) * 22}" width="18" height="16" rx="4" fill="#2F8A5C" fill-opacity="${v}"/>`).join('');
+    return `${sky(h, '#E6F3E4', '#FBF8EE')}${light(h)}
+      ${shadow(h, 128, 218, 86, 8)}
+      <rect x="40" y="50" width="176" height="166" rx="18" fill="${h.lin([[0, '#FFFFFF'], [1, '#EEE8DC']])}" ${EDGE}/>
+      <path d="M40 68A18 18 0 0 1 58 50H198A18 18 0 0 1 216 68V86H40Z" fill="${h.lin([[0, '#3AA58A'], [1, '#17654F']])}"/>
+      <path d="${crescent(116, 68, 9)}" fill="#FFF1D2"/><path d="${starPath(138, 66, 5)}" fill="#FFF1D2"/>
+      ${cells}`;
+  },
 };
 
 // ── Output ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -501,8 +806,13 @@ async function main() {
     '',
   ].join('\n');
   fs.writeFileSync(path.join(here, '..', '..', 'sadaqa', 'src', 'components', 'featurePictures.ts'), ts);
+  fs.writeFileSync(
+    path.join(here, '..', 'lib', 'widgets', 'feature_picture_data.dart'),
+    ['// Written by tool/feature_pictures.mjs: do not edit by hand.', '', '/// The feature shapes that have a picture in assets/pictures.', 'const featurePictures = <String>{', ...names.map((n) => `  '${n}',`), '};', ''].join('\n'),
+  );
   const total = names.reduce((s, n) => s + fs.statSync(path.join(appDir, `${n}.webp`)).size, 0);
   console.log(`${names.length} pictures, ${Math.round(total / 1024)} KB`);
 }
 
-main();
+// Only when run, not when feature_glyphs.mjs imports the names.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

@@ -494,12 +494,15 @@ class GradientIcon extends StatelessWidget {
 
   /// v1.62.3: the real-shape drawing to show instead of [icon], white with a peach accent; by default the icon's.
   final String? glyph;
-  const GradientIcon(this.icon, this.colors, {super.key, this.size = 50, this.glyph});
+
+  /// v1.62.6: a tile's press (0 → 1), played by the picture as a gleam and a hop.
+  final Animation<double>? pulse;
+  const GradientIcon(this.icon, this.colors, {super.key, this.size = 50, this.glyph, this.pulse});
   @override
   Widget build(BuildContext context) {
     // v1.62.6: a shape that has a picture shows the picture instead of the gradient square.
     final pic = glyph ?? glyphFor(icon: icon);
-    if (FeaturePicture.has(pic)) return FeaturePicture(pic!, size: size);
+    if (FeaturePicture.has(pic)) return FeaturePicture(pic!, size: size, pulse: pulse);
     return Container(
         width: size,
         height: size,

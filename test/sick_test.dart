@@ -64,7 +64,7 @@ void main() {
   test('it is in the menu, in search, and has its shape', () {
     expect(routeFor('/sick'), isA<SickScreen>());
     expect(searchPlaces.any((p) => p.$4 == '/sick' && p.$2.contains('كرسي')), isTrue);
-    expect(glyphFor(label: 'رفيق المريض'), 'hands');
+    expect(glyphFor(label: 'رفيق المريض'), 'honey');
   });
 
   for (final dark in [false, true]) {
