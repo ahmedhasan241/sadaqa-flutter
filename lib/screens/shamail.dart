@@ -5,8 +5,13 @@ import '../routes.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
 import 'hadith_reader.dart';
+
+/// v1.62.2: a hadith of «الشمائل المحمدية» as a designed image card (the chapter as its label).
+ShareContent shamailShare(Map item, String? chapter) =>
+    ShareContent(label: chapter == null ? 'من شمائله ﷺ' : 'من شمائله ﷺ · $chapter', text: '${item['text'] ?? ''}', source: '${item['src'] ?? ''}');
 
 const shamailColors = [Color(0xFF2E6B5E), Color(0xFF173B33)];
 const hadithsN = Noun('حديث واحد', 'حديثان', 'أحاديث', 'حديثًا');
@@ -42,8 +47,10 @@ List<Map> shamailItems(Map chapter) => ((chapter['items'] as List?) ?? const [])
 /// One hadith: its words, its book and number, copy, and al-Bukhari's whole hadith in the reader.
 class ShamailHadithCard extends StatelessWidget {
   final Map item;
-  final String? chapter;
-  const ShamailHadithCard({super.key, required this.item, this.chapter});
+
+  /// Shown above the hadith (in search results); [shareChapter] only names it on the shared card.
+  final String? chapter, shareChapter;
+  const ShamailHadithCard({super.key, required this.item, this.chapter, this.shareChapter});
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +62,7 @@ class ShamailHadithCard extends StatelessWidget {
         Text('${item['text'] ?? ''}', style: serifStyle.copyWith(fontSize: 18.5)),
         Row(children: [
           Expanded(child: Text('${item['src'] ?? ''}', style: mutedStyle.copyWith(fontSize: 12))),
+          ShareCardButton(shamailShare(item, chapter ?? shareChapter)),
           IconButton(
             tooltip: 'نسخ',
             visualDensity: VisualDensity.compact,
@@ -154,7 +162,10 @@ class _ShamailScreenState extends State<ShamailScreen> {
             ]),
             const SizedBox(height: S.xs),
             Text('${dayItem['text'] ?? ''}', style: serifStyle.copyWith(fontSize: 18)),
-            Text('${dayItem['src'] ?? ''}', style: mutedStyle.copyWith(fontSize: 12)),
+            Row(children: [
+              Expanded(child: Text('${dayItem['src'] ?? ''}', style: mutedStyle.copyWith(fontSize: 12))),
+              ShareCardButton(shamailShare(dayItem, '${dayChapter['title']}'), color: C.gold),
+            ]),
           ]),
         ),
         for (final (i, c) in chapters.indexed)
@@ -231,7 +242,7 @@ class _ShamailChapterScreenState extends State<ShamailChapterScreen> {
         icon: shamailIcon(c['icon']),
         colors: shamailColors,
       ),
-      for (final it in items) ShamailHadithCard(item: it),
+      for (final it in items) ShamailHadithCard(item: it, shareChapter: '${c['title'] ?? ''}'),
       PrevNextBar(
         prevTitle: i > 0 ? '${widget.chapters[i - 1]['title'] ?? ''}' : null,
         onPrev: i > 0 ? () => _goTo(i - 1) : null,

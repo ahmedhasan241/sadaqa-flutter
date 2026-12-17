@@ -58,6 +58,7 @@ Status after v1.1.0 (2026-12-04): ✅ done · 🟡 differs (noted)
 
 - «أكمل من حيث توقفت» on the series cards («استمع إلى السيرة»): each series shows «أكمل من الحلقة ٧ من ٤٠» and a thin progress bar, and a tap goes on from there (the player then goes on inside the episode); once the last is heard, «أتممتَ السلسلة، اضغط لتبدأها من جديد». App: `seriesProgress` from the player's history (`History`, a finished episode kept at 0). Web: `seriesProgress` from each episode's saved position (`posKey`, now exported), finished within its last 20 seconds. `test/series_listen_test.dart` (4).
 - «شارك القصة» at the end of every story page (the prophets, the Companions, the Qur'an's and the Sunnah's stories), with «مَنْ دَلَّ عَلَى خَيْرٍ فَلَهُ مِثْلُ أَجْرِ فَاعِلِهِ» (رواه مسلم) under it. It sends the story's name, title and summary and a link that opens that story on the website, where anyone can read it without the app (`storyShareText` in both, `storySitePaths` in the app). `test/story_share_test.dart` (2).
+- «الشمائل المحمدية»: every hadith (in a chapter, in search results and «من شمائله ﷺ اليوم») has «مشاركة كصورة» beside «نسخ»: the designed card with «من شمائله ﷺ · <chapter>» as its label and the book and number as its source (`shamailShare` in both). `test/shamail_share_test.dart` (2).
 
 ## v1.62.1 (app and web): the Qur'an's stories and the Seerah told aloud, and more voices
 
