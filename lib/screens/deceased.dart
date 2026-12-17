@@ -12,7 +12,8 @@ import '../services/api.dart';
 import '../services/notify.dart';
 import '../services/store.dart';
 import '../theme.dart';
-import '../util/ar.dart';
+import '../util/ar.dart';
+import '../util/names.dart';
 import '../widgets/share_card.dart';
 import '../widgets/motion.dart';
 import '../widgets/ui.dart';
@@ -204,7 +205,8 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
     } catch (e) {
       // Already in the shared list, or already waiting from this phone: the name stays in «أحبابي»
       // only, with nothing to retry.
-      final taken = e is ApiError && (e.code == 'already_published' || e.code == 'already_pending');
+      // A name from before v1.62.6 that is not in full (the server asks for three parts) can't be sent either.
+      final taken = e is ApiError && (e.code == 'already_published' || e.code == 'already_pending' || e.code == 'invalid_name');
       if (taken) {
         d.remove('publishFailed');
       } else {
@@ -285,6 +287,7 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
   /// then checked on the server: already in «ادع للجميع», or already waiting from this phone.
   Future<String?> _whyNot(String name, String g, bool publish) async {
     if (name.length < 2) return 'اكتب الاسم أولًا';
+    if (!isFullName(name)) return nameNotFull;
     final key = _nameKey(name);
     final same = people.where((p) => p['gender'] == g && _nameKey('${p['name']}') == key).firstOrNull;
     if (same != null) {
@@ -320,7 +323,7 @@ class _DeceasedScreenState extends State<DeceasedScreen> {
             TextField(
               controller: name,
               autofocus: true,
-              decoration: InputDecoration(hintText: 'الاسم، مثل: أبي محمد', errorText: error, errorMaxLines: 4),
+              decoration: InputDecoration(hintText: 'الاسم ثلاثيًا، مثل: محمد أحمد علي', errorText: error, errorMaxLines: 4),
               onChanged: (_) {
                 if (error != null) set(() => error = null);
               },

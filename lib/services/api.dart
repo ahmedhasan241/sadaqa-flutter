@@ -25,7 +25,7 @@ const nameAlreadyPending = 'أضفت هذا الاسم من قبل وهو بان
 String apiErrorMessage(Object e) {
   final code = e is ApiError ? e.code : '';
   if (code == 'daily_limit') return 'وصلت للحد اليومي لنشر الأسماء، حاول غدًا';
-  if (code == 'invalid_name') return 'الاسم غير صالح للنشر (حرفان على الأقل، بدون روابط أو أرقام)';
+  if (code == 'invalid_name') return 'الاسم غير صالح للنشر: اكتبه ثلاثيًا (الاسم واسم الأب واسم الجد) بدون روابط أو أرقام';
   if (code == 'already_published') return nameAlreadyPublished;
   if (code == 'already_pending') return nameAlreadyPending;
   if (code == 'invalid_date') return 'اختر تاريخ الوفاة';

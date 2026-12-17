@@ -10,6 +10,7 @@ import 'package:sadaqa_flutter/screens/deceased.dart';
 import 'package:sadaqa_flutter/services/api.dart';
 import 'package:sadaqa_flutter/services/store.dart';
 import 'package:sadaqa_flutter/theme.dart';
+import 'package:sadaqa_flutter/util/names.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// v1.60.0: a name already in «ادع للجميع», or already waiting from this phone, can't be added again.
@@ -83,7 +84,7 @@ void main() {
   testWidgets('already in «ادع للجميع»: refused, unless kept in «أحبابي» only', (t) async {
     final log = <String>[];
     await http.runWithClient(() async {
-      await _openAdd(t, 'اسامه يوسف');
+      await _openAdd(t, 'اسامه يوسف كامل');
       expect(find.text(nameAlreadyPublished), findsOneWidget);
       expect(find.byType(AlertDialog), findsOneWidget, reason: 'the window stays open');
       expect(log, contains('GET /api/deceased/check'));
@@ -97,7 +98,7 @@ void main() {
       await _settle(t);
       expect(find.byType(AlertDialog), findsNothing);
       final saved = await Store.get<List>('deceased', []);
-      expect(saved.single['name'], 'اسامه يوسف');
+      expect(saved.single['name'], 'اسامه يوسف كامل');
       expect(saved.single['serverId'], isNull);
       expect(saved.single['date'], _today());
       expect(log.where((l) => l.startsWith('POST /api/deceased')), isEmpty);
@@ -107,21 +108,46 @@ void main() {
 
   testWidgets('waiting for review from this phone: refused', (t) async {
     await http.runWithClient(() async {
-      await _openAdd(t, 'هدى ابراهيم');
+      await _openAdd(t, 'هدى ابراهيم سالم');
       expect(find.text(nameAlreadyPending), findsOneWidget);
       expect(find.byType(AlertDialog), findsOneWidget);
       await _close(t);
     }, () => _server((name) => 'pending', []));
   });
 
+  // v1.62.6: the same rule as the server's nameParts (server/test/api.test.js has the same cases).
+  test('a name has three parts: compounds, «بن», titles and a dua after it are not parts', () {
+    for (final (n, parts) in const [
+      ('محمد أحمد علي', 3), ('محمد عبد الله', 2), ('عبد الرحمن محمد علي', 3), ('محمد بن علي بن حسن', 3),
+      ('المرحوم محمد أحمد', 2), ('المرحوم الحاج محمد أحمد علي', 3), ('نور الدين محمد علي', 3), ('محمد السيد علي', 3),
+      ('أبي محمد', 1), ('أم كلثوم إبراهيم السيد', 3), ('محمد أحمد رحمه الله', 2), ('محمد أ. علي', 2),
+      ('Ahmed Mohamed Ali', 3), ('Abdel-Rahman Ali', 2), ('عبدالله محمد أحمد', 3), ('فاطِمَة الزَّهراء محمد', 3),
+    ]) {
+      expect(nameParts(n), parts, reason: n);
+    }
+    expect(isFullName('محمد أحمد'), isFalse);
+  });
+
+  testWidgets('not in full: refused, saying how, without asking the server', (t) async {
+    final log = <String>[];
+    await http.runWithClient(() async {
+      await _openAdd(t, 'محمد عبد الله');
+      expect(find.text(nameNotFull), findsOneWidget);
+      expect(find.byType(AlertDialog), findsOneWidget, reason: 'the window stays open');
+      expect(log.where((l) => l.startsWith('GET /api/deceased/check') || l.startsWith('POST /api/deceased')), isEmpty);
+      expect(await Store.get<List>('deceased', []), isEmpty);
+      await _close(t);
+    }, () => _server((name) => null, log));
+  });
+
   testWidgets('already in your own list: refused without asking the server', (t) async {
     final log = <String>[];
     await http.runWithClient(() async {
       await Store.set('deceased', [
-        {'id': '1', 'name': 'محمد علي', 'gender': 'm', 'prayers': 0},
+        {'id': '1', 'name': 'محمد علي حسن', 'gender': 'm', 'prayers': 0},
         {'id': '2', 'name': 'فاطمة حسن', 'gender': 'f', 'prayers': 0, 'serverId': 4, 'publicStatus': 'pending'},
       ]);
-      await _openAdd(t, 'مُحمد  علي');
+      await _openAdd(t, 'مُحمد  علي  حسن');
       expect(find.text('هذا الاسم موجود في «أحبابي» من قبل'), findsOneWidget);
       expect(log, isNot(contains('GET /api/deceased/check')));
       await _close(t);
@@ -131,7 +157,7 @@ void main() {
   testWidgets('a new name needs its death date, then it is added and sent with it', (t) async {
     final log = <String>[];
     await http.runWithClient(() async {
-      await _openAdd(t, 'خديجة محمود');
+      await _openAdd(t, 'خديجة محمود سالم');
       // No date yet: the window stays, saying so, and nothing is added.
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(find.text('اختر تاريخ الوفاة'), findsNWidgets(2), reason: 'the field and its error');
