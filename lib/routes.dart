@@ -15,6 +15,7 @@ import 'screens/sahw.dart';
 import 'screens/sick.dart';
 import 'screens/udhiya.dart';
 import 'screens/ruya.dart';
+import 'screens/istikhara.dart';
 import 'screens/masbuq.dart';
 import 'screens/safar.dart';
 import 'screens/wasiyya.dart';
@@ -299,6 +300,7 @@ Widget? routeFor(String path) {
     '/udhiya' => const UdhiyaScreen(),
     '/ruya' => const RuyaScreen(),
     '/masbuq' => const MasbuqScreen(),
+    '/istikhara' => const IstikharaScreen(),
       '/blessings' => const BlessingsScreen(),
       '/kin' => const KinScreen(),
       '/letters' => const LettersScreen(),
