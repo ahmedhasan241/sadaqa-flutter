@@ -188,7 +188,7 @@ class _HadithBooksScreenState extends State<HadithBooksScreen> {
         AppCard(
           onTap: () => _open(HadithReaderScreen(book: b['id'], name: b['name'])),
           child: Row(children: [
-            IconCircle(Icons.menu_book_rounded, bg: b['graded'] == false ? C.paper : C.goldSoft),
+            IconCircle(Icons.menu_book_rounded, glyph: 'books', bg: b['graded'] == false ? C.paper : C.goldSoft),
             const SizedBox(width: S.md),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
