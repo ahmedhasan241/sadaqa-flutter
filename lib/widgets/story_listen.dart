@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../routes.dart' show go;
 import '../screens/podcasts.dart' show PodcastScreen, episodeTrack, formatDuration;
+import '../services/favs.dart' show History;
 import '../services/player.dart';
 import '../services/story_audio.dart';
 import '../theme.dart';
@@ -96,6 +97,27 @@ class SeriesListen extends StatefulWidget {
 class _SeriesListenState extends State<SeriesListen> {
   late final Future<List<StoryEpisodes>> found = widget.load();
 
+  /// What was heard and where it stopped (the player's history), read again whenever another track plays.
+  Map<String, Map> heard = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    _readHistory();
+    Player.current.addListener(_readHistory);
+  }
+
+  @override
+  void dispose() {
+    Player.current.removeListener(_readHistory);
+    super.dispose();
+  }
+
+  Future<void> _readHistory() async {
+    final all = await History.all();
+    if (mounted) setState(() => heard = {for (final x in all) '${x['track']?['id']}': x});
+  }
+
   @override
   Widget build(BuildContext context) => FutureBuilder<List<StoryEpisodes>>(
     future: found,
@@ -126,11 +148,14 @@ class _SeriesListenState extends State<SeriesListen> {
     final tracks = [for (final e in g.episodes) episodeTrack(e)];
     final playing = g.episodes.indexWhere((e) => episodeTrack(e).id == cur?.id);
     final id = (g.episodes.first['podcastId'] as num?)?.toInt();
+    final at = seriesProgress(tracks, heard);
+    final done = at != null && at >= tracks.length;
     return Padding(
       padding: const EdgeInsets.only(top: S.sm),
       child: InkWell(
         borderRadius: BorderRadius.circular(R.md),
-        onTap: () => Player.play(tracks.first, queue: tracks),
+        // On from where you stopped (the player goes on inside the episode too); from the start once all are heard.
+        onTap: () => playing >= 0 ? Player.toggle() : Player.play(tracks[at == null || done ? 0 : at], queue: tracks),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(children: [
@@ -140,11 +165,29 @@ class _SeriesListenState extends State<SeriesListen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(g.series.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.primary, fontWeight: FontWeight.w800, fontSize: 14.5)),
                 Text(
-                  playing >= 0 ? 'يُسمع الآن: ${g.episodes[playing]['title'] ?? ''}' : arCount(g.episodes.length, _episodesN),
+                  switch ((playing, at)) {
+                    (>= 0, _) => 'يُسمع الآن: الحلقة ${toAr(playing + 1)} من ${toAr(tracks.length)}',
+                    (_, null) => arCount(g.episodes.length, _episodesN),
+                    _ when done => 'أتممتَ السلسلة، اضغط لتبدأها من جديد',
+                    (_, final k?) => 'أكمل من الحلقة ${toAr(k + 1)} من ${toAr(tracks.length)}',
+                  },
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),
+                if (at != null || playing >= 0)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: LinearProgressIndicator(
+                        value: ((playing >= 0 ? playing : (at ?? 0)) / tracks.length).clamp(0.0, 1.0),
+                        minHeight: 4,
+                        color: C.primary,
+                        backgroundColor: C.primary.withValues(alpha: 0.15),
+                      ),
+                    ),
+                  ),
                 Text(g.series.credit, maxLines: 2, overflow: TextOverflow.ellipsis, style: mutedStyle.copyWith(fontSize: 11.5)),
               ]),
             ),
@@ -155,4 +198,17 @@ class _SeriesListenState extends State<SeriesListen> {
       ),
     );
   }
+}
+
+/// v1.62.2: how far a series was heard, from the player's history: the furthest episode heard, or the one after it
+/// when it was heard to the end (the history keeps a finished one at 0). null when none was heard yet; equal to the
+/// count when the last one was finished.
+int? seriesProgress(List<Track> tracks, Map<String, Map> heard) {
+  for (var k = tracks.length - 1; k >= 0; k--) {
+    final h = heard[tracks[k].id];
+    if (h == null) continue;
+    final finished = (h['pos'] as num? ?? 0) == 0 && (h['dur'] as num? ?? 0) > 0;
+    return finished ? k + 1 : k;
+  }
+  return null;
 }
