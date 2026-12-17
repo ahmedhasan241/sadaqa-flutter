@@ -299,6 +299,7 @@ const glyphLabels = <String, String>{
   'أدعية من القرآن': 'hands',
   'أدعية القرآن والأنبياء': 'hands',
   'الدعاء للمتوفين': 'hands',
+  'رفيق المريض': 'hands',
   'المصحف': 'mushaf',
   'القرآن': 'mushaf',
   'صفحات القرآن': 'mushaf',
