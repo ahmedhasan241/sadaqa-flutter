@@ -49,6 +49,14 @@ class MainActivity : AudioServiceActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // v1.63: is a newer version on Google Play? (lib/services/app_update.dart)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadaqa/update").setMethodCallHandler { call, result ->
+            if (call.method == "check") {
+                UpdateCheck.check(applicationContext) { available, code -> result.success(mapOf("available" to available, "code" to code)) }
+            } else {
+                result.notImplemented()
+            }
+        }
         // The app saved new prayer times: redraw the home-screen widget.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadaqa/widget").setMethodCallHandler { call, result ->
             if (call.method == "update") {

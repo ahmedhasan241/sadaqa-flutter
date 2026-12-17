@@ -330,8 +330,8 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
       ),
       AppCard(
         color: C.goldSoft,
-        child: Text('المنبه يرن بنغمة المنبه على صوت المنبه، ويُضيء الشاشة فوق القفل، ويظل يرن حتى تضغط «إيقاف المنبه» أو «غفوة». '
-            'ولا يرن فوق الأذان أبدًا: إن تركته يتوقف وحده قبل الأذان بدقيقة.', style: TextStyle(fontSize: 13.5, height: 1.7)),
+        child: Text('المنبه يرن بنغمة المنبه على صوت المنبه، ويُضيء الشاشة فوق القفل، ويرن دقيقة واحدة ثم يسكت وحده ويبقى إشعاره. '
+            'تقدر توقفه قبلها بـ«إيقاف المنبه» أو «غفوة» أو بمسح إشعاره، ولا يرن فوق الأذان أبدًا.', style: TextStyle(fontSize: 13.5, height: 1.7)),
       ),
       AnimatedSize(
         duration: const Duration(milliseconds: 320),

@@ -10,6 +10,7 @@ import 'screens/more.dart';
 import 'screens/quran.dart';
 import 'screens/listen.dart';
 import 'services/anniversaries.dart';
+import 'services/app_update.dart';
 import 'services/adhan.dart';
 import 'services/appearance.dart';
 import 'services/time_colors.dart';
@@ -208,6 +209,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver, SingleTicker
       // v1.62.2: names added before the death date was asked: ask for their dates (once a day), a moment after opening.
       Future.delayed(const Duration(seconds: 2), () async {
         if (mounted && await UndatedNames.shouldAsk() && mounted) await showUndatedSheet(context);
+      });
+      // v1.63: a newer version on the store: say so (at most once a day per version).
+      Future.delayed(const Duration(seconds: 4), () {
+        if (mounted) AppUpdate.askOnOpen(context);
       });
     });
     // While the app stays open (on a trip), look again every 15 minutes.

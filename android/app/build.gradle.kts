@@ -82,4 +82,6 @@ dependencies {
     // LateNotificationGate reads flutter_local_notifications' notification JSON with the plugin's own Gson
     // (an `implementation` dependency of the plugin, so not on the app's compile path; the plugin ships it).
     compileOnly("com.google.code.gson:gson:2.12.0")
+    // v1.63: asks Google Play whether a newer version is out (UpdateCheck.kt).
+    implementation("com.google.android.play:app-update:2.1.0")
 }

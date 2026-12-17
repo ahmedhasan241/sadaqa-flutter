@@ -222,6 +222,17 @@ object AdhanAlarm {
      * Only if Android refuses to start the service (it shouldn't from an alarm clock): the old way,
      * the sound as the notification's, so the moment is never silent.
      */
+    /** May the app sound an alert: its notifications and its ringing channel are on in the phone's settings. */
+    fun mayRing(context: Context): Boolean {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (!nm.areNotificationsEnabled()) return false
+        if (Build.VERSION.SDK_INT >= 26) {
+            val ch = nm.getNotificationChannel("alert_sound")
+            if (ch != null && ch.importance == NotificationManager.IMPORTANCE_NONE) return false
+        }
+        return true
+    }
+
     fun fallback(context: Context, e: JSONObject) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val adhan = e.optString("kind", "adhan") == "adhan"
@@ -257,7 +268,14 @@ class AdhanReceiver : BroadcastReceiver() {
             test != null -> if (now - at <= AdhanAlarm.STALE_MS) listOf(JSONObject(test)) else emptyList()
             else -> AdhanAlarm.due(context, now).ifEmpty { if (legacy != null && now - at <= AdhanAlarm.STALE_MS) listOf(legacy) else emptyList() }
         }
+        // Notifications turned off for the app (or its ringing channel) in the phone's settings: nothing
+        // sounds. Until v1.63 the adhan still played then, with no way to stop it from the tray.
+        val muted = !AdhanAlarm.mayRing(context)
         for (e in events) {
+            if (muted) {
+                AlertLog.add(context, e, e.optLong("at", at), now, "blocked")
+                continue
+            }
             try {
                 AdhanService.start(context, e.toString())
             } catch (_: Exception) {
@@ -266,5 +284,10 @@ class AdhanReceiver : BroadcastReceiver() {
             }
         }
         if (test == null) AdhanAlarm.armNext(context, maxOf(now, AdhanAlarm.handledUpTo(context)))
+        // A newer version on Google Play: one notification per version (v1.63).
+        if (test == null && events.any { it.optString("kind") == "adhan" }) {
+            val pending = goAsync()
+            UpdateCheck.notifyIfNew(context) { pending.finish() }
+        }
     }
 }

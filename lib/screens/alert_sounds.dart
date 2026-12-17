@@ -597,6 +597,7 @@ class _AlertLogScreenState extends State<AlertLogScreen> {
         'mission' => ('أوقفته بمهمة الاستيقاظ', true),
         'snooze' => ('غفوة', true),
         'flip' => ('أوقفته بقلب الهاتف', true),
+        'dismiss' => ('أوقفته بمسح الإشعار', true),
         'call' => ('سكت لمكالمة', true),
         'done' => ('اكتمل صوته', true),
         'limit' => ('انتهت مدته', true),
@@ -607,6 +608,7 @@ class _AlertLogScreenState extends State<AlertLogScreen> {
         'late' => ('لم يرن: فات موعده والهاتف نائم أو مغلق', false),
         'expired' => ('لم يرن: فات وقته', false),
         'refused' => ('منعه النظام، فظهر إشعارًا', false),
+        'blocked' => ('لم يرن: إشعارات التطبيق مقفولة من إعدادات الهاتف', false),
         // A salawat, dhikr or reminder notification that came more than 5 minutes after its time.
         'held' => ('لم يظهر: وصل بعد موعده بأكثر من ٥ دقائق', false),
         _ => (how, true),

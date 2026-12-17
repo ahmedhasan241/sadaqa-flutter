@@ -18,7 +18,7 @@ class AlertSounds {
   Map<String, String> adhanMode = {}; // full | short | silent (default full)
   int adhanVolume = -1; // -1 = the phone's alarm volume, else 1..100 %
   int adhanFade = 0; // seconds to rise from low to full
-  bool adhanRepeat = true; // the adhan doesn't stop by itself: it repeats until «إيقاف»
+  bool adhanRepeat = false; // repeat until «إيقاف» (off by default since v1.63: it plays once)
   bool adhanVibrate = false;
   bool flipToStop = true; // turning the phone face down stops what rings
   bool adhanDua = true; // the dua after the adhan in its notification
@@ -114,7 +114,17 @@ class AlertSounds {
 
   static Future<AlertSounds> load() async {
     final j = await Store.get<Map?>('sounds', null);
-    if (j != null) return fromJson(j);
+    if (j != null) {
+      final a = fromJson(j);
+      // v1.63: the adhan plays once instead of repeating until stopped, for everyone (it was the default).
+      if (!await Store.get<bool>('soundsV163', false)) {
+        a.adhanRepeat = false;
+        await a.save();
+        await Store.set('soundsV163', true);
+      }
+      return a;
+    }
+    await Store.set('soundsV163', true);
     // Before v1.34 the alarm's tone was chosen in «منبهات الصلاة» (phone | chime).
     final n = await Store.get<Map?>('notify', null);
     final a = AlertSounds();
@@ -126,6 +136,9 @@ class AlertSounds {
 
   /// Resolves `muezzin:<id>` to the file the player plays.
   static String resolve(String ref, {bool fajr = false}) => ref.startsWith('muezzin:') ? Muezzins.ref(ref.substring(8), fajr: fajr) : ref;
+
+  /// How long an alarm rings before it stops by itself.
+  static const alarmRingMs = 60000;
 
   // ---- The events the player is given ----
 
@@ -167,8 +180,13 @@ class AlertSounds {
         'sound': resolve(alarmTone),
         'volume': alarmVolume,
         'fade': alarmFade,
+        // Rings for a minute at most (it used to ring until the adhan), then leaves its notification;
+        // a Fajr alarm with a wake-up task still rings until the task is done (or the adhan is near).
         'loop': true,
-        'maxMs': until == null ? 0 : until.difference(at).inMilliseconds.clamp(60000, 3 * 3600000),
+        'maxMs': missionFor(prayer).isNotEmpty
+            ? (until == null ? 0 : until.difference(at).inMilliseconds.clamp(60000, 3 * 3600000))
+            : (until == null ? alarmRingMs : until.difference(at).inMilliseconds.clamp(30000, alarmRingMs)),
+        'keep': true,
         'vibrate': alarmVibrate,
         // With a wake-up task it stops only in the app, once the task is done: not by turning the phone over.
         'flip': flipToStop && missionFor(prayer).isEmpty,

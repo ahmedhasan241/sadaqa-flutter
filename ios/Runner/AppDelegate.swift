@@ -165,7 +165,8 @@ final class AdhanPlugin: NSObject, FlutterPlugin {
       for i in 0..<n {
         var v: Float = 0
         for c in 0..<channels { v += data[c][i] }
-        v /= Float(channels)
+        // Half as loud as the recording (v1.63): people found the adhan alert too loud.
+        v = v / Float(channels) * 0.5
         if i >= n - fade { v *= Float(n - i) / Float(fade) }
         monoData[0][i] = v
       }

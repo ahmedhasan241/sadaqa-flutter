@@ -59,6 +59,13 @@ class AdhanService : Service() {
     private var savedVolume = -1
     private var setVolume = -1
     private var stopping = false
+
+    /**
+     * How loud the player itself plays, on top of the stream volume. When the alert follows the phone's
+     * alarm volume (often at its loudest), the adhan and the alarm play a little below it and the short
+     * reminders lower still: people found them too loud (v1.63). A volume the person set is kept as is.
+     */
+    private var gain = 1f
     private val handler = Handler(Looper.getMainLooper())
     private val audio by lazy { getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     private val vibrator by lazy { getSystemService(Context.VIBRATOR_SERVICE) as Vibrator }
@@ -120,9 +127,10 @@ class AdhanService : Service() {
                 return START_NOT_STICKY
             }
             // The user swiped the notification away (allowed for foreground services on Android 14+):
-            // put it back, so «إيقاف» stays in reach while it rings.
+            // that stops it, like «إيقاف». Only an alarm with a wake-up task comes back, since it stops
+            // once the task is done in the app.
             ACTION_RESHOW -> {
-                if (playing) notifyNow() else stopSelf()
+                if (playing && event.optString("mission").isNotEmpty()) notifyNow() else if (playing) finish("dismiss") else stopSelf()
                 return START_NOT_STICKY
             }
         }
@@ -174,6 +182,10 @@ class AdhanService : Service() {
         current = event.toString()
         requestFocus()
         val vol = event.optInt("volume", -1)
+        gain = if (vol >= 0) 1f else when (event.optString("kind")) {
+            "adhan", "alarm" -> 0.6f
+            else -> 0.45f
+        }
         if (vol > 0) {
             try {
                 val max = audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)
@@ -195,7 +207,7 @@ class AdhanService : Service() {
         val maxMs = event.optLong("maxMs", 0L)
         if (maxMs > 0) {
             // A short fade at the end, so «أول الأذان» doesn't stop mid-word.
-            handler.postDelayed({ fadeTo(0f, 1500) { finish("limit") } }, maxOf(0L, maxMs - 1500))
+            handler.postDelayed({ fadeTo(0f, 1500, from = gain) { finish("limit") } }, maxOf(0L, maxMs - 1500))
         } else if (!event.optBoolean("loop")) {
             handler.postDelayed({ finish("limit") }, 15 * 60 * 1000L) // safety net for a sound that never ends
         }
@@ -223,10 +235,11 @@ class AdhanService : Service() {
             mp.setOnPreparedListener {
                 val fade = event.optInt("fade", 0)
                 if (fade > 0) {
-                    it.setVolume(0.08f, 0.08f)
+                    it.setVolume(0.08f * gain, 0.08f * gain)
                     it.start()
-                    fadeTo(1f, fade * 1000L, from = 0.08f) {}
+                    fadeTo(gain, fade * 1000L, from = 0.08f * gain) {}
                 } else {
+                    it.setVolume(gain, gain)
                     it.start()
                 }
             }
@@ -396,7 +409,8 @@ class AdhanService : Service() {
             // Its own group: Android folds an app's ungrouped alerts into one bundle, which hid «إيقاف».
             .setGroup("sadaqa.adhan")
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setOngoing(true)
+            // Swiping it away stops it (Android 14+); a wake-up task's alarm stays until the task is done.
+            .setOngoing(e.optString("mission").isNotEmpty())
             .setOnlyAlertOnce(true)
             .setShowWhen(true)
             .setUsesChronometer(true)

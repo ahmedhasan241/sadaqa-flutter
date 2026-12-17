@@ -76,7 +76,7 @@ class _AdhanScreenState extends State<AdhanScreen> {
       return;
     }
     final ok = await Notify.testSound(kind);
-    if (mounted) setState(() => msg = ok ? 'يُرفع الأذان بعد ثوانٍ — المس الهاتف أو افتح تطبيقًا آخر: لن يقف إلا بـ«إيقاف»' : 'لم يتم السماح بالتنبيهات أو المنبهات الدقيقة — افتح «فحص التنبيهات»');
+    if (mounted) setState(() => msg = ok ? 'يُرفع الأذان بعد ثوانٍ — يقف بـ«إيقاف» أو بمسح إشعاره' : 'لم يتم السماح بالتنبيهات أو المنبهات الدقيقة — افتح «فحص التنبيهات»');
   }
 
   @override
@@ -172,8 +172,8 @@ class _AdhanScreenState extends State<AdhanScreen> {
       ),
       AppCard(
         color: C.goldSoft,
-        child: const Text('لا يوقف الأذانَ لمسُ الهاتف، ولا فتح الإشعارات، ولا فتح تطبيق آخر، ولا صوت تطبيق آخر. '
-            'يوقفه فقط: زر «إيقاف الأذان»، أو قلب الهاتف (إن فعّلته)، أو مكالمة هاتفية.', style: TextStyle(fontSize: 13.5, height: 1.7)),
+        child: const Text('لا يوقف الأذانَ لمسُ الهاتف، ولا فتح تطبيق آخر، ولا صوت تطبيق آخر. '
+            'يوقفه: زر «إيقاف الأذان»، أو مسح إشعاره، أو قلب الهاتف (إن فعّلته)، أو مكالمة هاتفية.', style: TextStyle(fontSize: 13.5, height: 1.7)),
       ),
       AppButton('فحص ما قد يُسكت الأذان', outline: true, icon: Icons.health_and_safety_rounded, onPressed: () => go(context, routeFor('/alert-check')!)),
       AppButton('أصوات المنبه والتنبيهات الأخرى', outline: true, icon: Icons.tune_rounded, onPressed: () => go(context, routeFor('/alert-sounds')!)),
