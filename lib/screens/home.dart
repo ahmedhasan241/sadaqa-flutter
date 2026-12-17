@@ -21,6 +21,7 @@ import '../widgets/motion.dart';
 import '../widgets/live_countdown.dart';
 import '../widgets/prayer_hero.dart';
 import '../widgets/share_card.dart';
+import '../widgets/feature_glyph.dart';
 import '../widgets/ui.dart';
 import '../widgets/daily_question.dart';
 import '../widgets/daily_cards.dart';
@@ -414,7 +415,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Column(children: [
-                            Pop(delayMs: 250 + i * 90, child: Float(distance: 3, ms: 2800 + i * 350, delayMs: i * 250, child: GradientIcon(icon, colors, size: 52))),
+                            Pop(delayMs: 250 + i * 90, child: Float(distance: 3, ms: 2800 + i * 350, delayMs: i * 250, child: GradientIcon(icon, colors, size: 52, glyph: glyphFor(label: label, icon: icon)))),
                             const SizedBox(height: 6),
                             Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                           ]),

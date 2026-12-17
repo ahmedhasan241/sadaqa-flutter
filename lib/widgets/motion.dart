@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'feature_glyph.dart';
 
 /// Content gently fades and rises into place; [index] staggers items in a list
 /// (same timing as the RN app: 280 ms, 45 ms per item, capped at 8 items).
@@ -490,7 +491,10 @@ class GradientIcon extends StatelessWidget {
   final IconData icon;
   final List<Color> colors;
   final double size;
-  const GradientIcon(this.icon, this.colors, {super.key, this.size = 50});
+
+  /// v1.62.3: the real-shape drawing to show instead of [icon], white with a peach accent; by default the icon's.
+  final String? glyph;
+  const GradientIcon(this.icon, this.colors, {super.key, this.size = 50, this.glyph});
   @override
   Widget build(BuildContext context) => Container(
         width: size,
@@ -500,6 +504,10 @@ class GradientIcon extends StatelessWidget {
           gradient: LinearGradient(colors: colors, begin: Alignment.topRight, end: Alignment.bottomLeft),
           boxShadow: [BoxShadow(color: colors.last.withValues(alpha: 0.33), blurRadius: 12, offset: const Offset(0, 5))],
         ),
-        child: Icon(icon, color: Colors.white, size: size * 0.46),
+        alignment: Alignment.center,
+        child: switch (glyph ?? glyphFor(icon: icon)) {
+          final g? => FeatureGlyph(g, size: size * 0.62, color: Colors.white, accent: const Color(0xFFFFE3CF)),
+          null => Icon(icon, color: Colors.white, size: size * 0.46),
+        },
       );
 }

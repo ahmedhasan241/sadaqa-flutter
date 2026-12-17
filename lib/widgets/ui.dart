@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../services/store.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import 'feature_glyph.dart';
 import 'motion.dart';
 
 /// Scrolling page with the standard padding and spacing between children (same as RN `Screen`).
@@ -187,14 +188,22 @@ class IconCircle extends StatelessWidget {
   final IconData icon;
   final double size;
   final Color? color, bg;
-  const IconCircle(this.icon, {super.key, this.size = 44, this.color, this.bg});
+
+  /// v1.62.3: the real-shape drawing to show instead of [icon] (see [glyphFor]); by default the one for the icon.
+  final String? glyph;
+  const IconCircle(this.icon, {super.key, this.size = 44, this.color, this.bg, this.glyph});
   @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(color: bg ?? C.primarySoft, borderRadius: BorderRadius.circular(size * 0.34)),
-        child: Icon(icon, size: size * 0.5, color: color ?? C.primary),
-      );
+  Widget build(BuildContext context) {
+    final g = glyph ?? glyphFor(icon: icon);
+    final ink = color ?? C.primary;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: bg ?? C.primarySoft, borderRadius: BorderRadius.circular(size * 0.34)),
+      alignment: Alignment.center,
+      child: g == null ? Icon(icon, size: size * 0.5, color: ink) : FeatureGlyph(g, size: size * 0.64, color: ink, accent: ink == C.gold ? C.primary : C.gold),
+    );
+  }
 }
 
 /// Square shortcut: icon + short label (3 per row on phones).
@@ -266,7 +275,8 @@ class _TileState extends State<Tile> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final panel = _TilePanel.of(context);
     if (panel != null) return _flat(context, panel.columns);
-    final icon = widget.colors != null ? GradientIcon(widget.icon, widget.colors!, size: 44) : IconCircle(widget.icon, color: widget.tint, bg: widget.bg);
+    final g = glyphFor(label: widget.label, icon: widget.icon);
+    final icon = widget.colors != null ? GradientIcon(widget.icon, widget.colors!, size: 44, glyph: g) : IconCircle(widget.icon, color: widget.tint, bg: widget.bg, glyph: g);
     // Every tile has the same shape: the icon at a fixed spot on top and a one-line label (a long
     // one shrinks to fit rather than wrapping), so icons and labels line up across the grid.
     const fontSize = 12.5, lineHeight = 1.45;
@@ -300,7 +310,8 @@ class _TileState extends State<Tile> with SingleTickerProviderStateMixin {
   /// v1.32: no card of its own — a bright icon squircle and a one-line label sitting on the grid's panel.
   Widget _flat(BuildContext context, int columns) {
     final size = columns >= 4 ? 46.0 : 52.0;
-    final icon = widget.colors != null ? GradientIcon(widget.icon, widget.colors!, size: size) : IconCircle(widget.icon, size: size, color: widget.tint, bg: widget.bg);
+    final g = glyphFor(label: widget.label, icon: widget.icon);
+    final icon = widget.colors != null ? GradientIcon(widget.icon, widget.colors!, size: size, glyph: g) : IconCircle(widget.icon, size: size, color: widget.tint, bg: widget.bg, glyph: g);
     const fontSize = 12.0, lineHeight = 1.45;
     final labelBox = MediaQuery.textScalerOf(context).scale(fontSize) * lineHeight + 2;
     return Listener(
