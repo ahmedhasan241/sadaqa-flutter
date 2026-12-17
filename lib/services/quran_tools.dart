@@ -128,6 +128,28 @@ class QuranTools {
 
   static int pagesPerDay(Map k) => (pageCount / (k['days'] as num)).ceil();
 
+  /// v1.62.2: moves the khatma on to [page] (never back). Reaching the last page counts it as finished and keeps
+  /// when (`finishedAt`), whether by reading in the mushaf or by «أنهيت ورد اليوم» on the last day (which used to
+  /// skip the count).
+  static Map<String, dynamic> advanceKhatma(Map k, int page, {DateTime? now}) {
+    final n = Map<String, dynamic>.from(k);
+    final was = (k['readTo'] as num).toInt();
+    if (page <= was) return n;
+    n['readTo'] = page.clamp(0, pageCount);
+    if (was < pageCount && page >= pageCount) {
+      n['completed'] = ((k['completed'] ?? 0) as num) + 1;
+      n['finishedAt'] = (now ?? DateTime.now()).toIso8601String();
+    }
+    return n;
+  }
+
+  /// How many calendar days a finished khatma took (the first and the last both count); null when unknown.
+  static int? khatmaDays(Map k) {
+    final a = DateTime.tryParse('${k['startedAt'] ?? ''}'), b = DateTime.tryParse('${k['finishedAt'] ?? ''}');
+    if (a == null || b == null) return null;
+    return DateTime(b.year, b.month, b.day).difference(DateTime(a.year, a.month, a.day)).inDays + 1;
+  }
+
   static ({int day, int from, int to, int behind, bool done}) todayPlan(Map k) {
     final start = DateTime.parse(k['startedAt']);
     final s0 = DateTime(start.year, start.month, start.day);
@@ -170,8 +192,6 @@ class QuranTools {
     await Tracker.markActive(); // reading the Mushaf counts toward the streak
     final k = await khatma();
     if (k == null || k['ended'] == true || page != (k['readTo'] as num) + 1) return;
-    k['readTo'] = page;
-    if (page == pageCount) k['completed'] = ((k['completed'] ?? 0) as num) + 1;
-    await saveKhatma(k);
+    await saveKhatma(advanceKhatma(k, page));
   }
 }

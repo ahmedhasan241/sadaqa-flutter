@@ -7,8 +7,20 @@ import '../services/store.dart';
 import '../services/tracker.dart';
 import '../theme.dart';
 import '../util/ar.dart';
+import '../widgets/share_card.dart';
 import '../widgets/ui.dart';
 import 'mushaf.dart';
+
+/// v1.62.2 «شارك فرحتك»: a finished khatma as a designed card, with the Prophet's ﷺ words on seeing what he loved.
+ShareContent khatmaShare(Map k) {
+  final days = QuranTools.khatmaDays(k);
+  return ShareContent(
+    label: days == null ? 'أتممتُ ختمة القرآن الكريم' : 'أتممتُ ختمة القرآن في ${arCount(days, daysN)}',
+    text: '«الحَمْدُ لِلَّهِ الَّذِي بِنِعْمَتِهِ تَتِمُّ الصَّالِحَاتُ»',
+    source: 'رواه ابن ماجه وحسّنه الألباني',
+    font: CardFont.quran,
+  );
+}
 
 String shortSurah(String name) => name.replaceFirst(RegExp(r'^سُورَةُ\s*'), '');
 
@@ -152,7 +164,16 @@ class _KhatmaScreenState extends State<KhatmaScreen> {
     if (kk == null || kk['ended'] == true || (kk['readTo'] as num) >= pageCount) {
       return AppPage(title: 'ختمة القرآن', children: [
         if (kk != null && kk['ended'] != true && (kk['readTo'] as num) >= pageCount)
-          HeroBanner(title: 'مبارك! أتممت ختمة القرآن 🤍', subtitle: 'عدد الختمات: ${toAr(kk['completed'])}', icon: Icons.emoji_events_rounded),
+          HeroBanner(
+            title: 'مبارك! أتممت ختمة القرآن 🤍',
+            subtitle: [
+              'عدد الختمات: ${toAr(kk['completed'])}',
+              if (QuranTools.khatmaDays(kk) case final d?) 'أتممتها في ${arCount(d, daysN)}',
+            ].join('\n'),
+            icon: Icons.emoji_events_rounded,
+          ),
+        if (kk != null && kk['ended'] != true && (kk['readTo'] as num) >= pageCount)
+          AppButton('شارك فرحتك بالختمة', icon: Icons.ios_share_rounded, color: C.gold, onPressed: () => shareCard(context, khatmaShare(kk))),
         const Text('اختر مدة ختمتك، وسنقسّم لك الورد اليومي بالصفحات، ويتقدم تلقائيًا كلما قرأت في المصحف.', style: bodyStyle),
         for (final (days, label) in plans)
           AppCard(
@@ -193,8 +214,7 @@ class _KhatmaScreenState extends State<KhatmaScreen> {
       }),
       if (!plan.done)
         AppButton('أنهيت ورد اليوم ✓', color: C.gold, onPressed: () async {
-          kk['readTo'] = readTo > plan.to ? readTo : plan.to;
-          await QuranTools.saveKhatma(kk);
+          await QuranTools.saveKhatma(QuranTools.advanceKhatma(kk, plan.to));
           final d = await Tracker.day(dateKey());
           if ((d['habits'] as Map)['quran'] != true) await Tracker.toggleHabit(dateKey(), 'quran');
           _load();
