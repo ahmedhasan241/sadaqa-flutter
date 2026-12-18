@@ -7,6 +7,7 @@ import com.dexterous.flutterlocalnotifications.models.NotificationDetails
 import com.dexterous.flutterlocalnotifications.models.RepeatInterval
 import com.sadaqa.sadaqa_flutter.AdhanAlarm
 import com.sadaqa.sadaqa_flutter.AlertLog
+import com.sadaqa.sadaqa_flutter.NotifSound
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -24,6 +25,10 @@ import java.time.ZonedDateTime
  * The plugin's alarms name its own class, so [com.sadaqa.sadaqa_flutter.NotifGateFactory] hands
  * Android this one in its place (Android 9+). It sits in the plugin's package to call the plugin's own
  * steps, which are package-private, instead of copies of them.
+ *
+ * v1.64: the salawat, the varied adhkar and the reminders come on silent channels and their sound is
+ * played here by the app ([NotifSound]): at the volume chosen for them, and not while the phone is busy
+ * (a call, a recording, audio playing) or headphones are in. When busy they can also not come at all.
  */
 class LateNotificationGate : ScheduledNotificationReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -37,6 +42,8 @@ class LateNotificationGate : ScheduledNotificationReceiver() {
         }
         val at = details?.let { dueAt(it, now) }
         if (details == null || at == null || now - at <= AdhanAlarm.STALE_MS) {
+            val app = NotifSound.parse(details?.channelId)
+            if (details != null && app != null && byApp(context, details, app.first, app.second)) return
             super.onReceive(context, intent)
             return
         }
@@ -50,6 +57,49 @@ class LateNotificationGate : ScheduledNotificationReceiver() {
         } catch (_: Exception) {
         }
         Log.i(TAG, "held ${details.id} (${details.title}): ${(now - at) / 1000} s late")
+    }
+
+    /** Shows a notification of a silent channel and plays its sound. False: let the plugin show it as before. */
+    private fun byApp(context: Context, d: NotificationDetails, kind: String, sound: String): Boolean {
+        val p = try {
+            NotifSound.prefs(context, kind)
+        } catch (e: Exception) {
+            Log.w(TAG, "prefs: $e")
+            return false
+        }
+        val busy = p.busy != "off" && NotifSound.busy(context)
+        val paused = System.currentTimeMillis() < p.pausedUntil
+        Log.i(TAG, "${d.id} $kind/$sound: volume ${p.volume}, busy $busy, paused $paused")
+        if (paused || (busy && p.busy == "skip")) {
+            try {
+                FlutterLocalNotificationsPlugin.scheduleNextNotification(context, d)
+            } catch (e: Exception) {
+                Log.w(TAG, "next time of ${d.id}: $e")
+            }
+            Log.i(TAG, "skipped ${d.id} (${d.title}): ${if (paused) "paused" else "the phone is busy"}")
+            return true
+        }
+        FlutterLocalNotificationsPlugin.showNotification(context, d)
+        try {
+            FlutterLocalNotificationsPlugin.scheduleNextNotification(context, d)
+        } catch (e: Exception) {
+            Log.w(TAG, "next time of ${d.id}: $e")
+        }
+        try {
+            if (busy) return true
+            if (p.vibrate) NotifSound.buzz(context, d.channelId)
+            if (!NotifSound.mayPlay(context, d.channelId, p)) return true
+            val pending = goAsync()
+            NotifSound.play(context.applicationContext, sound, p.volume) {
+                try {
+                    pending.finish()
+                } catch (_: Exception) {
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "sound of ${d.id}: $e")
+        }
+        return true
     }
 
     companion object {

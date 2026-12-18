@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
+import '../data/repo.dart';
 import '../services/appearance.dart';
 import '../services/time_colors.dart';
 import '../services/notify.dart';
@@ -31,6 +32,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String reciter = '';
   String? msg;
   Timer? _debounce;
+  List<Map> forms = const [];
+  int pauseFor = 60;
 
   @override
   void initState() {
@@ -46,6 +49,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final h = await Prayer.hijriOffset();
     final a = await Prayer.isAuto();
     reciter = (await Reciters.choice())['name'] ?? '';
+    forms = await Repo.salawatForms();
     if (mounted) setState(() => (s = v, city = c, count = n, exact = e, hijriOffset = h, autoCity = a));
   }
 
@@ -69,6 +73,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 6),
         ChipBar<T>(items: items, value: value, onChanged: on, fill: C.bg),
       ]);
+
+  /// A share of the phone's notification volume (Android: the app plays the sound; iPhone: a quieter copy).
+  static const _levels = [(10, '١٠٪'), (25, '٢٥٪'), (50, '٥٠٪'), (75, '٧٥٪'), (100, 'كامل')];
+
+  bool _paused(NotifySettings v) => v.pauseUntil > DateTime.now().millisecondsSinceEpoch;
+
+  bool _formOn(NotifySettings v, String id) => v.salawatForms?.contains(id) ?? true;
+
+  void _toggleForm(NotifySettings v, String id) {
+    final on = List<String>.of(v.salawatForms ?? [for (final f in forms) f['id'] as String]);
+    if (on.contains(id)) {
+      if (on.length == 1) {
+        setState(() => msg = 'اترك صيغة واحدة على الأقل، أو أوقف التذكير من «تذكير بالصلاة على النبي ﷺ»');
+        return;
+      }
+      on.remove(id);
+    } else {
+      on.add(id);
+    }
+    _update((s) => s.salawatForms = on.length == forms.length ? null : on);
+  }
+
+  Widget _form(NotifySettings v, Map f) {
+    final id = f['id'] as String;
+    return InkWell(
+      onTap: () => _toggleForm(v, id),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Checkbox(value: _formOn(v, id), onChanged: (_) => _toggleForm(v, id)),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(f['text'] as String, style: const TextStyle(fontSize: 16, height: 1.7)),
+                if (f['voice'] != null && v.salawatSound == 'voice') Text(f['short'] == true ? '🗣️ ومعه صوت الشيخ بالصلاة على النبي ﷺ' : '🗣️ بصوت الشيخ', style: mutedStyle),
+                if (f['source'] != null) Text(f['source'] as String, style: mutedStyle),
+              ]),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
 
   static const _sounds = [('chime', '🔔 نغمة هادئة'), ('default', '📱 صوت الهاتف'), ('silent', '🔕 صامت')];
 
@@ -320,6 +369,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           if (v.dhikrEvery > 0) ...[
             gap,
             _choice<String>('الصوت', v.dhikrSound, const [('voice', '🗣️ الذكر بصوت'), ('chime', '🔔 نغمة'), ('silent', '🔕 صامت')], (x) => _update((s) => s.dhikrSound = x)),
+            if (v.dhikrSound != 'silent') ...[gap, _choice<int>('مستوى الصوت', v.dhikrVolume, _levels, (x) => _update((s) => s.dhikrVolume = x))],
             gap,
             SwitchRow(label: 'أثناء الليل أيضًا', sub: 'من ١١ مساءً إلى ٦ صباحًا — أوقفه لو أزعجك وقت النوم', value: v.dhikrNight, onChanged: (x) => _update((s) => s.dhikrNight = x)),
             gap,
@@ -333,11 +383,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _choice<int>('تذكير بالصلاة على النبي ﷺ', v.salawatEvery, const [(0, 'إيقاف'), (2, 'كل دقيقتين'), (5, 'كل ٥ دقائق'), (10, '١٠ دقائق'), (15, '١٥ دقيقة'), (30, '٣٠ دقيقة'), (60, 'كل ساعة')], (x) => _update((s) => s.salawatEvery = x)),
           if (v.salawatEvery > 0) ...[
-            Text('«صلّي على محمد ﷺ» بصوت مسموع، طوال اليوم والليل، ويحلّ كل تنبيه محل السابق فلا تتراكم. اضغط عليه لتفتح عدّاد الصلاة على النبي ﷺ.', style: mutedStyle),
-            Align(alignment: AlignmentDirectional.centerStart, child: TextButton.icon(onPressed: () => _test('salawat'), icon: const Icon(Icons.volume_up_rounded), label: const Text('جرّب صوت «صلّي على محمد»'))),
+            Text('طوال اليوم والليل، ويحلّ كل تنبيه محل السابق فلا تتراكم. اضغط عليه لتفتح عدّاد الصلاة على النبي ﷺ.', style: mutedStyle),
+            gap,
+            _choice<String>('الصوت', v.salawatSound, const [('voice', '🗣️ بصوت الشيخ'), ('chime', '🔔 نغمة'), ('default', '📱 صوت الهاتف'), ('silent', '🔕 صامت')], (x) => _update((s) => s.salawatSound = x)),
+            if (v.salawatSound == 'voice') Text('صوت الشيخ مع التذكير القصير والصيغة التي يقولها، وباقي الصيغ تأتي بنغمة.', style: mutedStyle),
+            if (v.salawatSound != 'silent' && (androidAlerts || v.salawatSound != 'default')) ...[gap, _choice<int>('مستوى الصوت', v.salawatVolume, _levels, (x) => _update((s) => s.salawatVolume = x))],
+            gap,
+            Text('الصيغ', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+            Text('تأتي الصيغ المختارة بالتناوب. اختر ما تحب منها.', style: mutedStyle),
+            const SizedBox(height: 6),
+            Text('تذكير قصير', style: TextStyle(fontWeight: FontWeight.w700, color: C.muted)),
+            for (final f in forms.where((f) => f['short'] == true)) _form(v, f),
+            const SizedBox(height: 6),
+            Text('صيغ الصلاة على النبي ﷺ', style: TextStyle(fontWeight: FontWeight.w700, color: C.muted)),
+            for (final f in forms.where((f) => f['short'] != true)) _form(v, f),
+            if (androidAlerts) SwitchRow(label: 'أثناء الليل أيضًا', sub: 'من ١١ مساءً إلى ٦ صباحًا', value: v.salawatNight, onChanged: (x) => _update((s) => s.salawatNight = x)),
+            Align(alignment: AlignmentDirectional.centerStart, child: TextButton.icon(onPressed: () => _test('salawat'), icon: const Icon(Icons.volume_up_rounded), label: const Text('جرّب التنبيه'))),
           ],
         ]),
       ),
+      if (androidAlerts) ...[
+        const SectionTitle('تحكم أكثر في التنبيهات'),
+        AppCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _choice<int>('إيقاف مؤقت للصلاة على النبي ﷺ والأذكار', _paused(v) ? pauseFor : 0, const [(0, 'لا'), (60, 'ساعة'), (180, '٣ ساعات'), (480, '٨ ساعات')], (x) {
+              pauseFor = x;
+              _update((s) => s.pauseUntil = x == 0 ? 0 : DateTime.now().add(Duration(minutes: x)).millisecondsSinceEpoch);
+            }),
+            Text(_paused(v) ? 'متوقفة حتى ${clock(DateTime.fromMillisecondsSinceEpoch(v.pauseUntil))}، وتعود وحدها بعدها.' : 'وتقدر توقفها ساعة من زر «⏸ إيقاف ساعة» على التنبيه نفسه.', style: mutedStyle),
+            gap,
+            SwitchRow(label: 'سكوت وقت الصلاة', sub: 'من الأذان حتى ١٠ دقائق بعد الإقامة: لا صلاة على النبي ﷺ ولا أذكار', value: v.prayerQuiet, onChanged: (x) => _update((s) => s.prayerQuiet = x)),
+            SwitchRow(label: 'اهتزاز مع التنبيه', sub: 'الصلاة على النبي ﷺ والأذكار والتذكيرات', value: v.vibrate, onChanged: (x) => _update((s) => s.vibrate = x)),
+            gap,
+            _choice<String>('لو في مكالمة أو تسجيل أو صوت شغّال', v.busyMode, const [('silent', '🔕 بدون صوت'), ('skip', '🚫 لا يظهر'), ('off', '🔔 عادي')], (x) => _update((s) => s.busyMode = x)),
+            Text('مكالمة عادية أو واتساب، تسجيل صوت، فويس أو فيديو أو قرآن شغّال: الصلاة على النبي ﷺ والأذكار والتذكيرات لا تصدر صوتًا، أو لا تظهر أصلًا. الأذان والمنبهات لها إعداداتها في «أصوات التنبيهات».', style: mutedStyle),
+            gap,
+            SwitchRow(label: 'بدون صوت والسماعة متوصلة', sub: 'سماعة سلك أو بلوتوث: يظهر التنبيه بدون صوت في أذنك', value: v.quietHeadphones, onChanged: (x) => _update((s) => s.quietHeadphones = x)),
+          ]),
+        ),
+      ],
       const SectionTitle('القارئ الافتراضي'),
       AppCard(
         onTap: () async {
@@ -355,6 +439,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _choice<String>('صوت الأذكار والتذكيرات', v.reminderSound, _sounds, (x) => _update((s) => s.reminderSound = x)),
+          if (v.reminderSound != 'silent' && (androidAlerts || v.reminderSound != 'default')) ...[gap, _choice<int>('مستوى الصوت', v.reminderVolume, _levels, (x) => _update((s) => s.reminderVolume = x))],
           gap,
           SwitchRow(label: 'أذكار الصباح', sub: 'بعد الفجر بعشرين دقيقة', value: v.morningAzkar, onChanged: (x) => _update((s) => s.morningAzkar = x)),
           SwitchRow(label: 'أذكار المساء', sub: 'بعد العصر بعشرين دقيقة', value: v.eveningAzkar, onChanged: (x) => _update((s) => s.eveningAzkar = x)),

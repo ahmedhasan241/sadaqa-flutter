@@ -184,6 +184,45 @@ Future<void> _features(FlutterDriver driver, String adb, Directory out, List<Map
   }
 }
 
+/// TUTORIAL=guide: the screens of an explainer video (GUIDE_FILE, e.g. promo/tools/guides/notifications.json).
+/// Each step opens a screen, scrolls its page to the item to circle, saves the picture, and writes
+/// where the item is to steps.json (logical pixels).
+Future<void> _guide(FlutterDriver driver, String adb, Directory out, List<Map<String, Object?>> list) async {
+  Future<Map<String, double>> box(SerializableFinder f) async {
+    final tl = await driver.getTopLeft(f, timeout: const Duration(seconds: 15));
+    final br = await driver.getBottomRight(f, timeout: const Duration(seconds: 15));
+    return {'x': tl.dx, 'y': tl.dy, 'w': br.dx - tl.dx, 'h': br.dy - tl.dy};
+  }
+
+  Future<void> wait(int ms) => Future<void>.delayed(Duration(milliseconds: ms));
+  await Process.run('adb', ['-s', adb, 'shell', 'pm', 'grant', 'com.sadaqa.ghars', 'android.permission.POST_NOTIFICATIONS']);
+  final screen = await box(find.byType('SadaqaApp'));
+  final steps = <Map<String, Object?>>[];
+  for (final s in list) {
+    final name = s['shot']! as String;
+    final ring = s['ring'] as String?;
+    try {
+      if (s['open'] != null) await driver.requestData('${s['open']}#3500');
+      if (ring != null && s['open'] != '/') {
+        final target = find.text(ring);
+        // The pages build their rows as they come into view: scroll until the row is there.
+        try {
+          final page = find.descendant(of: find.byType('AppPage'), matching: find.byType('Scrollable'), firstMatchOnly: true);
+          await driver.scrollUntilVisible(page, target, dyScroll: -250, timeout: const Duration(seconds: 25));
+        } catch (_) {}
+        await driver.scrollIntoView(target, alignment: (s['align'] as num?)?.toDouble() ?? 0.45, timeout: const Duration(seconds: 15));
+        await wait(1200);
+      }
+      await _adbShot(adb, '${out.path}/$name.png');
+      steps.add({'shot': name, if (ring != null) 'ring': await box(find.text(ring))});
+      stdout.writeln('saved $name');
+    } catch (e) {
+      stdout.writeln('FAILED $name $ring: $e');
+    }
+  }
+  File('${out.path}/steps.json').writeAsStringSync(const JsonEncoder.withIndent('  ').convert({'screen': screen, 'steps': steps}));
+}
+
 Future<void> main() async {
   final adb = Platform.environment['ADB_SERIAL'];
   final udid = Platform.environment['SIM_UDID'] ?? 'booted';
@@ -196,6 +235,11 @@ Future<void> main() async {
     if (Platform.environment['TUTORIAL'] == 'features' && adb != null) {
       final list = (jsonDecode(File(Platform.environment['FEATURES_FILE']!).readAsStringSync()) as List).cast<Map<String, Object?>>();
       await driver.runUnsynchronized(() => _features(driver, adb, out, list));
+      return;
+    }
+    if (Platform.environment['TUTORIAL'] == 'guide' && adb != null) {
+      final list = ((jsonDecode(File(Platform.environment['GUIDE_FILE']!).readAsStringSync()) as Map)['steps'] as List).cast<Map<String, Object?>>();
+      await driver.runUnsynchronized(() => _guide(driver, adb, out, list));
       return;
     }
     if (Platform.environment['TUTORIAL'] == 'prayer-off' && adb != null) {

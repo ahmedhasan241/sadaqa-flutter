@@ -1,3 +1,4 @@
+import 'dart:io' show File;
 import 'dart:ui' show Color, DartPluginRegistrant;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -22,7 +23,7 @@ import '../util/days.dart';
 final _plugin = FlutterLocalNotificationsPlugin();
 const _iosPrayerCategory = 'prayer';
 
-const _actPrayed = 'prayed', _actJamaah = 'prayed_jamaah', _actAzkar = 'azkar', _actStop = 'alarm_stop', _actSnooze = 'alarm_snooze';
+const _actPrayed = 'prayed', _actJamaah = 'prayed_jamaah', _actAzkar = 'azkar', _actStop = 'alarm_stop', _actSnooze = 'alarm_snooze', _actPause = 'pause_hour';
 
 /// Android FLAG_INSISTENT: the sound loops until the alarm is stopped.
 const _insistent = 4;
@@ -55,6 +56,11 @@ Future<void> onBackgroundResponse(NotificationResponse r) async {
 
 Future<bool> _handleAction(NotificationResponse r) async {
   final p = r.payload ?? '';
+  // «⏸ إيقاف ساعة» on the salawat or a dhikr: none of them for an hour (also with the app closed).
+  if (r.actionId == _actPause) {
+    await Notify.pause(const Duration(hours: 1));
+    return true;
+  }
   if (p.startsWith('alarm|')) {
     if (r.actionId == _actSnooze) await Notify.snooze(p);
     return r.actionId != null; // «إيقاف» is handled by Android (the notification is removed)
@@ -276,32 +282,96 @@ class Notify {
       _ => s.reminderSound,
     };
     if (c == Ch.alarm) return 'alarm_${s.alarmSound}';
+    if (c != Ch.prayer && sound != 'silent') return _snd(c.name, sound);
     // «prayer2»: the adhan channel plays on the alarm stream, so it is heard even with the ringer on vibrate.
     return '${c == Ch.prayer ? 'prayer2' : c.name}_$sound';
   }
 
-  /// Android fixes a channel's sound once created, so a new sound needs a new channel id.
-  static const _salawatChannel = 'salawat_voice_salawat_sheikh';
+  /// Android 9+ (v1.64): the salawat, the varied adhkar and the reminders come on silent channels
+  /// (`KIND_app_SOUND`) and the app plays their sound itself (LateNotificationGate.kt, NotifSound.kt),
+  /// at the volume chosen for each, and not during a call, a recording, audio or with headphones in.
+  static bool _appPlays = false;
 
+  /// The channel of [kind] with [sound]: a sound in res/raw (salawat_sheikh, dhikr_03), chime or default.
+  static String _snd(String kind, String sound) {
+    if (_appPlays) return '${kind}_app_$sound';
+    return sound == 'chime' || sound == 'default' ? '${kind}_$sound' : '${kind}_voice_$sound';
+  }
+
+  /// The salawat's channel: the sheikh's voice only says [spoken] phrasings, the others get the chime.
+  static String _salawatCh(NotifySettings s, bool spoken) => switch (s.salawatSound) {
+        'silent' => 'salawat_silent',
+        'voice' => _snd('salawat', spoken ? 'salawat_sheikh' : 'chime'),
+        'default' => _snd('salawat', 'default'),
+        _ => _snd('salawat', 'chime'),
+      };
+
+  static String _dhikrCh(NotifySettings s, String? voice) => switch (s.dhikrSound) {
+        'silent' => 'dhikr_silent',
+        'voice' when voice != null => _snd('dhikr', voice),
+        _ => _snd('dhikr', 'chime'),
+      };
+
+  /// The phrasings of the salawat that take turns: those chosen in the settings (all by default).
+  static Future<List<Map>> salawatForms(NotifySettings s) async {
+    final all = await Repo.salawatForms();
+    final on = s.salawatForms;
+    final pick = on == null ? all : all.where((f) => on.contains(f['id'])).toList();
+    return pick.isEmpty ? all.take(1).toList() : pick;
+  }
+
+  /// No salawat or adhkar for [d] (zero: they come again now). Android's gate holds back the ones
+  /// already set (NotifSound.kt), and the next plan leaves the time out.
+  static Future<void> pause(Duration d) async {
+    final s = await NotifySettings.load();
+    s.pauseUntil = d == Duration.zero ? 0 : DateTime.now().add(d).millisecondsSinceEpoch;
+    await s.save();
+    await _audio(s);
+  }
+
+  /// What the native side needs to play the sounds: the volumes and the busy rules (NotifSound.kt).
+  static Future<void> _audio(NotifySettings s) async {
+    // The app plays the sounds only where its gate is in place (Android 9+, with the component factory).
+    // A plan made in the background can't ask the activity: it goes by what it last told.
+    final st = await Adhan.status();
+    if (st.containsKey('gate')) await Store.set('androidGate', st['gate'] == true);
+    _appPlays = await Store.get<bool>('androidGate', false);
+    await Store.set('notifyAudio', {
+      'salawat': s.salawatVolume,
+      'dhikr': s.dhikrVolume,
+      'reminders': s.reminderVolume,
+      'busy': s.busyMode,
+      'headphones': s.quietHeadphones,
+      'vibrate': s.vibrate,
+      'pauseUntil': s.pauseUntil,
+    });
+  }
+
+  /// Android fixes a channel's sound once created, so a new sound needs a new channel id.
   static AndroidNotificationChannel _channelSpec(String id) {
     final parts = id.split('_');
     final alarm = parts.first == 'prayer2' || parts.first == 'alarm';
     final kind = parts.first == 'prayer2' ? 'prayer' : parts.first;
     final sound = parts.sublist(1).join('_');
+    final app = sound.startsWith('app_'); // the app plays the sound itself
+    final base = app ? sound.substring(4) : sound;
+    final voice = base.startsWith('voice_') ? base.substring(6) : (app && base != 'chime' && base != 'default' ? base : null);
     final names = {'prayer': 'مواقيت الصلاة', 'nudge': 'هل صلّيت؟ (بعد الأذان)', 'azkar': 'الأذكار', 'reminders': 'تذكيرات إسلامية', 'dhikr': 'أذكار متنوعة', 'salawat': 'صلّي على محمد ﷺ', 'alarm': 'منبه قبل الصلاة'};
-    final importance = sound == 'silent' ? Importance.low : (kind == 'prayer' || kind == 'alarm' ? Importance.max : (kind == 'reminders' || kind == 'dhikr' || kind == 'salawat' ? Importance.defaultImportance : Importance.high));
+    final importance = base == 'silent' ? Importance.low : (kind == 'prayer' || kind == 'alarm' ? Importance.max : (kind == 'reminders' || kind == 'dhikr' || kind == 'salawat' ? Importance.defaultImportance : Importance.high));
     AndroidNotificationSound? snd;
     if (sound == 'phone') snd = const UriAndroidNotificationSound('content://settings/system/alarm_alert');
     if (sound == 'adhan') snd = const RawResourceAndroidNotificationSound('adhan');
     if (sound == 'chime') snd = const RawResourceAndroidNotificationSound('chime');
     if (sound.startsWith('voice')) snd = RawResourceAndroidNotificationSound(sound.replaceFirst('voice_', ''));
+    final label = voice == null ? (_soundLabel[base] ?? base) : (kind == 'salawat' ? null : '${_soundLabel['voice']} ${voice.substring(voice.length - 2)}');
     return AndroidNotificationChannel(
       id,
-      kind == 'salawat' ? names[kind]! : '${names[kind] ?? kind} — ${_soundLabel[sound.startsWith('voice') ? 'voice' : sound] ?? sound}${sound.startsWith('voice_') ? ' ${sound.substring(sound.length - 2)}' : ''}',
+      label == null ? names[kind] ?? kind : '${names[kind] ?? kind} — $label',
       importance: importance,
-      playSound: sound != 'silent' && sound != 'byapp',
+      playSound: !app && sound != 'silent' && sound != 'byapp',
       sound: snd,
-      enableVibration: sound != 'silent',
+      // The app vibrates with the sounds it plays itself, when so chosen.
+      enableVibration: !app && sound != 'silent',
       audioAttributesUsage: alarm ? AudioAttributesUsage.alarm : AudioAttributesUsage.notification,
     );
   }
@@ -309,25 +379,43 @@ class Notify {
   static Future<void> _ensureChannels(NotifySettings s, {List<dynamic> voiced = const []}) async {
     final a = _android;
     if (a == null) return;
+    await _audio(s);
+    // A kind someone turned off in Android's own settings stays off on its new channels.
+    final blocked = <String>{};
+    if (_appPlays) {
+      try {
+        for (final c in await a.getNotificationChannels() ?? const <AndroidNotificationChannel>[]) {
+          if (c.importance == Importance.none && !c.id.contains('_app_')) blocked.add(c.id.split('_').first);
+        }
+      } catch (_) {}
+      // The channels that played the sound themselves (before v1.64) go: their alerts now come silent.
+      for (final old in [
+        'salawat_voice_salawat_sheikh', 'dhikr_chime', 'dhikr_voice',
+        for (final k in const ['nudge', 'azkar', 'reminders']) ...['${k}_chime', '${k}_default'],
+        for (final d in voiced) 'dhikr_voice_${d['sound']}',
+      ]) {
+        await a.deleteNotificationChannel(channelId: old);
+      }
+    }
     final ids = {for (final c in Ch.values) _channel(c, s), _preChannel(s), if (s.prayerSound == 'adhan') _byApp};
     await a.deleteNotificationChannel(channelId: 'salawat_voice_salawat'); // v1.4.1's computer voice
     for (final old in const ['prayer_adhan', 'prayer_chime', 'prayer_default', 'prayer_silent']) {
       await a.deleteNotificationChannel(channelId: old); // before v1.5 the adhan used the notification stream
     }
-    if (s.salawatEvery > 0) ids.add(s.dhikrSound == 'silent' ? 'dhikr_silent' : _salawatChannel);
-    if (s.dhikrEvery > 0 || s.salawatEvery > 0) {
-      ids.add('dhikr_chime');
-      ids.add('dhikr_silent');
+    if (s.salawatEvery > 0) ids.addAll({_salawatCh(s, true), _salawatCh(s, false)});
+    if (s.dhikrEvery > 0) {
+      ids.add(_dhikrCh(s, null));
       if (s.dhikrSound == 'voice') {
         for (final d in voiced) {
-          ids.add('dhikr_voice_${d['sound']}');
+          ids.add(_dhikrCh(s, d['sound'] as String));
         }
-      } else {
-        ids.add('dhikr_${s.dhikrSound}');
       }
     }
     for (final id in ids) {
-      await a.createNotificationChannel(_channelSpec(id));
+      final c = _channelSpec(id);
+      await a.createNotificationChannel(id.contains('_app_') && blocked.contains(c.id.split('_').first)
+          ? AndroidNotificationChannel(c.id, c.name, importance: Importance.none, playSound: false, enableVibration: false)
+          : c);
     }
   }
 
@@ -349,7 +437,7 @@ class Notify {
     };
   }
 
-  static AndroidNotificationDetails _details(String channel, {bool sticky = false, bool prayerButtons = false, String? big, int? lastsMinutes, String? title, String? route}) {
+  static AndroidNotificationDetails _details(String channel, {bool sticky = false, bool prayerButtons = false, String? big, int? lastsMinutes, String? title, String? route, bool pause = false}) {
     final spec = _channelSpec(channel);
     var look = _look(channel);
     // Qur'an reminders get the book picture.
@@ -383,13 +471,16 @@ class Notify {
               // Android shows three buttons at most: the azkar took «إغلاق»'s place (swiping still closes it).
               AndroidNotificationAction(_actAzkar, '📿 الأذكار', cancelNotification: true, showsUserInterface: true),
             ]
-          : null,
+          : (pause ? const [AndroidNotificationAction(_actPause, '⏸ إيقاف ساعة', cancelNotification: true)] : null),
     );
   }
 
   static Future<int>? _running, _again;
 
-  static const _salawat = {'title': 'صلّي على محمد ﷺ', 'text': 'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ'};
+  static const _salawatTitle = 'صلّي على محمد ﷺ';
+
+  /// The title and text of a salawat alert: a short reminder («صلّي على محمد ﷺ» …) is the title alone.
+  static (String, String?) salawatNote(Map f) => f['short'] == true ? (f['text'] as String, null) : (_salawatTitle, f['text'] as String);
 
   /// Replaces every scheduled reminder with a fresh plan. Returns how many were scheduled.
   /// A call that comes while a plan is being written (a setting changed again, the app came back)
@@ -469,7 +560,12 @@ class Notify {
           dayOffset: dayOfYear(DateTime.now()),
           budget: _budget - plan.length,
           keepKinds: native,
-          quiet: s.quietHours ? (s.quietFrom, s.quietTo) : null);
+          quiet: s.quietHours ? (s.quietFrom, s.quietTo) : null,
+          salawatNight: s.salawatNight,
+          hush: [
+            if (s.pauseUntil > 0) (DateTime.now(), DateTime.fromMillisecondsSinceEpoch(s.pauseUntil)),
+            if (s.prayerQuiet) ...prayerHush(s, days),
+          ]);
       plan = t.plan;
       final filler = t.filler;
 
@@ -532,20 +628,21 @@ class Notify {
           }
         }
       }
-      // Salawat («صلّي على محمد ﷺ», spoken by the sheikh) and the varied adhkar, each on its own free minute.
-      // Each one leaves the tray by itself before the next, so they don't pile up.
-      const f = _salawat;
-      final salCh = s.dhikrSound == 'silent' ? 'dhikr_silent' : _salawatChannel;
+      // Salawat (the chosen phrasings in turn, the sheikh's voice with the one he says) and the varied
+      // adhkar, each on its own free minute. Each one leaves the tray by itself before the next, so they don't pile up.
+      final forms = await salawatForms(s);
+      var turn = dayOfYear(DateTime.now()) * 31;
       for (var i = 0; i < filler.length; i++) {
         final sl = filler[i];
         if (sl.salawat) {
-          if (await _put(salawatIdBase + i, sl.at, _details(salCh, big: f['text'], lastsMinutes: s.salawatEvery, title: f['title'], route: '/salawat'), mode, f['title'], f['text'], 'route|/salawat')) count++;
+          final f = forms[turn++ % forms.length];
+          final (title, text) = salawatNote(f);
+          if (await _put(salawatIdBase + i, sl.at, _details(_salawatCh(s, f['voice'] != null), big: text, lastsMinutes: s.salawatEvery, title: title, route: '/salawat', pause: true), mode, title, text, 'route|/salawat')) count++;
           continue;
         }
         final d = varied[sl.index];
-        final spoken = d['sound'] != null;
-        final ch = s.dhikrSound == 'voice' ? (spoken ? 'dhikr_voice_${d['sound']}' : 'dhikr_chime') : 'dhikr_${s.dhikrSound}';
-        if (await _put(dhikrIdBase + i, sl.at, _details(ch, big: d['text'], lastsMinutes: s.dhikrEvery, title: d['title']), mode, d['title'], d['text'], 'route|${d['route'] ?? '/tasbih'}')) count++;
+        final ch = _dhikrCh(s, d['sound'] as String?);
+        if (await _put(dhikrIdBase + i, sl.at, _details(ch, big: d['text'], lastsMinutes: s.dhikrEvery, title: d['title'], pause: true), mode, d['title'], d['text'], 'route|${d['route'] ?? '/tasbih'}')) count++;
       }
       await Store.set('notifySyncedAt', DateTime.now().toIso8601String());
       return count + events.length;
@@ -554,6 +651,13 @@ class Notify {
       return 0;
     }
   }
+
+  /// From each adhan until 10 minutes after its iqama: no salawat or adhkar while one prays.
+  static List<(DateTime, DateTime)> prayerHush(NotifySettings s, List<PrayerDay> days) => [
+        for (final d in days)
+          for (final k in const ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'])
+            if (d.t[k] case final at?) (at, at.add(Duration(minutes: s.iqamaMinutes(k) + 10))),
+      ];
 
   /// The death anniversaries in [days] ([Anniversaries]): on such a day, one reminder [annivAfter]
   /// after Dhuhr (v1.61: the user wanted it once, not with every prayer) to pray for the names of that
@@ -618,14 +722,20 @@ class Notify {
       // The repeating salawat is kept when nothing about it changed: written again, its clock would
       // start over on every open and an hourly reminder might never come.
       final sal = s.salawatEvery > 0 && allowed ? s.salawatEvery : 0;
-      final keepSal = sal > 0 && await Store.get<int>('iosSalawatEvery', 0) == sal;
+      // One phrasing a day (the chosen ones in turn), with its sound and volume.
+      final forms = await salawatForms(s);
+      final form = forms[dayOfYear(DateTime.now()) % forms.length];
+      await Muezzins.init();
+      final salSound = await _iosSalawatSound(s, form['voice'] != null);
+      final salKey = '$sal|$salSound|${form['id']}';
+      final keepSal = sal > 0 && await Store.get<String>('iosSalawatKey', '') == salKey;
       for (final r in await _plugin.pendingNotificationRequests()) {
         if (!(keepSal && r.id == salawatIdBase)) await _plugin.cancel(id: r.id);
       }
       if (!allowed) return 0;
 
       final a = await AlertSounds.load();
-      await Muezzins.init();
+      final chime = await _iosLevel('chime', s.reminderVolume);
       final now = DateTime.now();
       final days = await Prayer.days(_iosDays);
       bool ahead(Planned p) => p.at.isAfter(now.add(const Duration(seconds: 5)));
@@ -648,7 +758,7 @@ class Notify {
           await _plugin.zonedSchedule(
             id: p.id ?? other++,
             scheduledDate: tz.TZDateTime.from(p.at, tz.local),
-            notificationDetails: NotificationDetails(iOS: _darwin(_iosSound(p, s, a), thread: p.prayerKey != null ? 'prayer' : 'reminders')),
+            notificationDetails: NotificationDetails(iOS: _darwin(_iosReminder(p) && _iosSound(p, s, a) == 'chime' ? chime : _iosSound(p, s, a), thread: p.prayerKey != null ? 'prayer' : 'reminders')),
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
             title: p.title,
             body: adhan && a.adhanDua ? '${p.body}\nبعد الأذان: ${AlertSounds.dua}' : p.body,
@@ -664,13 +774,13 @@ class Notify {
         await _plugin.periodicallyShowWithDuration(
           id: salawatIdBase,
           repeatDurationInterval: Duration(minutes: sal),
-          notificationDetails: NotificationDetails(iOS: _darwin(s.dhikrSound == 'silent' ? 'silent' : 'salawat', thread: 'salawat')),
-          title: _salawat['title'],
-          body: _salawat['text'],
+          notificationDetails: NotificationDetails(iOS: _darwin(salSound, thread: 'salawat')),
+          title: salawatNote(form).$1,
+          body: salawatNote(form).$2,
           payload: 'route|/salawat',
         );
       }
-      await Store.set('iosSalawatEvery', sal);
+      await Store.set('iosSalawatKey', salKey);
       await Store.set('notifySyncedAt', DateTime.now().toIso8601String());
       return count + (sal > 0 ? 1 : 0);
     } catch (e) {
@@ -689,6 +799,29 @@ class Notify {
         Ch.nudge => s.reminderSound == 'silent' ? 'default' : s.reminderSound,
         _ => s.reminderSound,
       };
+
+  /// A reminder (not about a prayer): its chime has the reminders' volume.
+  static bool _iosReminder(Planned p) => p.channel != Ch.prayer && p.channel != Ch.alarm && p.kind == null;
+
+  /// The salawat's sound on iPhone, at its volume: the sheikh says [spoken] phrasings, the others chime.
+  static Future<String> _iosSalawatSound(NotifySettings s, bool spoken) async => switch (s.salawatSound) {
+        'silent' => 'silent',
+        'default' => 'default',
+        'voice' when spoken => await _iosLevel('salawat', s.salawatVolume),
+        _ => await _iosLevel('chime', s.salawatVolume),
+      };
+
+  /// iPhone plays a notification's sound as the file is: a lower volume is a quieter copy of [name]
+  /// (salawat | chime), made once in Library/Sounds. Below 5 % it is silent.
+  static Future<String> _iosLevel(String name, int volume) async {
+    if (volume >= 100) return name;
+    if (volume < 5) return 'silent';
+    final dir = Muezzins.soundsDir;
+    if (dir == null) return name;
+    final file = '${name}_v$volume.caf';
+    if (File('$dir/$file').existsSync() || await Adhan.makeLevel(name, '$dir/$file', volume / 100)) return file;
+    return name;
+  }
 
   /// The adhan of [prayer] on iPhone: the first half-minute of its muezzin (made when he was downloaded).
   static String _iosAdhanSound(String prayer, NotifySettings s, AlertSounds a) {
@@ -739,13 +872,17 @@ class Notify {
       final at = when.millisecondsSinceEpoch;
       final dhuhr = _iosAdhanSound('Dhuhr', s, a), fajr = _iosAdhanSound('Fajr', s, a);
       String more(String sound) => sound.endsWith('.caf') ? ' — اضغط عليه ليكمل الأذان' : '';
+      final forms = await salawatForms(s);
+      final form = forms[DateTime.now().millisecond % forms.length];
+      final salSound = await _iosSalawatSound(s, form['voice'] != null);
+      final remind = await _iosLevel('chime', s.reminderVolume);
       final (title, body, sound, payload) = switch (kind) {
-        'salawat' => (_salawat['title']!, _salawat['text']!, s.dhikrSound == 'silent' ? 'silent' : 'salawat', 'route|/salawat'),
+        'salawat' => (salawatNote(form).$1, salawatNote(form).$2 ?? '', salSound, 'route|/salawat'),
         'prayer' || 'adhan' => ('🕌 تجربة: حان موعد الصلاة', 'هكذا سيصلك تنبيه الصلاة${more(dhuhr)}', dhuhr, 'prayer|${dateKey()}|Dhuhr|$at'),
         'fajr' => ('🕌 تجربة: أذان الفجر', 'هكذا سيصلك أذان الفجر${more(fajr)}', fajr, 'prayer|${dateKey()}|Fajr|$at'),
         'pre' => ('⏳ تجربة: اقترب موعد الصلاة', 'هكذا يصلك التنبيه قبل الأذان', _iosTone(a.preSound), 'route|/adhan'),
         'iqama' => ('🕌 تجربة: اقتربت الإقامة', 'هكذا يصلك التنبيه قبل الإقامة', _iosTone(a.iqamaSound), 'route|/adhan'),
-        _ => ('🔔 تجربة التنبيهات', 'سبحان الله وبحمده، سبحان الله العظيم', s.reminderSound, 'route|/settings'),
+        _ => ('🔔 تجربة التنبيهات', 'سبحان الله وبحمده، سبحان الله العظيم', s.reminderSound == 'chime' ? remind : s.reminderSound, 'route|/settings'),
       };
       await _plugin.zonedSchedule(id: 4000000, scheduledDate: when, notificationDetails: NotificationDetails(iOS: _darwin(sound)), androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle, title: title, body: body, payload: payload);
       return true;
@@ -753,15 +890,19 @@ class Notify {
     final mode = await canExact() ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
     if (kind == 'salawat') {
       await _ensureChannels(s, voiced: await Repo.voicedDhikr());
-      final ch = s.dhikrSound == 'silent' ? 'dhikr_silent' : _salawatChannel;
-      await _plugin.zonedSchedule(id: 4000002, scheduledDate: when, notificationDetails: NotificationDetails(android: _details(ch)), androidScheduleMode: mode, title: 'صلّي على محمد ﷺ', body: 'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ', payload: 'route|/salawat');
+      final forms = await salawatForms(s);
+      // The sheikh's phrasing first when his voice is chosen, so «جرّب» lets him be heard.
+      final spoken = forms.where((f) => f['voice'] != null).toList();
+      final f = s.salawatSound == 'voice' && spoken.isNotEmpty ? spoken.first : forms[DateTime.now().millisecond % forms.length];
+      final (title, text) = salawatNote(f);
+      await _plugin.zonedSchedule(id: 4000002, scheduledDate: when, notificationDetails: NotificationDetails(android: _details(_salawatCh(s, f['voice'] != null), big: text, title: title, pause: true)), androidScheduleMode: mode, title: title, body: text, payload: 'route|/salawat');
       return true;
     }
     if (kind == 'dhikr') {
       final voiced = await Repo.voicedDhikr();
       await _ensureChannels(s, voiced: voiced);
       final d = voiced[DateTime.now().millisecond % voiced.length];
-      final ch = s.dhikrSound == 'voice' ? 'dhikr_voice_${d['sound']}' : 'dhikr_${s.dhikrSound}';
+      final ch = _dhikrCh(s, d['sound'] as String?);
       await _plugin.zonedSchedule(id: 4000001, scheduledDate: when, notificationDetails: NotificationDetails(android: _details(ch)), androidScheduleMode: mode, title: d['title'], body: d['text'], payload: 'route|/tasbih');
       return true;
     }

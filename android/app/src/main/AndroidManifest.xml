@@ -23,7 +23,7 @@
         android:label="غَرْس"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:appComponentFactory=".NotifGateFactory"
+        android:appComponentFactory="com.sadaqa.sadaqa_flutter.NotifGateFactory"
         tools:replace="android:appComponentFactory">
         <activity
             android:name=".MainActivity"

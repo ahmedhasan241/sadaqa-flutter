@@ -48,6 +48,16 @@ class NotifySettings {
   bool quietHours = false;
   String quietFrom = '23:00';
   String quietTo = '06:00';
+  // v1.64: full control of the sound of the salawat, the varied adhkar and the reminders.
+  String salawatSound = 'voice'; // voice | chime | default | silent (was tied to [dhikrSound])
+  List<String>? salawatForms; // the phrasings that take turns (salawat_forms.json); null = all of them
+  int salawatVolume = 100, dhikrVolume = 100, reminderVolume = 100; // % of the phone's notification volume (Android: the app plays them)
+  String busyMode = 'silent'; // during a call, a recording or audio playing: silent (shown without sound) | skip (not shown) | off
+  bool quietHeadphones = true; // no sound while headphones are in (the shade still shows it)
+  bool vibrate = true; // the salawat, adhkar and reminders vibrate (Android: the app does it, with their sound)
+  bool salawatNight = true; // the salawat also from 11 pm to 6 am
+  bool prayerQuiet = false; // no salawat or adhkar from the adhan until 10 minutes after the iqama
+  int pauseUntil = 0; // ms since epoch: the salawat and adhkar are paused until then («⏸ إيقاف ساعة»)
 
   Map<String, dynamic> toJson() => {
     'prayers': prayers,
@@ -90,6 +100,17 @@ class NotifySettings {
     'quietHours': quietHours,
     'quietFrom': quietFrom,
     'quietTo': quietTo,
+    'salawatSound': salawatSound,
+    if (salawatForms != null) 'salawatForms': salawatForms,
+    'salawatVolume': salawatVolume,
+    'dhikrVolume': dhikrVolume,
+    'reminderVolume': reminderVolume,
+    'busyMode': busyMode,
+    'quietHeadphones': quietHeadphones,
+    'vibrate': vibrate,
+    'salawatNight': salawatNight,
+    'prayerQuiet': prayerQuiet,
+    'pauseUntil': pauseUntil,
   };
 
   static NotifySettings fromJson(Map<String, dynamic> j) {
@@ -135,7 +156,19 @@ class NotifySettings {
       ..iqamaBy = j['iqamaBy'] is Map ? {for (final e in (j['iqamaBy'] as Map).entries) '${e.key}': (e.value as num).toInt()} : s.iqamaBy
       ..quietHours = v('quietHours', s.quietHours)
       ..quietFrom = v('quietFrom', s.quietFrom)
-      ..quietTo = v('quietTo', s.quietTo);
+      ..quietTo = v('quietTo', s.quietTo)
+      // Before v1.64 the salawat had the sound of the varied adhkar.
+      ..salawatSound = v('salawatSound', s.dhikrSound == 'silent' ? 'silent' : (s.dhikrSound == 'chime' ? 'chime' : 'voice'))
+      ..salawatForms = j['salawatForms'] is List ? [for (final x in j['salawatForms'] as List) x.toString()] : null
+      ..salawatVolume = v('salawatVolume', s.salawatVolume)
+      ..dhikrVolume = v('dhikrVolume', s.dhikrVolume)
+      ..reminderVolume = v('reminderVolume', s.reminderVolume)
+      ..busyMode = v('busyMode', s.busyMode)
+      ..quietHeadphones = v('quietHeadphones', s.quietHeadphones)
+      ..vibrate = v('vibrate', s.vibrate)
+      ..salawatNight = v('salawatNight', s.salawatNight)
+      ..prayerQuiet = v('prayerQuiet', s.prayerQuiet)
+      ..pauseUntil = v('pauseUntil', s.pauseUntil);
     return s;
   }
 

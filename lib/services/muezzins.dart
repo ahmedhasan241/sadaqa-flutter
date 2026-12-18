@@ -60,6 +60,9 @@ class Muezzins {
   /// for «استمع» and for the rest of the adhan when its alert is tapped.
   static String? _sounds;
 
+  /// iPhone: Library/Sounds (after [init]), where alert sounds must be to play.
+  static String? get soundsDir => _sounds;
+
   static bool get _ios => defaultTargetPlatform == TargetPlatform.iOS;
 
   static String _caf(String id) => 'm_$id.caf';

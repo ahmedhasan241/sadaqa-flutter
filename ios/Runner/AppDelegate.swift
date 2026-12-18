@@ -69,8 +69,16 @@ final class AdhanPlugin: NSObject, FlutterPlugin {
         return
       }
       let seconds = (args["seconds"] as? NSNumber)?.doubleValue ?? 29
+      let gain = (args["gain"] as? NSNumber)?.floatValue ?? 0.5
+      let fade = (args["fade"] as? NSNumber)?.doubleValue ?? 2
+      // bundle:NAME is one of the app's own sounds (NAME.caf): a quieter copy of it (v1.64).
+      let path = src.hasPrefix("bundle:") ? Bundle.main.url(forResource: String(src.dropFirst(7)), withExtension: "caf")?.path : src
+      guard let from = path else {
+        result(false)
+        return
+      }
       DispatchQueue.global(qos: .userInitiated).async {
-        let ok = AdhanPlugin.makeSound(src: src, dst: dst, seconds: seconds)
+        let ok = AdhanPlugin.makeSound(src: from, dst: dst, seconds: seconds, gain: gain, fadeSeconds: fade)
         DispatchQueue.main.async { result(ok) }
       }
     default:
@@ -144,7 +152,7 @@ final class AdhanPlugin: NSObject, FlutterPlugin {
 
   /// The first [seconds] of the recording at [src] as a mono 16-bit Linear PCM caf at [dst], fading out over
   /// its last two seconds so the alert doesn't stop in the middle of a word.
-  private static func makeSound(src: String, dst: String, seconds: Double) -> Bool {
+  private static func makeSound(src: String, dst: String, seconds: Double, gain: Float, fadeSeconds: Double) -> Bool {
     let out = URL(fileURLWithPath: dst)
     let tmp = out.deletingPathExtension().appendingPathExtension("tmp.caf")
     do {
@@ -161,12 +169,12 @@ final class AdhanPlugin: NSObject, FlutterPlugin {
             let sound = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: AVAudioFrameCount(n)),
             let monoData = sound.floatChannelData else { return false }
       sound.frameLength = AVAudioFrameCount(n)
-      let fade = min(n, Int(rate * 2))
+      let fade = max(1, min(n, Int(rate * fadeSeconds)))
       for i in 0..<n {
         var v: Float = 0
         for c in 0..<channels { v += data[c][i] }
-        // Half as loud as the recording (v1.63): people found the adhan alert too loud.
-        v = v / Float(channels) * 0.5
+        // The adhan: half as loud as the recording (v1.63), people found it too loud.
+        v = v / Float(channels) * gain
         if i >= n - fade { v *= Float(n - i) / Float(fade) }
         monoData[0][i] = v
       }

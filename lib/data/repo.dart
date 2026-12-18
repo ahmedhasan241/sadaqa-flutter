@@ -49,6 +49,8 @@ class Repo {
   static Future<List<dynamic>> quiz() async => (await load('quiz'))['QUIZ'] as List;
   static Future<List<dynamic>> asma() async => (await load('asma'))['ASMA'] as List;
   static Future<List<dynamic>> reminders() async => (await load('reminders'))['REMINDERS'] as List;
+  /// The phrasings of the salawat the reminders take in turn (from the app's own data, word for word).
+  static Future<List<Map>> salawatForms() async => ((await load('salawat_forms'))['SALAWAT_FORMS'] as List).cast<Map>();
   static Future<List<dynamic>> voicedDhikr() async => (await load('dhikr_voice'))['VOICED_DHIKR'] as List;
   static Future<Map<String, dynamic>> prayerGuide() async => (await load('prayer_guide')) as Map<String, dynamic>;
   static Future<Map<String, dynamic>> prayerSteps() async => (await load('prayer_steps')) as Map<String, dynamic>;

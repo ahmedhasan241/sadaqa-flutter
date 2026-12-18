@@ -70,6 +70,11 @@ class Adhan {
   /// (Library/Sounds/NAME.caf: besides the app itself, the only place iOS takes an app's alert sounds from).
   static Future<bool> makeSound(String src, String dst) async => await _shared<bool>('makeSound', {'src': src, 'dst': dst, 'seconds': 29.0}) ?? false;
 
+  /// iPhone: a copy of the app's own [name].caf (salawat | chime) at [gain] of its loudness, for the
+  /// volume chosen for the salawat and the reminders (iPhone plays a notification's sound as the file is).
+  static Future<bool> makeLevel(String name, String dst, double gain) async =>
+      await _shared<bool>('makeSound', {'src': 'bundle:$name', 'dst': dst, 'seconds': 29.0, 'gain': gain, 'fade': 0.05}) ?? false;
+
   /// The native side answers (Android, main isolate)?
   static Future<bool> available() async {
     if (defaultTargetPlatform != TargetPlatform.android) return false;

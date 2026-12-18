@@ -198,6 +198,8 @@ class MainActivity : AudioServiceActivity() {
             "channel" to (if (Build.VERSION.SDK_INT >= 26) (nm.getNotificationChannel("alert_sound")?.importance ?: -1) != NotificationManager.IMPORTANCE_NONE else true),
             "manufacturer" to Build.MANUFACTURER,
             "sdk" to Build.VERSION.SDK_INT,
+            // LateNotificationGate is in place (v1.64: it plays the sounds of the salawat, adhkar and reminders).
+            "gate" to (Build.VERSION.SDK_INT >= 28 && applicationInfo.appComponentFactory == NotifGateFactory::class.java.name),
         )
     }
 

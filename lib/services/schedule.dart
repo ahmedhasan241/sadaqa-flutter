@@ -308,8 +308,10 @@ DateTime _fromMinute(int m) => DateTime.fromMillisecondsSinceEpoch(m * 60000);
 /// when that is at most [quietDelayMax] minutes away (morning adhkar before 6:00), otherwise it is
 /// skipped (sleep adhkar or the last third of the night make no sense the next morning). The prayer's
 /// own alerts (adhan, alarm, before the adhan, iqama, «هل صلّيت؟») are never held back.
+/// v1.64: [salawatNight] false keeps the salawat out of 11 pm–6 am too, and no salawat or adhkar
+/// fall inside [hush] (the pause, and the time of each prayer when so chosen).
 ({List<Planned> plan, List<FillerSlot> filler}) spaceOut(List<Planned> plan,
-    {required int salawatEvery, required int dhikrEvery, required bool dhikrNight, required DateTime now, required int dhikrCount, required int dayOffset, required int budget, int horizonHours = 24, bool keepKinds = false, (String, String)? quiet}) {
+    {required int salawatEvery, required int dhikrEvery, required bool dhikrNight, required DateTime now, required int dhikrCount, required int dayOffset, required int budget, int horizonHours = 24, bool keepKinds = false, (String, String)? quiet, bool salawatNight = true, List<(DateTime, DateTime)> hush = const []}) {
   final nowMin = _minuteOf(now);
   final adhans = [for (final p in plan) if (isAdhan(p)) _minuteOf(p.at)];
   // While an alarm may be ringing (from its minute until just before the adhan) nothing else sounds.
@@ -374,7 +376,7 @@ DateTime _fromMinute(int m) => DateTime.fromMillisecondsSinceEpoch(m * 60000);
     final d = _fromMinute(m);
     final mod = d.hour * 60 + d.minute;
     final night = mod >= 23 * 60 || mod < 6 * 60;
-    if (inQuiet(m)) {
+    if (inQuiet(m) || hush.any((h) => !d.isBefore(h.$1) && d.isBefore(h.$2))) {
       waiting = false; // a dhikr due in the quiet hours is skipped, not saved up for their end
       continue;
     }
@@ -385,7 +387,7 @@ DateTime _fromMinute(int m) => DateTime.fromMillisecondsSinceEpoch(m * 60000);
       waiting = false;
       continue;
     }
-    if (sal > 0 && m - lastSal >= sal) {
+    if (sal > 0 && m - lastSal >= sal && (salawatNight || !night)) {
       filler.add(FillerSlot(d, true, 0));
       lastSal = m;
     }
