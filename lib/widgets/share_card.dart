@@ -10,7 +10,7 @@ import '../theme.dart';
 import '../util/platform.dart';
 
 /// Where people can get the app — printed on every shared image.
-const appLink = 'sadaqa-zeta.vercel.app';
+const appLink = 'ghars.makkah.tech';
 
 enum CardFont { quran, serif }
 

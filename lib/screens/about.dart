@@ -8,7 +8,7 @@ import '../widgets/ui.dart';
 const appVersion = '1.64.0';
 
 /// The full policy, also linked from the App Store listing.
-const privacyUrl = 'https://sadaqa-zeta.vercel.app/privacy';
+const privacyUrl = 'https://ghars.makkah.tech/privacy';
 
 /// «عن التطبيق»: free for the sake of Allah, and what is (and isn't) sent anywhere. Sources are credited on
 /// the screens that use them (library, mosques, hadith, each recitation), not listed here.

@@ -742,7 +742,7 @@ class _DuaScreenState extends State<DuaScreen> {
   int? get linkId => widget.person['public'] == true || widget.person['publicStatus'] == 'approved' ? widget.person['serverId'] as int? : null;
 
   void _shareLink() => SharePlus.instance.share(ShareParams(
-        text: '🤍 ادعوا لـ$name ${h('رحمه الله', 'رحمها الله')}\n${h('اللَّهُمَّ اغْفِرْ لَهُ وَارْحَمْهُ', 'اللَّهُمَّ اغْفِرْ لَهَا وَارْحَمْهَا')}\nادعُ ${h('له', 'لها')} واضغط «دعوت ${h('له', 'لها')}» من هنا، ولو بدون تحميل أي تطبيق:\nhttps://sadaqa-zeta.vercel.app/deceased/p-$linkId',
+        text: '🤍 ادعوا لـ$name ${h('رحمه الله', 'رحمها الله')}\n${h('اللَّهُمَّ اغْفِرْ لَهُ وَارْحَمْهُ', 'اللَّهُمَّ اغْفِرْ لَهَا وَارْحَمْهَا')}\nادعُ ${h('له', 'لها')} واضغط «دعوت ${h('له', 'لها')}» من هنا، ولو بدون تحميل أي تطبيق:\nhttps://ghars.makkah.tech/deceased/p-$linkId',
       ));
 
   /// «مقطع من القرآن» with the video's first slide dedicated to this person.

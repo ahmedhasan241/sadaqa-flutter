@@ -4,11 +4,11 @@ import 'dart:math';
 import 'package:http/http.dart' as http;
 import 'store.dart';
 
-const apiBase = 'https://sadaqa-api.vercel.app';
+const apiBase = 'https://ghars.makkah.tech';
 
-/// Second route to the same server through the web app's host (Vercel forwards /api/*),
+/// Second route to the same server (the old Vercel address passes requests on),
 /// used when the direct address can't be reached from the user's network.
-const apiMirror = 'https://sadaqa-zeta.vercel.app';
+const apiMirror = 'https://sadaqa-api.vercel.app';
 
 class ApiError implements Exception {
   final String code;

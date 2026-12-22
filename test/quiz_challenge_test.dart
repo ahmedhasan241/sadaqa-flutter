@@ -11,7 +11,7 @@ void main() {
     final s = quizChallengeText('السيرة النبوية', 8, 10, 'seerah');
     expect(s, contains('أجبتُ ٨ من ١٠ في اختبار «السيرة النبوية»'));
     expect(s, contains('هل تستطيع أن تتفوّق عليّ؟'));
-    expect(s.split('\n').last, 'https://sadaqa-zeta.vercel.app/quiz/play?topic=seerah');
+    expect(s.split('\n').last, 'https://ghars.makkah.tech/quiz/play?topic=seerah');
     expect(quizChallengeText('جولة متنوعة', 3, 10, 'all'), endsWith('?topic=all'));
   });
 
@@ -22,7 +22,7 @@ void main() {
     expect(s, contains('أ) ٣٠ سنة'));
     expect(s, contains('د) ٤٥ سنة'));
     expect(s, isNot(contains('أربعين')), reason: 'no answer and no explanation');
-    expect(s.split('\n').last, 'https://sadaqa-zeta.vercel.app/quiz?q=seerah-5');
+    expect(s.split('\n').last, 'https://ghars.makkah.tech/quiz?q=seerah-5');
   });
 
   test('«سؤال اليوم» is the one the website asks on the same day', () {

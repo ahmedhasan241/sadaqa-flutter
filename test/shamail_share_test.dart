@@ -8,7 +8,7 @@ void main() {
     expect(c.label, 'من شمائله ﷺ · أخلاقه');
     expect(c.text, 'كان أحسن الناس خلقًا');
     expect(c.plain, contains('(متفق عليه)'));
-    expect(c.plain, contains('sadaqa-zeta.vercel.app'));
+    expect(c.plain, contains('ghars.makkah.tech'));
   });
 
   test('without a chapter the label is plain', () {

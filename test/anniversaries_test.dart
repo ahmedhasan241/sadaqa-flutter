@@ -131,6 +131,7 @@ void main() {
   test('a khatma link or code is understood', () {
     expect(GroupKhatmas.codeIn('https://sadaqa-zeta.vercel.app/khatma/abcd2345'), 'abcd2345');
     expect(GroupKhatmas.codeIn('📖 ختمة جماعية\nhttps://sadaqa-zeta.vercel.app/khatma/ABCD2345 '), 'abcd2345');
+    expect(GroupKhatmas.codeIn('https://ghars.makkah.tech/khatma/abcd2345'), 'abcd2345'); // the new address
     expect(GroupKhatmas.codeIn('abcd2345'), 'abcd2345');
     expect(GroupKhatmas.codeIn('https://example.com'), isNull);
   });

@@ -18,7 +18,7 @@ String quizAskText(Map q) => [
       q['q'],
       for (var i = 0; i < (q['options'] as List).length; i++) '${'أبجد'[i]}) ${q['options'][i]}',
       'تعرف الإجابة؟ جاوب هنا:',
-      'https://sadaqa-zeta.vercel.app/quiz?q=${Uri.encodeComponent('${q['id']}')}',
+      'https://ghars.makkah.tech/quiz?q=${Uri.encodeComponent('${q['id']}')}',
     ].join('\n');
 
 /// v1.62.3 (as on the web): «تحدَّ أصدقاءك» after a round: the score, and a link that opens the same quiz on the
@@ -26,7 +26,7 @@ String quizAskText(Map q) => [
 String quizChallengeText(String title, int score, int total, String topic) => [
       'أجبتُ ${toAr(score)} من ${toAr(total)} في اختبار «$title» على تطبيق «غَرْس» 🌱',
       'هل تستطيع أن تتفوّق عليّ؟ جرّب الاختبار هنا:',
-      'https://sadaqa-zeta.vercel.app/quiz/play?topic=${Uri.encodeComponent(topic)}',
+      'https://ghars.makkah.tech/quiz/play?topic=${Uri.encodeComponent(topic)}',
     ].join('\n');
 
 const quizTopics = [

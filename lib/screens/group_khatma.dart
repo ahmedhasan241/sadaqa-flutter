@@ -14,7 +14,7 @@ import 'surah_tools.dart' show SurahData;
 /// without the app, and in the app through «انضم برابط ختمة». When all thirty are read, the khatma is
 /// complete and the next one can start on the same link.
 
-const khatmaSite = 'https://sadaqa-zeta.vercel.app/khatma/';
+const khatmaSite = 'https://ghars.makkah.tech/khatma/';
 
 /// The khatmas this phone started or opened, newest first: {code, name, gender, serverId?, localId?}.
 class GroupKhatmas {

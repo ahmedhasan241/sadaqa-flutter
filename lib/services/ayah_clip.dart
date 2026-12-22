@@ -188,7 +188,7 @@ String clipText(Iterable<PickedAyah> ayat, List<String> names, {bool credit = tr
   final parts = [
     for (final g in groupBySurah(ayat)) '﴿${g.map((a) => '${a.text} (${toAr(a.a)})').join(' ')}﴾\n[${shortSurahName(names[g.first.s - 1])}: ${ayahRuns([for (final a in g) a.a])}]',
   ];
-  return [...parts, if (credit) '— من تطبيق «غَرْس» · sadaqa-zeta.vercel.app'].join('\n\n');
+  return [...parts, if (credit) '— من تطبيق «غَرْس» · ghars.makkah.tech'].join('\n\n');
 }
 
 /// «سورة البقرة، الآيات ٢٥٥–٢٥٧» for a title or a caption.

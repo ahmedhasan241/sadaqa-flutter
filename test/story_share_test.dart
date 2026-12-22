@@ -6,7 +6,7 @@ void main() {
   test("a story is shared with its name, summary and its own page on the website", () {
     final text = storyShareText('prophetsRead', {'id': 'nuh', 'name': 'نوح عليه السلام', 'title': 'أول الرسل', 'summary': 'دعا قومه ٩٥٠ عامًا.'});
     expect(text, startsWith('📖 نوح عليه السلام، أول الرسل\n\nدعا قومه ٩٥٠ عامًا.'));
-    expect(text, endsWith('https://sadaqa-zeta.vercel.app/prophets/nuh'));
+    expect(text, endsWith('https://ghars.makkah.tech/prophets/nuh'));
   });
 
   test('every story set has its page, and an unknown one shares the app', () {
@@ -14,7 +14,7 @@ void main() {
     expect(storyShareText('qStoriesRead', {'id': 'kahf', 'name': 'أصحاب الكهف'}), endsWith('/quran-stories/kahf'));
     expect(storyShareText('sunnahStoriesRead', {'id': 'ghar', 'name': 'أصحاب الغار'}), endsWith('/sunnah-stories/ghar'));
     final other = storyShareText('other', {'id': 'x', 'name': 'قصة'});
-    expect(other, endsWith('https://sadaqa-zeta.vercel.app'));
+    expect(other, endsWith('https://ghars.makkah.tech'));
     expect(other, isNot(contains('\n\n\n')), reason: 'no empty summary paragraph');
   });
 }
