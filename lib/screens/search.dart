@@ -36,13 +36,14 @@ import 'sunnah_stories.dart';
 import 'tajweed.dart';
 import 'quran_stories.dart';
 import 'nawawi.dart';
+import 'matn.dart' show Matn, MatnLessonScreen, MatnScreen;
 import 'quran_duas.dart';
 import 'quran_extra.dart' show shortSurah;
 import 'seasons.dart';
 import 'watch.dart';
 
 /// What the universal search looks through, in the order the chips and sections appear.
-enum SearchGroup { places, quran, duas, worship, learn, glossary, hadith, books, podcasts, lessons, reciters, names, nasiha, facts }
+enum SearchGroup { places, quran, duas, worship, learn, mutun, glossary, hadith, books, podcasts, lessons, reciters, names, nasiha, facts }
 
 const _groupLook = <SearchGroup, (String, IconData)>{
   SearchGroup.places: ('أقسام التطبيق', Icons.apps_rounded),
@@ -50,6 +51,7 @@ const _groupLook = <SearchGroup, (String, IconData)>{
   SearchGroup.duas: ('الأذكار والأدعية', Icons.volunteer_activism_rounded),
   SearchGroup.worship: ('السنن والمواسم', Icons.wb_twilight_rounded),
   SearchGroup.learn: ('الموسوعة', Icons.local_library_rounded),
+  SearchGroup.mutun: ('المتون', Icons.history_edu_rounded),
   SearchGroup.glossary: ('المصطلحات', Icons.translate_rounded),
   SearchGroup.hadith: ('الحديث', Icons.format_quote_rounded),
   SearchGroup.books: ('الكتب', Icons.auto_stories_rounded),
@@ -129,6 +131,7 @@ class _Index {
     await _stage(_texts);
     await _stage(_learn);
     await _stage(_stories);
+    await _stage(_mutun);
     await _stage(_quran);
     done = true;
     version.value++;
@@ -264,6 +267,29 @@ class _Index {
         topics++;
       }
     }
+  }
+
+  /// The explained texts, verse by verse or a sentence or two at a time: each opens the lesson that
+  /// explains it, at that place.
+  static Future<void> _mutun(List<_Hit> out) async {
+    try {
+      for (final m in await Matn.loadAll()) {
+        final keys = await compute(_keysOf, [for (final u in m.units) u.join(' ')]);
+        for (var u = 0; u < m.units.length; u++) {
+          final l = m.lessonFor(u);
+          out.add(_Hit(
+            SearchGroup.mutun,
+            m.text(u),
+            where: '${m.title}، ${m.unitName(u)}',
+            sub: [m.sectionOf(u), if (l != null) 'شرحه في الدرس ${toAr(l.n)}'].where((x) => x.isNotEmpty).join('، '),
+            look: _Look.serif,
+            key: keys[u],
+            tkey: keys[u],
+            open: (c) => go(c, l == null ? MatnScreen(id: m.id) : MatnLessonScreen(id: m.id, expl: l.expl, n: l.n, unit: u)),
+          ));
+        }
+      }
+    } catch (_) {}
   }
 
   /// Prophets' stories, the seerah timeline, deeds with great rewards and the voluntary fasts.

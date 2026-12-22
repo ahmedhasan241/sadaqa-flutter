@@ -369,6 +369,7 @@ const glyphLabels = <String, String>{
   'وصيتي وحقوقي': 'inkwell',
   'مفكرة الفوائد': 'inkwell',
   'العلم في القرآن': 'inkwell',
+  'المتون المشروحة': 'inkwell',
   'رسالة إلى نفسي': 'letter',
   'الاستماع': 'mic',
   'البودكاست': 'mic',

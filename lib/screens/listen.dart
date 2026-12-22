@@ -842,13 +842,16 @@ class _PlayPause extends StatelessWidget {
 /// The full player's bar: where in the track, and moving there. While a finger drags it only the
 /// numbers follow; the player moves once it lets go (until v1.57 every step of the drag was a seek).
 /// It works before the track has loaded too: the one put back when the app opened shows its place.
-class _SeekBar extends StatefulWidget {
-  const _SeekBar();
+/// Where in the track it is, and moving there (the full player, «النونية»).
+class PlayerSeekBar extends StatefulWidget {
+  /// On a dark card: a light track and light times.
+  final bool onDark;
+  const PlayerSeekBar({super.key, this.onDark = false});
   @override
-  State<_SeekBar> createState() => _SeekBarState();
+  State<PlayerSeekBar> createState() => _SeekBarState();
 }
 
-class _SeekBarState extends State<_SeekBar> {
+class _SeekBarState extends State<PlayerSeekBar> {
   double? _drag;
 
   @override
@@ -859,8 +862,8 @@ class _SeekBarState extends State<_SeekBar> {
           final d = Player.duration ?? Duration.zero;
           final max = d.inMilliseconds.toDouble();
           final p = _drag != null ? Duration(milliseconds: _drag!.round()) : (s.data ?? Duration.zero);
-          return Column(children: [
-            Slider(
+          final times = widget.onDark ? const TextStyle(color: Colors.white70, fontSize: 12) : mutedStyle;
+          final slider = Slider(
               value: max <= 0 ? 0 : p.inMilliseconds.clamp(0, max.toInt()).toDouble(),
               max: max <= 0 ? 1 : max,
               onChanged: max <= 0 ? null : (v) => setState(() => _drag = v),
@@ -870,13 +873,27 @@ class _SeekBarState extends State<_SeekBar> {
                       await Player.seek(Duration(milliseconds: v.round()));
                       if (mounted) setState(() => _drag = null);
                     },
-            ),
+          );
+          return Column(children: [
+            if (widget.onDark)
+              SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  activeTrackColor: C.goldOnDark,
+                  inactiveTrackColor: Colors.white24,
+                  thumbColor: Colors.white,
+                  overlayColor: Colors.white24,
+                  trackHeight: 4,
+                ),
+                child: slider,
+              )
+            else
+              slider,
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: S.md),
               child: Row(children: [
-                Text(_clock(p), style: mutedStyle),
+                Text(_clock(p), style: times),
                 const Spacer(),
-                Text(max <= 0 ? '--:--' : _clock(d), style: mutedStyle),
+                Text(max <= 0 ? '--:--' : _clock(d), style: times),
               ]),
             ),
           ]);
@@ -951,7 +968,7 @@ Future<void> showNowPlaying(BuildContext context) => showModalBottomSheet(
                   if (Player.queue.length > 1)
                     IconButton(tooltip: 'قائمة التشغيل', onPressed: () => showQueue(ctx), icon: Icon(Icons.queue_music_rounded, color: C.muted)),
                 ]),
-                if (!t.live) const _SeekBar(),
+                if (!t.live) const PlayerSeekBar(),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
                   if (!t.live) IconButton(tooltip: '١٠ ثوانٍ للخلف', onPressed: () => Player.skip(-10), icon: Icon(Icons.replay_10_rounded, color: C.primary, size: 30)),
                   IconButton(tooltip: 'السابق', onPressed: Player.previous, icon: Icon(Icons.skip_next_rounded, color: C.primary, size: 34)),

@@ -329,6 +329,7 @@ class _MoreScreenState extends State<MoreScreen> {
           Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.menu_book_rounded, label: 'كتب الحديث', onTap: () => go(context, const HadithBooksScreen())),
           Tile(colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], icon: Icons.format_list_numbered_rtl_rounded, label: 'الأربعون النووية', onTap: () => go(context, routeFor('/nawawi')!)),
           Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.psychology_rounded, label: 'احفظ الأربعين', onTap: () => go(context, routeFor('/nawawi-hifz')!)),
+          Tile(colors: const [Color(0xFF6B4A2B), Color(0xFF452E18)], icon: Icons.history_edu_rounded, label: 'المتون المشروحة', onTap: () => go(context, routeFor('/matn')!)),
           Tile(colors: const [Color(0xFF2E6B8A), Color(0xFF173F55)], icon: Icons.auto_awesome_rounded, label: 'الأحاديث القدسية', onTap: () => go(context, routeFor('/qudsi')!)),
           Tile(colors: const [Color(0xFF7A4E9C), Color(0xFF4A2C66)], icon: Icons.verified_rounded, label: 'التحقق من حديث', onTap: () => go(context, const HadithCheckScreen())),
           Tile(colors: const [Color(0xFF5B5BA8), Color(0xFF33336E)], icon: Icons.lightbulb_rounded, label: 'مواعظ ونصائح', onTap: () => go(context, const NasihaScreen())),

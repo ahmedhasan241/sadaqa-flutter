@@ -82,6 +82,7 @@ import 'screens/muhasaba.dart';
 import 'screens/greetings.dart';
 import 'screens/quran_stories.dart';
 import 'screens/nawawi.dart';
+import 'screens/matn.dart';
 import 'screens/jumuah.dart';
 import 'screens/family_prayers.dart';
 import 'screens/baqara_wird.dart';
@@ -123,6 +124,15 @@ Widget? routeFor(String path) {
   }
   if (p == '/alarms') return const PrayerAlarmsScreen();
   if (p == '/sunnah-daily') return const DailySunnahScreen();
+  // «المتون المشروحة», a text, or one lesson of an explanation (what the player bar opens while a
+  // lesson plays). «/nuniyya» was the Nuniyya's own address before the other texts came.
+  if (p == '/matn') return const MutunScreen();
+  if (p.startsWith('/matn/') || p == '/nuniyya') {
+    final q = Uri.parse(path).queryParameters;
+    final id = p == '/nuniyya' ? 'nuniyya' : p.substring(6);
+    final l = int.tryParse(q['l'] ?? '');
+    return l == null ? MatnScreen(id: id, expl: q['e']) : MatnLessonScreen(id: id, expl: q['e'] ?? '1', n: l);
+  }
   if (p == '/dua-guide') return const DuaGuideScreen();
   if (p.startsWith('/azkar/')) return AzkarReader(id: p.substring(7));
   if (p.startsWith('/duas/')) return DuaShelfScreen(id: p.substring(6), section: Uri.parse(path).queryParameters['s']);
