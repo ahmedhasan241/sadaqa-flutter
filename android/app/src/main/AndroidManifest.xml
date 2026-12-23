@@ -48,6 +48,15 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- ghars://ramadan opens the app on that screen (lib/services/app_link.dart). MainActivity passes the
+                 link on, so Flutter's own handling of links is off. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="ghars"/>
+            </intent-filter>
         </activity>
         <!-- just_audio_background: background playback with media controls -->
         <service android:name="com.ryanheise.audioservice.AudioService"

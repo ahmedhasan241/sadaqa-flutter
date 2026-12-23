@@ -29,7 +29,7 @@ class MainActivity : AudioServiceActivity() {
     private val main = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        takeRoute(intent)
+        takeRoute(intent, restored = savedInstanceState != null)
         super.onCreate(savedInstanceState)
     }
 
@@ -43,8 +43,11 @@ class MainActivity : AudioServiceActivity() {
     }
 
     /** A ringing alert's notification (or the alarm over the lock screen) names the screen to open. */
-    private fun takeRoute(i: Intent?) {
+    private fun takeRoute(i: Intent?, restored: Boolean = false) {
         if (i?.action == AdhanService.ACTION_OPEN) i.getStringExtra("route")?.let { route = it }
+        // A ghars:// link (lib/services/app_link.dart). Restored, or reopened from the recent apps, the old link comes
+        // again: not then.
+        if (i?.action == Intent.ACTION_VIEW && !restored && i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) route = i.dataString
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

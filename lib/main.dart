@@ -12,6 +12,7 @@ import 'screens/listen.dart';
 import 'services/anniversaries.dart';
 import 'services/app_update.dart';
 import 'services/adhan.dart';
+import 'services/app_link.dart';
 import 'services/appearance.dart';
 import 'services/messenger.dart';
 import 'services/time_colors.dart';
@@ -77,6 +78,15 @@ class _SadaqaAppState extends State<SadaqaApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     Appearance.changed.removeListener(_repaint);
     super.dispose();
+  }
+
+  /// iPhone: a ghars:// link was opened (the app was closed or in the background).
+  @override
+  Future<bool> didPushRouteInformation(RouteInformation info) async {
+    if (info.uri.scheme != appScheme) return false;
+    final r = linkRoute(info.uri);
+    if (r != null) pendingRoute.value = r;
+    return true;
   }
 
   /// The phone switched light/dark: «تلقائي» follows it.

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/repo.dart';
 import '../routes.dart';
 import '../services/prayer.dart';
+import '../services/quran_tools.dart';
 import '../services/seasons.dart';
 import '../theme.dart';
 import '../util/ar.dart';
@@ -389,6 +390,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
                 }),
         ),
       if (info.during) ...[
+        RamadanKhatmaCard(day: info.day),
         const SectionTitle('يومك في رمضان'),
         for (final a in dailyRam)
           AppCard(
@@ -425,20 +427,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
           ),
       ] else ...[
         const SectionTitle('استعد لرمضان'),
-        AppCard(
-          onTap: () => go(context, routeFor('/khatma')!),
-          child: Row(children: [
-            const IconCircle(Icons.menu_book_rounded),
-            const SizedBox(width: S.md),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('خطة ختمة في رمضان', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                Text('نحو ${toAr(21)} صفحة يوميًا تختم القرآن في ثلاثين يومًا', style: mutedStyle),
-              ]),
-            ),
-            Text('ابدأ', style: TextStyle(color: C.primary, fontWeight: FontWeight.w700)),
-          ]),
-        ),
+        const RamadanKhatmaCard(day: 0),
         for (final a in c['shaban']['acts'] as List)
           AppCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -453,4 +442,65 @@ class _RamadanScreenState extends State<RamadanScreen> {
       AppButton('كل مواسم الطاعات', outline: true, icon: Icons.calendar_month_rounded, onPressed: () => go(context, const SeasonsScreen())),
     ]);
   }
+}
+
+/// The khatma on the Ramadan page (where the App Store's «ختمة رمضان» event opens the app): the one being read with
+/// today's pages, or a new one. [day] of Ramadan, 0 before it. Started in Ramadan, it is planned to end with the month.
+class RamadanKhatmaCard extends StatefulWidget {
+  final int day;
+  const RamadanKhatmaCard({super.key, required this.day});
+  @override
+  State<RamadanKhatmaCard> createState() => _RamadanKhatmaCardState();
+}
+
+class _RamadanKhatmaCardState extends State<RamadanKhatmaCard> {
+  Map<String, dynamic>? k;
+  bool loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final v = await QuranTools.khatma();
+    if (mounted) setState(() => (k = v, loaded = true));
+  }
+
+  Future<void> _open({int? start}) async {
+    if (start != null) await QuranTools.startKhatma(start);
+    if (!mounted) return;
+    await go(context, routeFor('/khatma')!);
+    _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!loaded) return const SizedBox.shrink();
+    final kk = k;
+    if (kk != null && kk['ended'] != true && (kk['readTo'] as num) < pageCount) {
+      final p = QuranTools.todayPlan(kk);
+      return _card('ختمتك', p.done ? '✓ أتممت ورد اليوم — بارك الله فيك' : 'وِرد اليوم: صفحة ${toAr(p.from)} – ${toAr(p.to)}', 'تابع', _open);
+    }
+    if (widget.day == 0) return _card('خطة ختمة في رمضان', 'نحو ${toAr(21)} صفحة يوميًا تختم القرآن في ثلاثين يومًا', 'ابدأ', _open);
+    final days = ramadanKhatmaDays(widget.day);
+    if (days == null) return const SizedBox.shrink();
+    return _card('ختمة رمضان', 'نحو ${arCount((pageCount / days).ceil(), pagesN)} يوميًا لتختم قبل العيد بإذن الله', 'ابدأ', () => _open(start: days));
+  }
+
+  Widget _card(String title, String sub, String action, VoidCallback onTap) => AppCard(
+        onTap: onTap,
+        child: Row(children: [
+          const IconCircle(Icons.menu_book_rounded),
+          const SizedBox(width: S.md),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              Text(sub, style: mutedStyle),
+            ]),
+          ),
+          Text(action, style: TextStyle(color: C.primary, fontWeight: FontWeight.w700)),
+        ]),
+      );
 }

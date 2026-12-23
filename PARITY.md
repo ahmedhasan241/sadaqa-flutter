@@ -1201,3 +1201,8 @@ No new religious text was added: the ayahs are the mushaf's, the descriptions ar
 
 - With a reciter, the iPhone video failed («تعذّر صنع الفيديو على هذا الجهاز»): the step that laid the MP3s in with AVMutableComposition and AVAssetExportSession fails on iOS 26 with AVFoundation -11800/-12780 (a silent video worked). `AyahVideoPlugin` (ios/Runner/AppDelegate.swift) now writes picture and sound with one AVAssetWriter: slides from the writer's BGRA pool on one queue, each recitation decoded to 16-bit stereo PCM at 44.1 kHz and laid at its slide's start on another, AAC out. `.github/workflows/ios-video.yml` makes three videos (silent square, al-Mu'minun 28–29 square and al-Baqara 1–3 tall, al-Minshawi) on an iPhone simulator and keeps them.
 - A video that still fails is reported to «أخطاء التطبيق» with the encoder's words; error reports carry the real platform (ios-flutter) and app version.
+
+## v1.66.0: links that open the app, and the Ramadan khatma
+
+- `ghars://ramadan` opens the app on the Ramadan page; also khatma, seasons, plans and imsakiya (`lib/services/app_link.dart`: only these, since any web page can offer a link). App only. It is the link of the App Store in-app event «ختمة رمضان». iPhone: Info.plist and `didPushRouteInformation` in main.dart; Android: MainActivity, with Flutter's own link handling off.
+- The khatma card stays on the Ramadan page (/ramadan) during Ramadan too (`RamadanKhatmaCard`; web `app/ramadan.tsx`): today's pages of the khatma being read, or a new one planned to end with the month (counted as 29 days). None is offered with fewer than three days left.

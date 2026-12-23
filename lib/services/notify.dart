@@ -9,6 +9,7 @@ import '../data/repo.dart';
 import '../util/ar.dart';
 import 'adhan.dart';
 import 'anniversaries.dart';
+import 'app_link.dart';
 import 'challenges.dart';
 import 'custom_alerts.dart';
 import 'muezzins.dart';
@@ -135,9 +136,14 @@ class Notify {
       if (p.startsWith('alarm|')) pendingRoute.value = alarmRoute(p);
     }
     // A ringing alert played by the app (tapped, or the alarm shown over the lock screen).
-    Adhan.listen((r) => pendingRoute.value = r);
-    final r = await Adhan.takeRoute();
-    if (r != null) pendingRoute.value = r;
+    // Android also passes an opened ghars:// link here.
+    void open(String? r) {
+      final to = routeOrLink(r);
+      if (to != null) pendingRoute.value = to;
+    }
+
+    Adhan.listen(open);
+    open(await Adhan.takeRoute());
     _ready = true;
   }
 

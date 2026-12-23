@@ -113,6 +113,10 @@ List<SeasonStatus> allSeasons(int offset, [DateTime? now]) => [for (final id in 
   return (during: s.active, day: s.active ? h.d : 0, start: s.start, startsIn: s.startsIn, eid: h.m == 10 && h.d <= 3, hijriYear: s.active ? h.y : (h.m >= 9 ? h.y + 1 : h.y));
 }
 
+/// v1.66: how many days a khatma started on the [day]th of Ramadan has to end with it, counting 29 days so it is
+/// done whichever way the month goes. Null when fewer than three are left: the Quran is not to be read in less.
+int? ramadanKhatmaDays(int day) => 30 - day >= 3 ? 30 - day : null;
+
 // ---- Acts ticked per day: { "2026-12-03": ["ramadan:fast", …] } ----
 Future<Map<String, List<String>>> loadSeasonLog() async => {for (final e in (await Store.get<Map>('seasonLog', {})).entries) e.key as String: List<String>.from(e.value)};
 
