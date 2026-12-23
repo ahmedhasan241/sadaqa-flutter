@@ -96,8 +96,12 @@ void main() {
             last = (m[0] as num).toDouble();
           }
         }
+        // In order and never twice; with no gap, but in a series that skips part of the text (the
+        // Nuniyya's second explanation leaves out whole stretches of verses).
+        final skips = d['id'] == 'nuniyya' && e['id'] == '2';
         for (final l in chain) {
-          if (prevTo != null) expect(l['from'], prevTo + 1, reason: '${d['id']} ${e['id']} lesson ${l['n']}');
+          final reason = '${d['id']} ${e['id']} lesson ${l['n']}';
+          if (prevTo != null) skips ? expect(l['from'], greaterThan(prevTo), reason: reason) : expect(l['from'], prevTo + 1, reason: reason);
           prevTo = (l['to'] as num).toInt();
         }
       }
@@ -106,6 +110,19 @@ void main() {
     expect(lessons, hasLength(60));
     expect(lessons.first['note'], contains('مقدمة ابن القيم النثرية'));
     expect(lessons.where((l) => l['from'] != null), hasLength(59));
+    // The second explanation: 34 lessons from the start to the end of the poem, skipping stretches.
+    final second = (nuniyya['explanations'] as List)[1] as Map;
+    expect(second['base'], 'https://archive.org/download/alnooniyah_2_othaimeen_C_23/');
+    final placed = [for (final l in second['lessons'] as List) if (l['from'] != null) l as Map];
+    expect(second['lessons'], hasLength(34));
+    expect(placed.map((l) => l['from']).reduce((a, b) => a < b ? a : b), 0);
+    expect(placed.map((l) => l['to']).reduce((a, b) => a > b ? a : b), verses.length - 1);
+    // «كتاب التوحيد»: 54 lessons reading the whole book.
+    final tawhid = data['tawhid']!;
+    final tl = ((tawhid['explanations'] as List).single['lessons'] as List).cast<Map>();
+    expect(tl, hasLength(54));
+    expect(tl.first['from'], 0);
+    expect(tl.map((l) => l['to'] as int).reduce((a, b) => a > b ? a : b), (tawhid['units'] as List).length - 1);
   });
 
   test('the unit being explained, and where a unit is explained', () {

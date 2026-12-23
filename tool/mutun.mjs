@@ -32,7 +32,7 @@ export const MUTUN = [
     },
     explanations: [
       { id: '1', sheikh: OTHAIMEEN, title: 'الشرح الأول', note: 'سنة ١٤٠٨هـ', item: 'alnooniyah_1_othaimeen_C_39', notes: { 1: 'يبدأ الشيخ في هذا الدرس شرح القصيدة، ويعلّق على مقدمة ابن القيم النثرية التي قبل أول بيت.' } },
-      { id: '2', sheikh: OTHAIMEEN, title: 'الشرح الثاني', note: 'شرح آخر للقصيدة', item: 'alnooniyah_2_othaimeen_C_23' },
+      { id: '2', sheikh: OTHAIMEEN, title: 'الشرح الثاني', note: 'شرح آخر للقصيدة', item: 'alnooniyah_2_othaimeen_C_23', notes: { 1: 'يبدأ الشيخ في هذا الدرس شرح القصيدة، ويعلّق على مقدمة ابن القيم النثرية التي قبل أول بيت.' } },
     ],
   },
   {

@@ -95,6 +95,30 @@ function forward(hs) {
   return keep;
 }
 
+/**
+ * Drops one or two marks at a lesson's start or end that sit far from the rest: a lesson ends or
+ * opens on a phrase the book repeats elsewhere (a hadith quoted in two chapters), not on a jump of
+ * dozens of units.
+ */
+function trimEdges(marks) {
+  const jump = poem ? 60 : 25;
+  let m = [...marks]; // units never go back (forward), so a jump is a difference
+  for (const k of [1, 2]) {
+    const i = m.length - k; // the last k marks, after a jump from the one before them
+    if (m.length > k + 2 && m[i][1] - m[i - 1][1] > jump) {
+      m = m.slice(0, i);
+      break;
+    }
+  }
+  for (const k of [1, 2]) {
+    if (m.length > k + 2 && m[k][1] - m[k - 1][1] > jump) {
+      m = m.slice(k);
+      break;
+    }
+  }
+  return m;
+}
+
 const out = { item: e.item, lessons: [] };
 for (const l of lessons) {
   const f = path.join(work, `l${l.n}.json`);
@@ -102,7 +126,7 @@ for (const l of lessons) {
     console.log(`lesson ${l.n}: not transcribed yet`);
     continue;
   }
-  const marks = forward(hits(JSON.parse(fs.readFileSync(f, 'utf8'))));
+  const marks = trimEdges(forward(hits(JSON.parse(fs.readFileSync(f, 'utf8')))));
   out.lessons.push({ ...l, marks });
   const us = marks.map((x) => x[1]);
   console.log(`lesson ${l.n}: ${marks.length} placed${us.length ? `, units ${Math.min(...us) + 1}–${Math.max(...us) + 1}` : ''}`);

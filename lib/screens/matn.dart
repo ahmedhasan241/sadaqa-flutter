@@ -22,6 +22,7 @@ const parasN = Noun('فقرة واحدة', 'فقرتان', 'فقرات', 'فقر
 const lessonsN = Noun('درس واحد', 'درسان', 'دروس', 'درسًا');
 const hoursN = Noun('ساعة واحدة', 'ساعتان', 'ساعات', 'ساعة');
 const textsN = Noun('متن واحد', 'متنان', 'متون', 'متنًا');
+const explsN = Noun('شرح واحد', 'شرحان', 'شروح', 'شرحًا');
 const _mutunColors = [Color(0xFF6B4A2B), Color(0xFF452E18)];
 
 Color _hex(String h) => Color(int.parse('FF${h.replaceAll('#', '')}', radix: 16));
@@ -505,7 +506,7 @@ class _MatnCard extends StatelessWidget {
               [
                 arCount(m.units, m.poem ? versesN : parasN),
                 arCount(lessons, lessonsN),
-                if (m.explanations.length > 1) '${toAr(m.explanations.length)} شروح',
+                if (m.explanations.length > 1) arCount(m.explanations.length, explsN),
                 '${arCount(hours.round(), hoursN)} تقريبًا',
               ].join('، '),
               style: mutedStyle.copyWith(fontSize: 12),

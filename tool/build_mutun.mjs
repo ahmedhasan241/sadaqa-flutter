@@ -28,14 +28,16 @@ const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
  * A lesson that goes over mostly what earlier ones explained (the same verses given again, in
  * another sitting) keeps the stretch it reads, and the others are placed without it.
  */
-function ranges(lessons, count) {
+function ranges(lessons, count, gap) {
   const ls = lessons.map((l) => ({ ...l, first: l.marks[0]?.[1], last: l.marks.at(-1)?.[1], mid: l.marks.length ? median(l.marks.map((m) => m[1])) : null }));
   const withMarks = ls.filter((l) => l.mid != null);
   const seen = new Set(); // units read in the lessons before
   for (const l of [...withMarks].sort((a, b) => a.n - b.n)) {
     let covered = 0;
     for (let u = l.first; u <= l.last; u++) if (seen.has(u)) covered++;
-    l.again = l.last - l.first > 10 && covered > 0.7 * (l.last - l.first + 1);
+    // A short stretch counts too when every unit of it was read before (a short review sitting).
+    const span = l.last - l.first + 1;
+    l.again = (span > 11 && covered > 0.7 * span) || (span > 1 && covered === span);
     if (!l.again) for (let u = l.first; u <= l.last; u++) seen.add(u);
     if (l.again) {
       l.from = l.first;
@@ -51,7 +53,13 @@ function ranges(lessons, count) {
   placed.forEach((l, i) => {
     const next = placed[i + 1];
     // The last lesson reads to the end when it gets near it.
-    l.to = next ? Math.max(next.from - 1, l.from) : Math.max(l.from, l.last >= count * 0.9 ? count - 1 : l.last);
+    // ... but not over a stretch the series never reads: when the next lesson starts far after this
+    // one's last unit (a series that skips part of the text), this one ends at its last unit.
+    l.to = next
+      ? next.from - 1 - l.last > gap
+        ? Math.max(l.last, l.from)
+        : Math.max(next.from - 1, l.from)
+      : Math.max(l.from, l.last >= count * 0.9 ? count - 1 : l.last);
   });
   return ls;
 }
@@ -85,7 +93,7 @@ for (const m of MUTUN) {
       continue;
     }
     const aligned = JSON.parse(fs.readFileSync(file, 'utf8'));
-    const lessons = ranges(aligned.lessons, units.length).map((l) => ({
+    const lessons = ranges(aligned.lessons, units.length, m.kind === 'poem' ? 60 : 25).map((l) => ({
       n: l.n,
       f: l.f,
       d: l.d,
