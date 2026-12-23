@@ -36,6 +36,8 @@ Future<DateTime?> pickDeathDate(BuildContext context, {DateTime? initial}) {
 Future<void> showUndatedSheet(BuildContext context) async {
   var names = await UndatedNames.all();
   if (names.isEmpty || !context.mounted) return;
+  // Taken now: the screen that opened the sheet may be gone when a date is saved.
+  final messenger = ScaffoldMessenger.of(context);
   await showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -76,14 +78,14 @@ Future<void> showUndatedSheet(BuildContext context) async {
                         try {
                           await UndatedNames.setDate('${p['id']}', d);
                         } catch (e) {
-                          if (ctx.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+                          if (ctx.mounted) messenger.showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
                         }
                         names = await UndatedNames.all();
                         unawaited(Notify.sync()); // the reminder on that day, and no more «أضف التاريخ» once all are in
                         if (!ctx.mounted) return;
                         if (names.isEmpty) {
                           Navigator.pop(ctx);
-                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('جزاك الله خيرًا، اكتملت تواريخ أحبابك')));
+                          messenger.showSnackBar(const SnackBar(content: Text('جزاك الله خيرًا، اكتملت تواريخ أحبابك')));
                         } else {
                           set(() {});
                         }

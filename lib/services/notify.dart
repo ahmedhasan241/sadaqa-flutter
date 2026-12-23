@@ -865,11 +865,12 @@ class Notify {
     await init();
     if (!await ensurePermission()) return false;
     final s = await NotifySettings.load();
-    final when = tz.TZDateTime.now(tz.local).add(const Duration(seconds: 5));
+    // Five seconds from when it is scheduled, not from now: sounds and texts load first.
+    tz.TZDateTime when() => tz.TZDateTime.now(tz.local).add(const Duration(seconds: 5));
     if (_ios != null) {
       final a = await AlertSounds.load();
       await Muezzins.init();
-      final at = when.millisecondsSinceEpoch;
+      final at = when().millisecondsSinceEpoch;
       final dhuhr = _iosAdhanSound('Dhuhr', s, a), fajr = _iosAdhanSound('Fajr', s, a);
       String more(String sound) => sound.endsWith('.caf') ? ' — اضغط عليه ليكمل الأذان' : '';
       final forms = await salawatForms(s);
@@ -884,7 +885,7 @@ class Notify {
         'iqama' => ('🕌 تجربة: اقتربت الإقامة', 'هكذا يصلك التنبيه قبل الإقامة', _iosTone(a.iqamaSound), 'route|/adhan'),
         _ => ('🔔 تجربة التنبيهات', 'سبحان الله وبحمده، سبحان الله العظيم', s.reminderSound == 'chime' ? remind : s.reminderSound, 'route|/settings'),
       };
-      await _plugin.zonedSchedule(id: 4000000, scheduledDate: when, notificationDetails: NotificationDetails(iOS: _darwin(sound)), androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle, title: title, body: body, payload: payload);
+      await _plugin.zonedSchedule(id: 4000000, scheduledDate: when(), notificationDetails: NotificationDetails(iOS: _darwin(sound)), androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle, title: title, body: body, payload: payload);
       return true;
     }
     final mode = await canExact() ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
@@ -895,7 +896,7 @@ class Notify {
       final spoken = forms.where((f) => f['voice'] != null).toList();
       final f = s.salawatSound == 'voice' && spoken.isNotEmpty ? spoken.first : forms[DateTime.now().millisecond % forms.length];
       final (title, text) = salawatNote(f);
-      await _plugin.zonedSchedule(id: 4000002, scheduledDate: when, notificationDetails: NotificationDetails(android: _details(_salawatCh(s, f['voice'] != null), big: text, title: title, pause: true)), androidScheduleMode: mode, title: title, body: text, payload: 'route|/salawat');
+      await _plugin.zonedSchedule(id: 4000002, scheduledDate: when(), notificationDetails: NotificationDetails(android: _details(_salawatCh(s, f['voice'] != null), big: text, title: title, pause: true)), androidScheduleMode: mode, title: title, body: text, payload: 'route|/salawat');
       return true;
     }
     if (kind == 'dhikr') {
@@ -903,7 +904,7 @@ class Notify {
       await _ensureChannels(s, voiced: voiced);
       final d = voiced[DateTime.now().millisecond % voiced.length];
       final ch = _dhikrCh(s, d['sound'] as String?);
-      await _plugin.zonedSchedule(id: 4000001, scheduledDate: when, notificationDetails: NotificationDetails(android: _details(ch)), androidScheduleMode: mode, title: d['title'], body: d['text'], payload: 'route|/tasbih');
+      await _plugin.zonedSchedule(id: 4000001, scheduledDate: when(), notificationDetails: NotificationDetails(android: _details(ch)), androidScheduleMode: mode, title: d['title'], body: d['text'], payload: 'route|/tasbih');
       return true;
     }
     if (kind == 'alarm' && await testSound('alarm')) return true;
@@ -912,7 +913,7 @@ class Notify {
       final until = DateTime.now().add(const Duration(minutes: 3));
       await _plugin.zonedSchedule(
         id: alarmId(dateKey(), 'Fajr'),
-        scheduledDate: when,
+        scheduledDate: when(),
         notificationDetails: NotificationDetails(android: _alarmDetails(_channel(Ch.alarm, s), const Duration(minutes: 2))),
         androidScheduleMode: await canExact() ? AndroidScheduleMode.alarmClock : mode,
         title: '⏰ تجربة: منبه الفجر',
@@ -924,10 +925,10 @@ class Notify {
     final prayer = kind == 'prayer';
     if (prayer) await _ensureChannels(s);
     // The same way as the real adhan: played by the app, to the end, whatever the user does.
-    final byApp = prayer && s.prayerSound == 'adhan' && await testSound('adhan', at: when);
+    final byApp = prayer && s.prayerSound == 'adhan' && await testSound('adhan', at: when());
     await _plugin.zonedSchedule(
       id: 4000000,
-      scheduledDate: when,
+      scheduledDate: when(),
       notificationDetails: NotificationDetails(android: _details(byApp ? _byApp : _channel(prayer ? Ch.prayer : Ch.reminders, s), sticky: prayer && s.prayerSticky, prayerButtons: prayer)),
       androidScheduleMode: prayer && await canExact() ? AndroidScheduleMode.alarmClock : mode,
       title: prayer ? '🕌 تجربة: حان موعد الصلاة' : '🔔 تجربة التنبيهات',

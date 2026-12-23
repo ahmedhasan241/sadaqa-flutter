@@ -182,11 +182,18 @@ class _AyatSharePanelState extends State<AyatSharePanel> {
       if (mounted && job == j) setState(() => error = e.message);
     } catch (e, st) {
       final offline = e is SocketException || e is HttpException || e.toString().contains('Timeout');
+      // The iPhone stops the encoder when the app leaves the screen (AVFoundation -11847): not a
+      // fault of the phone, so not reported; the message says to stay in the app.
+      final left = e.toString().contains('-11847') || (e is PlatformException && '${e.message}'.contains('-11847'));
       // The encoder's own words reach «أخطاء التطبيق» in the admin panel, so a phone it fails on can be fixed.
-      if (!offline) Crash.report(e is PlatformException ? 'ayah video: ${e.code} ${e.message}' : 'ayah video: $e', st, kind: 'video');
+      if (!offline && !left) Crash.report(e is PlatformException ? 'ayah video: ${e.code} ${e.message}' : 'ayah video: $e', st, kind: 'video');
       if (mounted && job == j) {
         setState(
-          () => error = offline ? 'تعذّر تنزيل التلاوة، تحقق من الاتصال وحاول مرة أخرى' : 'تعذّر صنع الفيديو على هذا الجهاز، حاول مرة أخرى',
+          () => error = offline
+              ? 'تعذّر تنزيل التلاوة، تحقق من الاتصال وحاول مرة أخرى'
+              : left
+                  ? 'توقّف صنع الفيديو لأن التطبيق خرج من الشاشة، ابقَ فيه حتى يكتمل وحاول مرة أخرى'
+                  : 'تعذّر صنع الفيديو على هذا الجهاز، حاول مرة أخرى',
         );
       }
     }

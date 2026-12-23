@@ -177,7 +177,7 @@ class _MosquesScreenState extends State<MosquesScreen> {
     try {
       if (await Geolocator.isLocationServiceEnabled()) {
         var perm = await Geolocator.checkPermission();
-        if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+        if (perm == LocationPermission.denied) perm = await Prayer.askLocation();
         if (perm == LocationPermission.always || perm == LocationPermission.whileInUse) {
           // A fix from the last few minutes is good enough and instant; otherwise ask for a fresh one.
           final last = await Geolocator.getLastKnownPosition();

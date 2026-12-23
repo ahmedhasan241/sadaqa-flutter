@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import '../data/repo.dart';
+import '../main.dart' show navKey;
 import '../routes.dart';
 import '../services/anniversaries.dart';
 import '../services/notify.dart';
@@ -229,6 +230,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final done = prayed.contains(key);
     await Tracker.setPrayer(dateKey(), key, done ? 0 : 1);
     if (!done) await clearPrayerAlerts(dateKey(), key); // take down the alert and its nudges
+    if (!mounted) return;
     setState(() {
       done ? prayed.remove(key) : prayed.add(key);
       if (!done) celebrate++;
@@ -239,7 +241,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
           content: Text('تقبّل الله صلاة ${prayerNames[key]}'),
-          action: SnackBarAction(label: 'أذكار بعد الصلاة', onPressed: () => go(context, const AzkarReader(id: 'prayer'))),
+          action: SnackBarAction(label: 'أذكار بعد الصلاة', onPressed: () => go(navKey.currentContext ?? context, const AzkarReader(id: 'prayer'))),
         ));
     }
   }

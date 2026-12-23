@@ -3,10 +3,12 @@ import 'dart:io';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart' show SnackBar, Text;
 import 'package:flutter/services.dart' show MethodChannel, rootBundle;
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'downloads.dart';
+import 'messenger.dart';
 import 'favs.dart';
 import 'store.dart';
 
@@ -168,7 +170,7 @@ class Player {
   /// bar since the app opened, from its place whatever its length).
   static Future<void> play(Track t, {List<Track>? queue}) async {
     final at = _unloaded && current.value?.id == t.id ? _pending : await History.resumeAt(t.id);
-    return _play(t, queue: queue, callerDriven: false, at: at);
+    await _play(t, queue: queue, callerDriven: false, at: at);
   }
 
   /// What plays after this one (the «قائمة التشغيل» sheet).
@@ -267,7 +269,18 @@ class Player {
   /// Ticks when the queue changes order without the track changing.
   static final queueChanged = ValueNotifier<int>(0);
 
-  static Future<void> _play(Track t, {List<Track>? queue, required bool callerDriven, Duration? at, bool start = true, Duration? dur}) async {
+  /// Says on screen that [e] stopped a recording from playing (no internet, the link gone): the
+  /// reports showed these as the app's most common errors, though nothing had crashed.
+  static void _couldNotPlay(Object e) {
+    debugPrint('could not play: $e');
+    messengerKey.currentState
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('تعذّر تشغيل الصوت — تحقق من الاتصال وحاول مرة أخرى')));
+  }
+
+  /// Plays [t]; false if it did not load. Another track asked for meanwhile («Loading interrupted»)
+  /// is not a failure: that one plays instead. A clip's caller ([callerDriven]) says it itself.
+  static Future<bool> _play(Track t, {List<Track>? queue, required bool callerDriven, Duration? at, bool start = true, Duration? dur}) async {
     final was = current.value;
     if (was != null && !_callerDriven && start) History.note(was, position, duration); // where the last one stopped
     // Not started (the app opening): remember the place and length until it loads.
@@ -283,18 +296,41 @@ class Player {
     if (start) _lock?.mediaItem.add(_item(t, null));
     // A saved copy plays from the phone, without internet (v1.62).
     final local = Downloads.pathOf(t.id);
-    await audio.setAudioSource(local != null ? AudioSource.file(local) : AudioSource.uri(Uri.parse(t.url)), initialPosition: at, preload: start);
-    if (start) unawaited(audio.play());
+    try {
+      await audio.setAudioSource(local != null ? AudioSource.file(local) : AudioSource.uri(Uri.parse(t.url)), initialPosition: at, preload: start);
+    } on PlayerInterruptedException {
+      return false;
+    } catch (e) {
+      if (callerDriven) rethrow;
+      if (start) _couldNotPlay(e); // put back on the bar as the app opens: it says so when played
+      return false;
+    }
+    if (start) unawaited(_start());
     _save();
+    return true;
+  }
+
+  /// audio.play() for what is loaded; its failure (the stream cut while starting) said on screen.
+  static Future<void> _start() async {
+    try {
+      await audio.play();
+    } on PlayerInterruptedException {
+      // another track took its place
+    } catch (e) {
+      _couldNotPlay(e);
+    }
   }
 
   /// Plays what is on the bar: the one put back when the app opened loads from its place.
   static Future<void> resume() async {
     final t = current.value;
     if (t == null || audio.playing) return;
-    if (_unloaded) return _play(t, queue: _queue, callerDriven: false, at: t.live ? null : _pending);
+    if (_unloaded) {
+      await _play(t, queue: _queue, callerDriven: false, at: t.live ? null : _pending);
+      return;
+    }
     if (_lock != null && _lock!.mediaItem.value?.id != t.id) _lock!.mediaItem.add(_item(t, audio.duration));
-    unawaited(audio.play());
+    unawaited(_start());
   }
 
   /// Moves within the track (the seek bars, ±10 seconds, the lock screen), before it loads too.
@@ -320,7 +356,7 @@ class Player {
   /// Plays a short clip (an ayah, a Hisn dhikr) and completes when it ends. [current] stays set
   /// afterwards so the caller can tell "finished" (go on to the next) from "stopped".
   static Future<void> playOnce(Track t) async {
-    await _play(t, callerDriven: true);
+    if (!await _play(t, callerDriven: true)) return;
     await audio.processingStateStream.firstWhere((s) => s == ProcessingState.completed || s == ProcessingState.idle);
     // If the caller doesn't go on to another clip, take the finished one off the player bar.
     Future.delayed(const Duration(milliseconds: 600), () {
@@ -465,7 +501,7 @@ class Player {
       final n = repeatTimes.value;
       if (repeat.value == 'one' && current.value?.live != true && (n == null || playNo.value < n)) {
         playNo.value++; // «٢ من ٥»
-        audio.seek(Duration.zero).then((_) => audio.play());
+        audio.seek(Duration.zero).then((_) => _start(), onError: (Object e) => debugPrint('again failed: $e'));
       } else if (i >= 0 && i + 1 < _queue.length) {
         next().catchError((e) => debugPrint('next failed: $e'));
       } else if (repeat.value == 'all' && _queue.length > 1) {

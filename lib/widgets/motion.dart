@@ -88,6 +88,13 @@ class PressScale extends StatefulWidget {
 
 class _PressScaleState extends State<PressScale> {
   bool down = false;
+
+  /// The finger lifts after the tap has already closed this screen (it opened another): the
+  /// reports showed «Null check» from setState on a widget no longer there.
+  void _press(bool v) {
+    if (mounted && down != v) setState(() => down = v);
+  }
+
   @override
   Widget build(BuildContext context) {
     final scaled = AnimatedScale(
@@ -99,16 +106,16 @@ class _PressScaleState extends State<PressScale> {
     // Visual only: the child (e.g. an InkWell) keeps handling the tap itself.
     if (widget.onTap == null && widget.onLongPress == null) {
       return Listener(
-        onPointerDown: (_) => setState(() => down = true),
-        onPointerUp: (_) => setState(() => down = false),
-        onPointerCancel: (_) => setState(() => down = false),
+        onPointerDown: (_) => _press(true),
+        onPointerUp: (_) => _press(false),
+        onPointerCancel: (_) => _press(false),
         child: scaled,
       );
     }
     return GestureDetector(
-      onTapDown: (_) => setState(() => down = true),
-      onTapUp: (_) => setState(() => down = false),
-      onTapCancel: () => setState(() => down = false),
+      onTapDown: (_) => _press(true),
+      onTapUp: (_) => _press(false),
+      onTapCancel: () => _press(false),
       onTap: () {
         if (widget.haptic) HapticFeedback.selectionClick();
         widget.onTap?.call();

@@ -48,7 +48,8 @@ class DownloadAllButton extends StatelessWidget {
     if (yes != true) return;
     final done = await Downloads.downloadAll(group, tracks);
     if (!done && context.mounted && tracks.any((t) => !Downloads.has(t.id))) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('توقّف التحميل، وما حُمّل محفوظ. اضغط «أكمل تحميل السور» للمتابعة')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(Downloads.lastFull ? '${Downloads.failMessage}. وما حُمّل محفوظ' : 'توقّف التحميل، وما حُمّل محفوظ. اضغط «أكمل تحميل السور» للمتابعة')));
     }
   }
 }
@@ -92,7 +93,7 @@ class DownloadButton extends StatelessWidget {
         onPressed: () async {
           final ok = await Downloads.download(track);
           if (!ok && !Downloads.has(id) && context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('توقّف التنزيل، تحقق من الاتصال وحاول مرة أخرى')));
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Downloads.failMessage)));
           }
         },
         icon: Icon(Icons.download_rounded, size: size, color: C.muted),

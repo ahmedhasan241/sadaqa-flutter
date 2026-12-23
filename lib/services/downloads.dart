@@ -92,7 +92,16 @@ class Downloads {
     progress.value = m;
   }
 
-  /// Saves [t]; false if it could not be downloaded (no internet, or stopped).
+  /// The last download stopped because the phone has no space left.
+  static bool lastFull = false;
+
+  /// What to say when a download stopped: the phone full, or the connection.
+  static String get failMessage =>
+      lastFull ? 'مساحة الهاتف ممتلئة — احذف بعض الملفات وحاول مرة أخرى' : 'توقّف التنزيل، تحقق من الاتصال وحاول مرة أخرى';
+
+  static bool _isFull(Object e) => e is FileSystemException && (e.osError?.errorCode == 28 || '${e.osError?.message}'.contains('No space'));
+
+  /// Saves [t]; false if it could not be downloaded (no internet, the phone full, or stopped).
   static Future<bool> download(Track t) async {
     if (t.live || has(t.id) || progress.value.containsKey(t.id)) return has(t.id);
     await load();
@@ -101,14 +110,20 @@ class Downloads {
     final c = http.Client();
     _stop[t.id] = c;
     _progress(t.id, 0);
+    lastFull = false;
     try {
       final res = await c.send(http.Request('GET', Uri.parse(t.url))).timeout(const Duration(seconds: 40));
       if (res.statusCode != 200) throw HttpException('${res.statusCode}');
       final total = res.contentLength ?? 0;
       final sink = part.openWrite();
+      // A write that fails (the phone full) ends `done` with the error before close() is awaited:
+      // listened to here, it is thrown below instead of reaching the app as an uncaught error.
+      Object? writeError;
+      unawaited(sink.done.then((_) {}, onError: (Object e) => writeError = e));
       var got = 0, shown = 0.0;
       try {
         await for (final chunk in res.stream.timeout(const Duration(seconds: 60))) {
+          if (writeError != null) throw writeError!;
           sink.add(chunk);
           got += chunk.length;
           final p = total > 0 ? got / total : 0.0;
@@ -118,16 +133,24 @@ class Downloads {
           }
         }
       } finally {
-        await sink.close();
+        try {
+          await sink.close();
+        } catch (e) {
+          writeError ??= e;
+        }
       }
+      if (writeError != null) throw writeError!;
       if (got < 1000 || (total > 0 && got < total)) throw const HttpException('short');
       await part.rename(f.path);
       _sizes[t.id] = got;
       saved.value = [t, ...saved.value.where((x) => x.id != t.id)];
       await _save();
       return true;
-    } catch (_) {
-      if (part.existsSync()) part.deleteSync();
+    } catch (e) {
+      lastFull = _isFull(e);
+      try {
+        if (part.existsSync()) part.deleteSync();
+      } catch (_) {}
       return false;
     } finally {
       c.close();

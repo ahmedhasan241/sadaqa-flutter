@@ -13,6 +13,7 @@ import 'services/anniversaries.dart';
 import 'services/app_update.dart';
 import 'services/adhan.dart';
 import 'services/appearance.dart';
+import 'services/messenger.dart';
 import 'services/time_colors.dart';
 import 'services/crash.dart';
 import 'services/home_widget.dart';
@@ -99,6 +100,7 @@ class _SadaqaAppState extends State<SadaqaApp> with WidgetsBindingObserver {
       title: 'غَرْس',
       debugShowCheckedModeBanner: false,
       navigatorKey: navKey,
+      scaffoldMessengerKey: messengerKey,
       theme: buildTheme(),
       // Soft, elastic scrolling everywhere (lists glide and settle instead of stopping hard).
       scrollBehavior: const SoftScroll(),

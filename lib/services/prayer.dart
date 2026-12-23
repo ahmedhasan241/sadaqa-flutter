@@ -132,6 +132,13 @@ class Prayer {
   static final changed = ValueNotifier<int>(0);
   static DateTime? _lastCheck;
 
+  static Future<LocationPermission>? _asking;
+
+  /// One request for the location at a time: a second one while the first is on screen (the
+  /// prayer times and the mosques asking together) waits for the same answer instead of failing
+  /// with «A request for location permissions is already running».
+  static Future<LocationPermission> askLocation() => _asking ??= Geolocator.requestPermission().whenComplete(() => _asking = null);
+
   /// Automatic mode: finds where the phone is now and switches the city when it moved more than
   /// ~3 km (travel, another city). Without location access it falls back to the city of the
   /// internet connection the first time. Returns true when the place changed.
@@ -146,7 +153,7 @@ class Prayer {
     try {
       if (await Geolocator.isLocationServiceEnabled()) {
         var perm = await Geolocator.checkPermission();
-        if (perm == LocationPermission.denied && ask) perm = await Geolocator.requestPermission();
+        if (perm == LocationPermission.denied && ask) perm = await askLocation();
         if (perm == LocationPermission.always || perm == LocationPermission.whileInUse) {
           // A fresh reading (the last known one can be from before a trip); the last one only if that fails.
           pos = await _fix();
@@ -253,7 +260,7 @@ class Prayer {
   static Future<City?> detect() async {
     if (!await Geolocator.isLocationServiceEnabled()) return null;
     var perm = await Geolocator.checkPermission();
-    if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+    if (perm == LocationPermission.denied) perm = await askLocation();
     if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return null;
     final pos = await _fix();
     if (pos == null) return null;

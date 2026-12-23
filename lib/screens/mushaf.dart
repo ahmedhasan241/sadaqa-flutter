@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import '../data/repo.dart';
+import '../main.dart' show navKey;
 import '../routes.dart';
 import '../services/ayah_clip.dart';
 import '../services/player.dart';
@@ -71,7 +72,7 @@ class _MushafScreenState extends State<MushafScreen> {
       // The daily goal reached while reading.
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text('أتممت وردك اليوم: ${arCount(n, pagesN)} — بارك الله فيك'),
-        action: SnackBarAction(label: 'إحصائياتي', onPressed: () => go(context, routeFor('/reading-stats')!)),
+        action: SnackBarAction(label: 'إحصائياتي', onPressed: () => go(navKey.currentContext ?? context, routeFor('/reading-stats')!)),
       ));
     });
   }

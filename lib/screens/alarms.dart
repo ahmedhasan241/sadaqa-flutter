@@ -69,6 +69,7 @@ class _AlarmScreenState extends State<AlarmScreen> {
     await Adhan.stop(how: how);
     await Adhan.clearSnoozes();
     await Notify.stopAlarm(widget.day, widget.prayer);
+    if (!mounted) return;
     setState(() => done = how == 'mission' ? 'أحسنت، استيقظت — تقبّل الله صلاتك' : 'أوقفت المنبه — تقبّل الله صلاتك');
     await Future.delayed(const Duration(milliseconds: 1200));
     if (mounted) Navigator.of(context).maybePop();
