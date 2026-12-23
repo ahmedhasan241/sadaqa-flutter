@@ -5,7 +5,7 @@ import '../theme.dart';
 import '../widgets/ui.dart';
 
 /// Shown in «المزيد» and here; keep in step with `version:` in pubspec.yaml.
-const appVersion = '1.65.0';
+const appVersion = '1.66.0';
 
 /// The full policy, also linked from the App Store listing.
 const privacyUrl = 'https://ghars.makkah.tech/privacy';
