@@ -44,6 +44,7 @@ object AdhanAlarm {
     }
 
     /** [items]: the coming events (each with `at`, epoch ms); an empty list turns them all off. */
+    @Synchronized
     fun setPlan(context: Context, items: List<Map<*, *>>) {
         val arr = JSONArray()
         for (m in items) {
@@ -99,6 +100,7 @@ object AdhanAlarm {
         all(context).filter { it.optLong("at") > after && (loudOnly == null || loud(it) == loudOnly) }.minByOrNull { it.optLong("at") }
 
     /** Arms the first loud and the first quiet event after [after]; with none left, takes the alarm down. */
+    @Synchronized
     fun armNext(context: Context, after: Long) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         for ((req, isLoud) in listOf(REQ_NEXT to true, REQ_SOFT to false)) {

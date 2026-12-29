@@ -15,9 +15,11 @@ import android.os.Looper
 import android.os.PowerManager
 import android.provider.OpenableColumns
 import android.provider.Settings
+import com.dexterous.flutterlocalnotifications.NotifPlan
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugin.common.StandardMethodCodec
 import org.json.JSONObject
 import java.io.File
 
@@ -102,6 +104,41 @@ class MainActivity : AudioServiceActivity() {
                 else -> result.notImplemented()
             }
         }
+        // The reminders' plan, written on a background queue (one call at a time): on the main thread it froze
+        // slow phones; see NotifPlan.
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        val batch = ArrayList<Map<String, Any?>>()
+        MethodChannel(messenger, "sadaqa/plan", StandardMethodCodec.INSTANCE, messenger.makeBackgroundTaskQueue()).setMethodCallHandler { call, result ->
+            val ctx = applicationContext
+            try {
+                when (call.method) {
+                    "adhan" -> {
+                        AdhanAlarm.setPlan(ctx, call.argument<List<Map<*, *>>>("items") ?: emptyList())
+                        result.success(AdhanAlarm.canExact(ctx))
+                    }
+                    "begin" -> {
+                        batch.clear()
+                        result.success(null)
+                    }
+                    "add" -> {
+                        batch.addAll(call.argument<List<Map<String, Any?>>>("items") ?: emptyList())
+                        result.success(null)
+                    }
+                    "commit" -> {
+                        val n = NotifPlan.replace(ctx, batch)
+                        batch.clear()
+                        result.success(n)
+                    }
+                    "cancel" -> {
+                        NotifPlan.cancel(ctx, call.argument<List<Int>>("ids") ?: emptyList())
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            } catch (e: Exception) {
+                result.error("plan", e.toString(), null)
+            }
+        }
         // The adhan and the sounding alerts are played by AdhanService (a foreground service), not as
         // notification sounds; see lib/services/adhan.dart.
         val ch = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadaqa/adhan")
@@ -109,10 +146,6 @@ class MainActivity : AudioServiceActivity() {
         ch.setMethodCallHandler { call, result ->
             val ctx = applicationContext
             when (call.method) {
-                "plan" -> {
-                    AdhanAlarm.setPlan(ctx, call.argument<List<Map<*, *>>>("items") ?: emptyList())
-                    result.success(AdhanAlarm.canExact(ctx))
-                }
                 "test" -> {
                     val e = JSONObject(call.argument<Map<*, *>>("event") ?: emptyMap<String, Any>()).put("test", true)
                     AdhanAlarm.test(ctx, call.argument<Number>("at")?.toLong() ?: System.currentTimeMillis(), e)

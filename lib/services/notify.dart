@@ -13,6 +13,7 @@ import 'app_link.dart';
 import 'challenges.dart';
 import 'custom_alerts.dart';
 import 'muezzins.dart';
+import 'plan_batch.dart';
 import 'prayer.dart';
 import 'schedule.dart';
 import 'settings.dart';
@@ -82,12 +83,18 @@ Future<bool> _handleAction(NotificationResponse r) async {
   return true;
 }
 
+/// Takes notifications down, shown or planned: off the main thread where the app is open on Android.
+Future<void> _cancel(List<int> ids) async {
+  if (await PlanBatch.cancel(ids)) return;
+  for (final id in ids) {
+    await _plugin.cancel(id: id);
+  }
+}
+
 /// Takes the prayer's alert down and cancels its «هل صلّيت؟» nudges.
 Future<void> clearPrayerAlerts(String day, String key) async {
   if (!prayerKeys.contains(key)) return;
-  for (var f = 0; f <= followUps; f++) {
-    await _plugin.cancel(id: prayerAlertId(day, key, f));
-  }
+  await _cancel([for (var f = 0; f <= followUps; f++) prayerAlertId(day, key, f)]);
 }
 
 class Notify {
@@ -201,8 +208,7 @@ class Notify {
   /// Stops a ringing (or upcoming) alarm for this prayer and day.
   static Future<void> stopAlarm(String day, String key) async {
     await init();
-    await _plugin.cancel(id: alarmId(day, key));
-    await _plugin.cancel(id: _snoozeId);
+    await _cancel([alarmId(day, key), _snoozeId]);
   }
 
   /// Is an alarm sounding right now? (Shown in the tray.)
@@ -512,9 +518,13 @@ class Notify {
 
   /// One notification. A moment that passed while the plan was being written is skipped: Android
   /// refuses it, and that used to abort the whole plan (the salawat and adhkar were never set).
-  static Future<bool> _put(int id, DateTime at, AndroidNotificationDetails d, AndroidScheduleMode mode, String? title, String? body, String payload) async {
+  static Future<bool> _put(int id, DateTime at, AndroidNotificationDetails d, AndroidScheduleMode mode, String? title, String? body, String payload, PlanBatch? batch) async {
     if (!at.isAfter(DateTime.now().add(const Duration(seconds: 1)))) return false;
     try {
+      if (batch != null) {
+        await batch.add(id, tz.TZDateTime.from(at, tz.local), d, mode, title, body, payload);
+        return true;
+      }
       await _plugin.zonedSchedule(id: id, scheduledDate: tz.TZDateTime.from(at, tz.local), notificationDetails: NotificationDetails(android: d), androidScheduleMode: mode, title: title, body: body, payload: payload);
       return true;
     } catch (e) {
@@ -606,12 +616,14 @@ class Notify {
       await Adhan.plan(native ? events : const []);
 
       // Only what is planned: a ringing alarm or a prayer alert waiting for «صلّيت» stays in the tray.
-      await _plugin.cancelAllPendingNotifications();
+      // Written in one go off the main thread ([PlanBatch]); one by one only where that doesn't answer.
+      final batch = await PlanBatch.begin();
+      if (batch == null) await _plugin.cancelAllPendingNotifications();
       var other = 2000000, count = 0;
       for (final p in notes) {
         if (p.channel == Ch.alarm) {
           if (await _put(p.id ?? other++, p.at, _alarmDetails(_channel(Ch.alarm, s), (p.until ?? p.at).difference(p.at)), exact ? AndroidScheduleMode.alarmClock : mode, p.title, p.body,
-              'alarm|${p.prayerDay}|${p.prayerKey}|${(p.until ?? p.at).millisecondsSinceEpoch}')) {
+              'alarm|${p.prayerDay}|${p.prayerKey}|${(p.until ?? p.at).millisecondsSinceEpoch}', batch)) {
             count++;
           }
           continue;
@@ -621,7 +633,7 @@ class Notify {
         final adhan = isPrayer && p.channel == Ch.prayer;
         final ch = adhan && byApp ? _byApp : (p.channel == Ch.prayer && !adhan ? _preChannel(s) : _channel(p.channel, s));
         if (await _put(p.id ?? other++, p.at, _details(ch, sticky: p.sticky, prayerButtons: isPrayer, big: p.body, title: p.title, route: p.route), adhan && exact ? AndroidScheduleMode.alarmClock : mode, p.title, p.body,
-            isPrayer ? 'prayer|${p.prayerDay}|${p.prayerKey}' : 'route|${p.route ?? '/'}')) {
+            isPrayer ? 'prayer|${p.prayerDay}|${p.prayerKey}' : 'route|${p.route ?? '/'}', batch)) {
           count++;
         }
       }
@@ -629,7 +641,7 @@ class Notify {
         for (final (i, c) in custom.take(40).indexed) {
           // As notifications they share Android's ~500 alarms with the rest.
           if (await _put(4500000 + i, c.at, _details(_channel(Ch.reminders, s), big: c.a.note, title: c.a.title, route: c.a.route), mode, c.a.title, c.a.note.isEmpty ? c.a.whenText : c.a.note,
-              'route|${c.a.route.isEmpty ? '/' : c.a.route}')) {
+              'route|${c.a.route.isEmpty ? '/' : c.a.route}', batch)) {
             count++;
           }
         }
@@ -643,13 +655,14 @@ class Notify {
         if (sl.salawat) {
           final f = forms[turn++ % forms.length];
           final (title, text) = salawatNote(f);
-          if (await _put(salawatIdBase + i, sl.at, _details(_salawatCh(s, f['voice'] != null), big: text, lastsMinutes: s.salawatEvery, title: title, route: '/salawat', pause: true), mode, title, text, 'route|/salawat')) count++;
+          if (await _put(salawatIdBase + i, sl.at, _details(_salawatCh(s, f['voice'] != null), big: text, lastsMinutes: s.salawatEvery, title: title, route: '/salawat', pause: true), mode, title, text, 'route|/salawat', batch)) count++;
           continue;
         }
         final d = varied[sl.index];
         final ch = _dhikrCh(s, d['sound'] as String?);
-        if (await _put(dhikrIdBase + i, sl.at, _details(ch, big: d['text'], lastsMinutes: s.dhikrEvery, title: d['title'], pause: true), mode, d['title'], d['text'], 'route|${d['route'] ?? '/tasbih'}')) count++;
+        if (await _put(dhikrIdBase + i, sl.at, _details(ch, big: d['text'], lastsMinutes: s.dhikrEvery, title: d['title'], pause: true), mode, d['title'], d['text'], 'route|${d['route'] ?? '/tasbih'}', batch)) count++;
       }
+      if (batch != null) count = await batch.commit();
       await Store.set('notifySyncedAt', DateTime.now().toIso8601String());
       return count + events.length;
     } catch (e) {

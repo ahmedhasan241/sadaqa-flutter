@@ -1206,3 +1206,8 @@ No new religious text was added: the ayahs are the mushaf's, the descriptions ar
 
 - `ghars://ramadan` opens the app on the Ramadan page; also khatma, seasons, plans and imsakiya (`lib/services/app_link.dart`: only these, since any web page can offer a link). App only. It is the link of the App Store in-app event «ختمة رمضان». iPhone: Info.plist and `didPushRouteInformation` in main.dart; Android: MainActivity, with Flutter's own link handling off.
 - The khatma card stays on the Ramadan page (/ramadan) during Ramadan too (`RamadanKhatmaCard`; web `app/ramadan.tsx`): today's pages of the khatma being read, or a new one planned to end with the month (counted as 29 days). None is offered with fewer than three days left.
+
+## v1.66.1 (app, Android): the reminders are planned off the main thread
+
+- Google Play's ANR rate was 0.55 %, about 60 % of it in the notifications plugin's `cancelAllPendingNotifications`: up to 470 alarms taken down in one loop on the main thread, and each `zonedSchedule` read and wrote the whole stored list again. The plan now goes over in parts (`lib/services/plan_batch.dart`, channel `sadaqa/plan`) and `NotifPlan.kt` sets it on a background queue: only alarms no longer planned are taken down, and the list is written once. The alarms, their intents and the stored list stay the plugin's. The adhan plan (`AdhanAlarm.setPlan`) goes the same way. Where the channel does not answer (a background isolate), the plugin does it as before.
+- `test/plan_batch_test.dart` (4): what is written equals what the plugin itself sends.

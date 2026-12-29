@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'plan_batch.dart';
 
 /// The adhan and every alert with a sound of its own (the alarm and the reminder before the prayer,
 /// the iqama, the person's own alerts), played to the end by the app itself: a foreground service on
@@ -87,7 +88,7 @@ class Adhan {
   }
 
   /// Hands the coming events to Android (only the next one holds an alarm); an empty list turns them off.
-  static Future<bool> plan(List<Map<String, dynamic>> events) async => await _call<bool>('plan', {'items': events}) != null;
+  static Future<bool> plan(List<Map<String, dynamic>> events) async => await PlanBatch.adhan(events);
 
   /// One event at [at], outside the plan («جرّب»).
   static Future<bool> test(DateTime at, Map<String, dynamic> event) async => await _call<bool>('test', {'at': at.millisecondsSinceEpoch, 'event': event}) ?? false;

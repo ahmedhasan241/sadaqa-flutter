@@ -44,11 +44,11 @@ class LateNotificationGate : ScheduledNotificationReceiver() {
         if (details == null || at == null || now - at <= AdhanAlarm.STALE_MS) {
             val app = NotifSound.parse(details?.channelId)
             if (details != null && app != null && byApp(context, details, app.first, app.second)) return
-            super.onReceive(context, intent)
+            synchronized(NotifPlan.lock) { super.onReceive(context, intent) }
             return
         }
         try {
-            FlutterLocalNotificationsPlugin.scheduleNextNotification(context, details) // what the plugin does after showing one
+            synchronized(NotifPlan.lock) { FlutterLocalNotificationsPlugin.scheduleNextNotification(context, details) } // what the plugin does after showing one
         } catch (e: Exception) {
             Log.w(TAG, "next time of ${details.id}: $e")
         }
@@ -72,7 +72,7 @@ class LateNotificationGate : ScheduledNotificationReceiver() {
         Log.i(TAG, "${d.id} $kind/$sound: volume ${p.volume}, busy $busy, paused $paused")
         if (paused || (busy && p.busy == "skip")) {
             try {
-                FlutterLocalNotificationsPlugin.scheduleNextNotification(context, d)
+                synchronized(NotifPlan.lock) { FlutterLocalNotificationsPlugin.scheduleNextNotification(context, d) }
             } catch (e: Exception) {
                 Log.w(TAG, "next time of ${d.id}: $e")
             }
@@ -81,7 +81,7 @@ class LateNotificationGate : ScheduledNotificationReceiver() {
         }
         FlutterLocalNotificationsPlugin.showNotification(context, d)
         try {
-            FlutterLocalNotificationsPlugin.scheduleNextNotification(context, d)
+            synchronized(NotifPlan.lock) { FlutterLocalNotificationsPlugin.scheduleNextNotification(context, d) }
         } catch (e: Exception) {
             Log.w(TAG, "next time of ${d.id}: $e")
         }
