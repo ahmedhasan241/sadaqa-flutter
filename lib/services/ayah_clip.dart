@@ -46,6 +46,13 @@ class ClipReciter {
   /// Cut ayah by ayah from whole-surah recordings by their timings (v1.62), rather than an EveryAyah file per ayah.
   bool get timed => server != null;
   int get read => int.parse(folder.substring(2));
+
+  /// Where his recitation and its timings come from, as the screens credit it.
+  String get credit => !timed
+      ? 'التلاوات من موقع EveryAyah (everyayah.com)'
+      : read >= AyahCutter.ownFrom
+          ? 'التلاوة من أرشيف الإنترنت (archive.org)، وتوقيت آياتها من عمل التطبيق'
+          : 'التلاوة وتوقيت آياتها من موقع mp3quran.net';
   bool has(int s) => surahs == null || surahs!.contains(s);
   String get label => kind == 'مرتل' ? name : '$name ($kind)';
 }
@@ -91,9 +98,11 @@ ClipReciter clipReciter(String? folder) => clipReciters.firstWhere((r) => r.fold
 
 List<ClipReciter>? _allReciters;
 
-/// The EveryAyah reciters, then every Hafs reading mp3quran.net publishes ayah timings for (assets/data/clip_reciters.json).
+/// The EveryAyah reciters, then every Hafs reading mp3quran.net publishes ayah timings for, and the reciters
+/// timed by tool/align_quran.mjs (assets/data/clip_reciters.json).
 Future<List<ClipReciter>> allClipReciters() async {
   if (_allReciters != null) return _allReciters!;
+  AyahCutter.ownTimings = () => rootBundle.loadString('assets/data/own_timings.json');
   final more = <ClipReciter>[];
   try {
     final j = jsonDecode(await rootBundle.loadString('assets/data/clip_reciters.json')) as Map<String, dynamic>;

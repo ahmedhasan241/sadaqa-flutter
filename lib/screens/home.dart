@@ -243,6 +243,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
           content: Text('تقبّل الله صلاة ${prayerNames[key]}'),
+          persist: false, // with a button it would stay until tapped
           action: SnackBarAction(label: 'أذكار بعد الصلاة', onPressed: () => go(navKey.currentContext ?? context, const AzkarReader(id: 'prayer'))),
         ));
     }

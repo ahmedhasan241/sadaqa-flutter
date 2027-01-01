@@ -128,6 +128,7 @@ class AyahCutter {
     _timings.clear();
     _heads.clear();
     _whole.clear();
+    _ownAll = null;
   }
 
   /// A variable-bitrate surah is downloaded whole, up to this size (about an hour and a half).
@@ -181,8 +182,34 @@ class AyahCutter {
     }
   }
 
+  /// Readings from here on are the app's own timings (assets/data/own_timings.json), not mp3quran.net's.
+  static const ownFrom = 90000;
+
+  /// Reads the bundled timings; set by the app (this file knows nothing of Flutter).
+  static Future<String> Function()? ownTimings;
+
+  static Future<Map>? _ownAll;
+  static Future<Map> _ownOf(int read) async => ((await (_ownAll ??= ownTimings!().then((x) => jsonDecode(x) as Map)))['$read'] as Map?) ?? const {};
+
+  /// A surah's recording. An app-timed reciter may have some surahs in another place, where the same
+  /// recording has a constant bitrate (an ayah is then a small download, not the whole surah).
+  static Future<String> _fileUrl(int read, String server, int s) async {
+    final files = read < ownFrom ? null : (await _ownOf(read))['files'] as Map?;
+    return files?['$s'] as String? ?? surahUrl(server, s);
+  }
+
+  static Future<List<TimedAyah>> _own(int read, int s) => _once(_timings, '$read:$s', () async {
+    // Where each ayah starts, then where the last one ends.
+    final starts = (await _ownOf(read))['starts'] as Map?;
+    final t = [for (final x in starts?['$s'] as List? ?? const []) (x as num).toInt()];
+    return [
+      if (t.isNotEmpty && t.first > 0) TimedAyah(0, 0, t.first),
+      for (var i = 0; i + 1 < t.length; i++) TimedAyah(i + 1, t[i], t[i + 1]),
+    ];
+  });
+
   /// The ayah timings of surah [s] in reading [read], kept in [cacheDir] for the next video.
-  static Future<List<TimedAyah>> timings(int read, int s, Directory cacheDir) => _once(_timings, '$read:$s', () async {
+  static Future<List<TimedAyah>> timings(int read, int s, Directory cacheDir) => read >= ownFrom ? _own(read, s) : _once(_timings, '$read:$s', () async {
     final f = File('${cacheDir.path}/mq$read-${s.toString().padLeft(3, '0')}.json');
     String? text;
     if (f.existsSync()) text = await f.readAsString();
@@ -270,7 +297,7 @@ class AyahCutter {
     final numbered = t.where((x) => x.ayah >= 1).toList();
     final unusable = ClipAudioError('لا يتوفر توقيت دقيق لآيات $surah بصوت هذا القارئ، اختر قارئًا آخر');
     if (numbered.length != ayahs || numbered.last.ayah != ayahs) throw unusable;
-    final url = surahUrl(server, s);
+    final url = await _fileUrl(read, server, s);
     Mp3Info? h;
     Mp3Index? whole;
     try {

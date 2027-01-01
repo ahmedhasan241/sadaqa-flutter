@@ -255,6 +255,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver, SingleTicker
         .showSnackBar(SnackBar(
           duration: const Duration(minutes: 6),
           content: Text('🕌 يكمل أذان ${prayerNames[key] ?? 'الصلاة'}'),
+          persist: false, // with a button it would stay until tapped
           action: SnackBarAction(label: 'إيقاف', onPressed: () {}),
         ))
         .closed

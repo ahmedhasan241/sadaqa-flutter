@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:sadaqa_flutter/data/repo.dart';
 import 'package:sadaqa_flutter/services/ayah_audio.dart';
 import 'package:sadaqa_flutter/services/ayah_clip.dart';
 
@@ -125,12 +126,26 @@ void main() {
     expect(all.take(clipReciters.length).map((r) => r.folder), clipReciters.map((r) => r.folder));
     expect(all.map((r) => r.folder).toSet(), hasLength(all.length));
     final timed = all.where((r) => r.timed).toList();
-    expect(timed.every((r) => r.server!.startsWith('https://cdn.mp3quran.net/') && r.surahs!.isNotEmpty), isTrue);
+    expect(timed.every((r) => r.server!.startsWith(r.read >= AyahCutter.ownFrom ? 'https://archive.org/download/' : 'https://cdn.mp3quran.net/') && r.surahs!.isNotEmpty), isTrue);
     expect((await findClipReciter(timed.first.folder)).name, timed.first.name);
     expect(clipAudioUrl(timed.first, 2, 0), 'mq:${timed.first.read}:2:0');
     expect(surahRanges('1-3,5,110-112'), {1, 2, 3, 5, 110, 111, 112});
     // A timed reciter's basmala is its own, from the same surah.
     final slides = planSlides(const [PickedAyah(112, 1, 'قل هو الله أحد')], List.filled(114, 'سُورَةُ'), timed.first);
     expect(slides.where((s) => s.audioUrl != null).map((s) => s.audioUrl), ['mq:${timed.first.read}:112:0', 'mq:${timed.first.read}:112:1']);
+  });
+
+  test('the reciters timed by the app have every ayah of their surahs, in order', () async {
+    final own = (await allClipReciters()).where((r) => r.timed && r.read >= AyahCutter.ownFrom).toList();
+    expect(own.map((r) => r.name), contains('علاء عقل'));
+    final surahs = ((await Repo.load('quran'))['surahs'] as List).cast<Map>();
+    for (final r in own) {
+      expect(r.credit, contains('archive.org'));
+      for (final s in r.surahs!) {
+        final t = (await AyahCutter.timings(r.read, s, Directory.systemTemp)).where((x) => x.ayah >= 1).toList();
+        expect(t.map((x) => x.ayah), List.generate(surahs[s - 1]['ayahs'] as int, (i) => i + 1), reason: '${r.name} $s');
+        expect(t.every((x) => x.to - x.from >= 300), isTrue, reason: '${r.name} $s');
+      }
+    }
   });
 }

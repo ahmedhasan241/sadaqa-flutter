@@ -74,6 +74,7 @@ class _MushafScreenState extends State<MushafScreen> {
       // The daily goal reached while reading.
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text('أتممت وردك اليوم: ${arCount(n, pagesN)} — بارك الله فيك'),
+        persist: false, // with a button it would stay until tapped
         action: SnackBarAction(label: 'إحصائياتي', onPressed: () => go(navKey.currentContext ?? context, routeFor('/reading-stats')!)),
       ));
     });

@@ -1,4 +1,5 @@
 import '../util/ar.dart';
+import 'home_widget.dart';
 import 'store.dart';
 
 const habits = [
@@ -37,6 +38,7 @@ class Tracker {
     final d = await Tracker.day(day);
     (d['prayers'] as Map)[prayer] = state;
     await _save(day, d);
+    HomeWidget.redraw(); // the ticks on the home-screen widget
   }
 
   /// Marks a habit done (or not) without flipping it — finishing the azkar twice must not untick it.

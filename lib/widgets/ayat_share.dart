@@ -476,7 +476,7 @@ class _AyatSharePanelState extends State<AyatSharePanel> {
             if (reciter != null) ...[
               const SizedBox(height: S.sm),
               Text(
-                reciter!.timed ? 'التلاوة وتوقيت آياتها من موقع mp3quran.net' : 'التلاوات من موقع EveryAyah (everyayah.com)',
+                reciter!.credit,
                 textAlign: TextAlign.center,
                 style: mutedStyle.copyWith(fontSize: 11.5),
               ),
