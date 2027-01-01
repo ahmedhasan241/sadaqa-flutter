@@ -495,7 +495,10 @@ class ReciterPicker extends StatefulWidget {
 
   /// How many reciters are hidden because a chosen surah is not in their recordings.
   final int missing;
-  const ReciterPicker({super.key, required this.reciters, required this.current, this.missing = 0});
+
+  /// «بدون صوت» first (a video can be silent; the mushaf's recitation can't).
+  final bool silent;
+  const ReciterPicker({super.key, required this.reciters, required this.current, this.missing = 0, this.silent = true});
   @override
   State<ReciterPicker> createState() => _ReciterPickerState();
 }
@@ -545,7 +548,7 @@ class _ReciterPickerState extends State<ReciterPicker> {
               itemCount: shown.length + 2,
               itemBuilder: (ctx, i) {
                 if (i == 0) {
-                  return key.isEmpty ? _tile(ctx, none, widget.current == null, Icons.volume_off_rounded) : const SizedBox.shrink();
+                  return key.isEmpty && widget.silent ? _tile(ctx, none, widget.current == null, Icons.volume_off_rounded) : const SizedBox.shrink();
                 }
                 if (i == shown.length + 1) {
                   final note = [

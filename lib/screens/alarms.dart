@@ -271,6 +271,7 @@ class PrayerAlarmsScreen extends StatefulWidget {
 
 class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
   NotifySettings? s;
+  AlertSounds? sounds;
   PrayerDay? today, tomorrow;
   String? msg;
   Timer? _debounce;
@@ -283,11 +284,12 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
 
   Future<void> _load() async {
     final v = await NotifySettings.load();
+    final snd = await AlertSounds.load();
     final c = await Prayer.city();
     final off = await Prayer.hijriOffset();
     final now = DateTime.now();
     if (mounted) {
-      setState(() => (s = v, today = Prayer.dayFor(c, now, hijriOffset: off), tomorrow = Prayer.dayFor(c, now.add(const Duration(days: 1)), hijriOffset: off)));
+      setState(() => (s = v, sounds = snd, today = Prayer.dayFor(c, now, hijriOffset: off), tomorrow = Prayer.dayFor(c, now.add(const Duration(days: 1)), hijriOffset: off)));
     }
   }
 
@@ -299,10 +301,13 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
     _debounce = Timer(const Duration(milliseconds: 700), () => Notify.sync());
   }
 
+  /// The alert before the adhan rings in this alarm's place.
+  bool _replaced(String key) => sounds?.replacesAlarm(s!, key) ?? false;
+
   /// When this prayer's alarm rings next.
   DateTime? _next(String key) {
     final m = s!.alarmMinutes(key);
-    if (m == 0 || today == null) return null;
+    if (m == 0 || _replaced(key) || today == null) return null;
     final a = today!.t[key]!.subtract(Duration(minutes: m));
     return a.isAfter(DateTime.now()) ? a : tomorrow!.t[key]!.subtract(Duration(minutes: m));
   }
@@ -360,7 +365,10 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
                 const SectionTitle('النغمة والصوت'),
                 const SizedBox(height: S.sm),
                 AppCard(
-                  onTap: () => go(context, const AlertSoundsScreen()),
+                  onTap: () async {
+                    await go(context, const AlertSoundsScreen());
+                    _load();
+                  },
                   child: Row(children: [
                     IconCircle(Icons.tune_rounded, bg: C.goldSoft, color: C.primary),
                     const SizedBox(width: S.md),
@@ -408,7 +416,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(fajr ? 'الفجر ⭐' : prayerNames[k]!, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-              Text(on && next != null ? 'يرن ${_hm(next)} — قبل الأذان بـ${arCount(mins, minutesN)}' : 'متوقف', style: mutedStyle.copyWith(fontSize: 12.5)),
+              Text(on && next != null ? 'يرن ${_hm(next)} — قبل الأذان بـ${arCount(mins, minutesN)}' : (on && _replaced(k) ? 'يرن مكانه «تنبيه قبل الأذان» بالصوت الذي اخترته' : 'متوقف'), style: mutedStyle.copyWith(fontSize: 12.5)),
             ]),
           ),
           Switch(

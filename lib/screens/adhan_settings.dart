@@ -14,6 +14,7 @@ import '../util/ar.dart';
 import '../util/platform.dart';
 import '../widgets/ui.dart';
 import 'alert_sounds.dart';
+import 'recitation_sound.dart';
 
 const _prayers = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
 const _icons = {'Fajr': Icons.wb_twilight_rounded, 'Dhuhr': Icons.wb_sunny_rounded, 'Asr': Icons.light_mode_rounded, 'Maghrib': Icons.nights_stay_rounded, 'Isha': Icons.nightlight_round};
@@ -197,7 +198,29 @@ class _AdhanScreenState extends State<AdhanScreen> {
             TextButton(onPressed: () => _test(kind), child: const Text('جرّب')),
           ]),
           const SizedBox(height: S.xs),
-          ChipBar<String>(items: Notify.iosTones, value: Notify.iosTones.any((t) => t.$1 == value) ? value : 'raw:chime', onChanged: on, fill: C.bg),
+          ChipBar<String>(
+            items: [...Notify.iosTones, if (value.startsWith('file:')) (value, '📖 ${soundName(value, v)}')],
+            value: value.startsWith('file:') || Notify.iosTones.any((t) => t.$1 == value) ? value : 'raw:chime',
+            onChanged: on,
+            fill: C.bg,
+          ),
+          if (kind == 'pre') ...[
+            const SizedBox(height: S.sm),
+            AppButton('اختر شيخًا وسورة', outline: true, icon: Icons.menu_book_rounded, onPressed: () async {
+              final r = await pickRecitation(context);
+              if (r == null || !mounted) return;
+              if (!await Notify.makeRecitation(r['ref']!)) {
+                if (mounted) setState(() => msg = 'تعذّر تجهيز التلاوة، حاول مرة أخرى');
+                return;
+              }
+              if (!mounted) return;
+              _set((a) {
+                a.names[r['ref']!] = r['name']!;
+                a.preSound = r['ref']!;
+              });
+            }),
+            Text('يُسمع أول نصف دقيقة من التلاوة، وهذا أقصى ما يسمح به آيفون', style: mutedStyle.copyWith(fontSize: 12)),
+          ],
         ]);
     return AppPage(title: 'الأذان والمؤذن', children: [
       HeroBanner(

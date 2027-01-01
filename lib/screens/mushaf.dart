@@ -8,6 +8,7 @@ import '../data/repo.dart';
 import '../main.dart' show navKey;
 import '../routes.dart';
 import '../services/ayah_clip.dart';
+import '../services/ayah_voice.dart';
 import '../services/player.dart';
 import '../services/quran_tools.dart';
 import '../services/reciters.dart';
@@ -56,6 +57,7 @@ class _MushafScreenState extends State<MushafScreen> {
   bool picking = false;
   final picked = <String, PickedAyah>{};
   int reciteRun = 0;
+  ClipReciter? voice; // who recites ayah by ayah
   double fontSize = 22;
   MushafLook look = mushafLooks.first;
   List<Map<String, dynamic>> bookmarks = [];
@@ -92,6 +94,7 @@ class _MushafScreenState extends State<MushafScreen> {
     // Until a look is picked here, the page follows the app: night pages on the dark theme.
     final lookId = await Store.get<String>('mushafLook', C.dark ? 'night' : 'light');
     look = mushafLooks.firstWhere((l) => l.id == lookId, orElse: () => mushafLooks.first);
+    voice = await AyahVoice.reciter();
     bookmarks = await QuranTools.bookmarks();
     for (final x in data['quarters'] as List) {
       if ((x['n'] as int) > 1) quarterStarts['${x['s']}:${x['a']}'] = x['n'];
@@ -134,7 +137,8 @@ class _MushafScreenState extends State<MushafScreen> {
   /// Recite ayah by ayah from (s, a), highlighting each and turning pages, until stopped.
   Future<void> _reciteFrom(int s, int a) async {
     final run = ++reciteRun;
-    setState(() => reciting = true);
+    final r = voice!;
+    setState(() => (reciting = true, playing = '$s:$a'));
     (int, int)? cur = (s, a);
     while (cur != null && run == reciteRun && mounted) {
       final (cs, ca) = cur;
@@ -143,15 +147,81 @@ class _MushafScreenState extends State<MushafScreen> {
       if (p != page && !tafsirMode) ctl?.animateToPage(p - 1, duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic);
       setState(() => playing = '$cs:$ca');
       try {
-        await Player.playOnce(Track(id: 'ayah-$cs-$ca', title: '${surahName(cs)} · آية ${toAr(ca)}', subtitle: 'مشاري العفاسي', url: await QuranTools.ayahAudioUrl(cs, ca)));
-      } catch (_) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّر تشغيل التلاوة — تحقق من الاتصال')));
+        final url = await AyahVoice.source(r, cs, ca, surah: _plainSurah(cs));
+        if (!mounted || run != reciteRun) break;
+        // The next two are fetched while this one is heard, so there is no wait between the ayat.
+        final n1 = _nextAyah(cs, ca), n2 = n1 == null ? null : _nextAyah(n1.$1, n1.$2);
+        for (final n in [n1, n2].nonNulls) {
+          AyahVoice.prepare(r, n.$1, n.$2, surah: _plainSurah(n.$1));
+        }
+        await Player.playOnce(Track(id: 'ayah-$cs-$ca', title: '${surahName(cs)} · آية ${toAr(ca)}', subtitle: r.label, url: url));
+      } catch (e) {
+        if (mounted && run == reciteRun) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ClipAudioError ? e.message : 'تعذّر تشغيل التلاوة — تحقق من الاتصال')));
         break;
       }
-      if (Player.current.value?.id != 'ayah-$cs-$ca') break; // stopped, or other audio took over
+      if (run != reciteRun || Player.current.value?.id != 'ayah-$cs-$ca') break; // stopped, or other audio took over
       cur = _nextAyah(cs, ca);
     }
     if (mounted && run == reciteRun) setState(() => (reciting = false, playing = null));
+  }
+
+  String _plainSurah(int s) => surahName(s).replaceFirst('سُورَةُ', 'سورة');
+
+  (int, int)? _prevAyah(int s, int a) {
+    if (a > 1) return (s, a - 1);
+    if (s > 1) return (s - 1, surahs[s - 2]['ayahs'] as int);
+    return null;
+  }
+
+  /// «الآية السابقة» / «الآية التالية» while reciting.
+  void _step(int by) {
+    final p = playing?.split(':');
+    if (p == null) return;
+    final s = int.parse(p[0]), a = int.parse(p[1]);
+    final to = by > 0 ? _nextAyah(s, a) : _prevAyah(s, a);
+    if (to != null) _reciteFrom(to.$1, to.$2);
+  }
+
+  /// Another reciter: a recitation under way goes on from the same ayah in his voice.
+  Future<void> _pickVoice() async {
+    final all = await allClipReciters();
+    if (!mounted) return;
+    final pick = await showModalBottomSheet<ClipReciter>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: C.bg,
+      builder: (_) => ReciterPicker(reciters: all, current: voice, silent: false),
+    );
+    if (pick == null || !mounted) return;
+    await AyahVoice.choose(pick);
+    if (!mounted) return;
+    setState(() => voice = pick);
+    final p = playing?.split(':');
+    if (reciting && p != null) _reciteFrom(int.parse(p[0]), int.parse(p[1]));
+  }
+
+  Widget _voiceRow(bool dark) {
+    final ink = dark ? look.accent : C.primary;
+    return Row(children: [
+      if (reciting) IconButton(tooltip: 'الآية السابقة', visualDensity: VisualDensity.compact, onPressed: () => _step(-1), icon: Icon(Icons.skip_next_rounded, color: ink)),
+      Expanded(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(R.md),
+          onTap: _pickVoice,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: S.sm, vertical: 8),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(Icons.record_voice_over_rounded, size: 18, color: ink),
+              const SizedBox(width: 6),
+              Flexible(child: Text('القارئ: ${voice?.label ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: ink))),
+              Icon(Icons.expand_more_rounded, size: 18, color: ink),
+            ]),
+          ),
+        ),
+      ),
+      if (reciting) IconButton(tooltip: 'الآية التالية', visualDensity: VisualDensity.compact, onPressed: () => _step(1), icon: Icon(Icons.skip_previous_rounded, color: ink)),
+    ]);
   }
 
   Future<void> _stopRecite() async {
@@ -567,6 +637,7 @@ class _MushafScreenState extends State<MushafScreen> {
                           ),
                           Text(toAr(pageCount), style: TextStyle(color: dark ? Colors.white54 : C.muted, fontSize: 12)),
                         ]),
+                        _voiceRow(dark),
                         Row(children: [
                           _pill(reciting ? Icons.stop_circle_rounded : Icons.play_circle_rounded, reciting ? 'إيقاف التلاوة' : 'تلاوة الصفحة', reciting ? C.rose : C.primary, _recitePage),
                           const Spacer(),

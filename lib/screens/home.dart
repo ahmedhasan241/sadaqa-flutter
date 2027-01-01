@@ -12,6 +12,7 @@ import '../services/challenges.dart';
 import '../services/prayer.dart';
 import '../services/quran_tools.dart' show QuranTools;
 import '../services/seasons.dart';
+import '../services/sounds.dart';
 import '../services/store.dart';
 import '../services/tracker.dart';
 import '../theme.dart';
@@ -168,6 +169,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final chs = (await Challenges.store()).length;
     final ram = ramadanInfo(off);
     final ns = await NotifySettings.load();
+    final snd = await AlertSounds.load();
     final tmr = Prayer.dayFor(c, DateTime.now().add(const Duration(days: 1)), hijriOffset: off);
     final sunnahFast = [
       if (DateTime.now().isBefore(d.t['Maghrib']!)) (fastDayOf(DateTime.now(), off), 'اليوم'),
@@ -176,7 +178,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final upcoming = <(String, DateTime)>[
       for (final pd in [d, tmr])
         for (final k in const ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'])
-          if (ns.alarmMinutes(k) > 0) (k, pd.t[k]!.subtract(Duration(minutes: ns.alarmMinutes(k)))),
+          if (ns.alarmMinutes(k) > 0 && !snd.replacesAlarm(ns, k)) (k, pd.t[k]!.subtract(Duration(minutes: ns.alarmMinutes(k)))),
     ].where((x) => x.$2.isAfter(DateTime.now())).toList()
       ..sort((a, b) => a.$2.compareTo(b.$2));
     final lp = (await Store.get<num>('lastPage', 0)).toInt();

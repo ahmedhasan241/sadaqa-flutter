@@ -1,6 +1,7 @@
 import 'muezzins.dart';
 import '../util/ar.dart';
 import 'schedule.dart';
+import 'settings.dart';
 import 'store.dart';
 
 /// How each kind of sounding alert sounds: the muezzin (for all prayers, for Fajr, or for one prayer),
@@ -23,7 +24,7 @@ class AlertSounds {
   bool flipToStop = true; // turning the phone face down stops what rings
   bool adhanDua = true; // the dua after the adhan in its notification
 
-  // «اقترب موعد الصلاة» (minutes before the adhan, when no alarm is set for that prayer).
+  // «اقترب موعد الصلاة» (minutes before the adhan).
   String preSound = 'raw:chime';
   int preVolume = -1;
   bool preVibrate = true;
@@ -51,6 +52,18 @@ class AlertSounds {
     if (prayer == 'Fajr' && fajrMuezzin.isNotEmpty) return fajrMuezzin;
     return muezzin;
   }
+
+  /// The alert before the adhan has a sound of the person's own (a recitation, an adhan, a tone), not a
+  /// short chime: it can take the alarm's place.
+  bool get preIsOwn => !const {'raw:chime', 'tone:notification', 'none'}.contains(preSound);
+
+  /// [prayer]'s alarm and the alert before its adhan fall on the same minute, and the alert rings in the
+  /// alarm's place. An alarm with a wake-up task is never replaced.
+  bool replacesAlarm(NotifySettings s, String prayer) => s.prayers && s.preReminder > 0 && s.preReminder == s.alarmMinutes(prayer) && preIsOwn && missionFor(prayer).isEmpty;
+
+  /// iPhone: the alert sound made from the recitation [ref] (a name in Library/Sounds). Only the file's
+  /// name counts: the app's folder moves with every update.
+  static String recitationCaf(String ref) => 'q_${ref.split('/').last.replaceAll(RegExp(r'\.\w+$'), '')}.caf';
 
   String modeFor(String prayer) => adhanMode[prayer] ?? 'full';
 

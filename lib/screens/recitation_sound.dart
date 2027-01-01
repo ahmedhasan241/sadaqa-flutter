@@ -204,7 +204,7 @@ class _SurahPickState extends State<_SurahPick> {
                 ),
               Padding(
                 padding: const EdgeInsets.all(S.sm),
-                child: Text('تُحمَّل السورة مرة واحدة فتعمل بلا إنترنت، ويتكرر صوتها حتى توقفه. السور القصيرة أنسب للتنبيه.', style: mutedStyle.copyWith(fontSize: 12.5, height: 1.6)),
+                child: Text('تُحمَّل السورة مرة واحدة فتعمل بلا إنترنت. السور القصيرة أنسب للتنبيه.', style: mutedStyle.copyWith(fontSize: 12.5, height: 1.6)),
               ),
               if (msg != null) AppCard(color: C.goldSoft, child: Text(msg!)),
               if (short.isNotEmpty) ...[

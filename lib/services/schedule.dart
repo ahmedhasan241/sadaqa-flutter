@@ -1,6 +1,7 @@
 import '../util/ar.dart';
 import 'prayer.dart';
 import 'settings.dart';
+import 'sounds.dart';
 import '../util/days.dart';
 
 /// Which Android channel (and so which sound) a planned alert uses.
@@ -56,7 +57,9 @@ DateTime _at(DateTime day, String hhmm, [int plus = 0]) {
 int _dayOfYear(DateTime d) => dayOfYear(d) + 1;
 
 /// Plans every dated notification for the given days (pure: easy to test, no scheduling here).
-List<Planned> buildSchedule(NotifySettings s, List<PrayerDay> days, DateTime now, Ctx ctx, {List<dynamic> reminders = const [], List<dynamic> nasiha = const []}) {
+/// [sounds] is given when the app plays the alerts itself: the one before the adhan may then ring in the
+/// alarm's place ([AlertSounds.replacesAlarm]). iPhone has no alarms ([alarmsRing] false).
+List<Planned> buildSchedule(NotifySettings s, List<PrayerDay> days, DateTime now, Ctx ctx, {List<dynamic> reminders = const [], List<dynamic> nasiha = const [], AlertSounds? sounds, bool alarmsRing = true}) {
   final out = <Planned>[];
   // What the app sounds itself (a kind) is handed over up to its very moment: a re-plan in the half
   // minute before the adhan used to drop it, and it never rang. A notification needs a margin.
@@ -75,7 +78,7 @@ List<Planned> buildSchedule(NotifySettings s, List<PrayerDay> days, DateTime now
     // before the adhan, so it never sounds over it.
     for (final key in prayerKeys) {
       final mins = s.alarmMinutes(key);
-      if (mins <= 0) continue;
+      if (mins <= 0 || (sounds?.replacesAlarm(s, key) ?? false)) continue;
       final adhan = t[key]!;
       final name = isFriday && key == 'Dhuhr' ? 'الجمعة' : prayerNames[key]!;
       add(Planned(
@@ -114,7 +117,9 @@ List<Planned> buildSchedule(NotifySettings s, List<PrayerDay> days, DateTime now
           sticky: s.prayerSticky,
           kind: 'adhan',
         ));
-        if (s.preReminder > 0 && s.alarmMinutes(key) == 0) {
+        // It rings for a prayer with an alarm too; only on the very same minute does one of them ring.
+        final sameMinute = alarmsRing && s.alarmMinutes(key) == s.preReminder;
+        if (s.preReminder > 0 && (!sameMinute || (sounds?.replacesAlarm(s, key) ?? false))) {
           add(Planned(adhan.subtract(Duration(minutes: s.preReminder)), '⏳ اقترب موعد صلاة ${jumuah ? 'الجمعة' : name}',
               'باقٍ ${toAr(s.preReminder)} ${s.preReminder <= 10 ? 'دقائق' : 'دقيقة'} على الأذان — استعد للصلاة', Ch.prayer, route: '/', kind: 'pre'));
         }

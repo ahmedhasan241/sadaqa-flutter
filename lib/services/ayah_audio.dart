@@ -13,6 +13,12 @@ class ClipAudioError implements Exception {
   String toString() => message;
 }
 
+/// The recording's bitrate varies, so a time is not a byte offset: it is cut from the whole file ([Mp3Index]).
+class VariableBitrate extends ClipAudioError {
+  final int total;
+  const VariableBitrate(this.total) : super('تلاوة هذا القارئ لا يمكن تقطيعها آيةً آية، اختر قارئًا آخر');
+}
+
 /// Where one ayah sits in a surah recording, in milliseconds. Ayah 0 is what comes before the first ayah.
 class TimedAyah {
   final int ayah, from, to;
@@ -34,6 +40,62 @@ const _rates = {
   if (ver == 1 || layer != 1 || bri == 0 || bri == 15 || sri == 3) return null;
   final kbps = (ver == 3 ? _br1 : _br2)[bri], rate = _rates[ver]![sri], perFrame = ver == 3 ? 1152 : 576;
   return (kbps: kbps, size: (perFrame / 8 * kbps * 1000 / rate).floor() + pad);
+}
+
+/// How long the frame at [i] plays, in milliseconds.
+double mp3FrameMs(Uint8List b, int i) {
+  final ver = (b[i + 1] >> 3) & 3;
+  return (ver == 3 ? 1152 : 576) * 1000 / _rates[ver]![(b[i + 2] >> 2) & 3];
+}
+
+/// Every frame of a whole MP3, by its exact time: cuts a variable-bitrate recording as precisely (v1.66.1).
+class Mp3Index {
+  final Uint8List bytes;
+  final _at = <int>[], _ms = <double>[];
+  int _end = 0;
+  double ms = 0;
+
+  Mp3Index(this.bytes) {
+    var p = 0;
+    if (bytes.length > 10 && bytes[0] == 0x49 && bytes[1] == 0x44 && bytes[2] == 0x33) p = 10 + ((bytes[6] << 21) | (bytes[7] << 14) | (bytes[8] << 7) | bytes[9]);
+    p = mp3Sync(bytes, p);
+    var first = true;
+    while (p >= 0 && p < bytes.length) {
+      final f = mp3Frame(bytes, p);
+      if (f == null) {
+        // A tag in the middle or at the end: go on from the next real frame.
+        p = mp3Sync(bytes, p + 1);
+        continue;
+      }
+      if (p + f.size > bytes.length) break;
+      // The first frame may only describe the file; it is silent and not counted.
+      final tag = first ? latin1.decode(Uint8List.sublistView(bytes, p, p + f.size), allowInvalid: true) : '';
+      first = false;
+      if (!tag.contains('Xing') && !tag.contains('VBRI') && !tag.contains('Info')) {
+        _at.add(p);
+        _ms.add(ms);
+        ms += mp3FrameMs(bytes, p);
+      }
+      p += f.size;
+      _end = p;
+    }
+  }
+
+  /// The frame playing at [t].
+  int _find(num t) {
+    var a = 0, z = _ms.length;
+    while (a < z) {
+      final m = (a + z) ~/ 2;
+      _ms[m] < t ? a = m + 1 : z = m;
+    }
+    return a;
+  }
+
+  Uint8List cut(int fromMs, int toMs) {
+    final a = _find(fromMs), z = _find(toMs);
+    if (a >= _at.length || z <= a) throw const ClipAudioError('تعذّر تقطيع التلاوة، اختر قارئًا آخر');
+    return Uint8List.sublistView(bytes, _at[a], z < _at.length ? _at[z] : _end);
+  }
 }
 
 /// The first frame at or after [from] that is followed by another frame (so it is not a chance 0xFF byte).
@@ -65,6 +127,29 @@ class AyahCutter {
   static void forget() {
     _timings.clear();
     _heads.clear();
+    _whole.clear();
+  }
+
+  /// A variable-bitrate surah is downloaded whole, up to this size (about an hour and a half).
+  static const wholeMax = 90 * 1024 * 1024;
+  static final _whole = <String, Future<Mp3Index>>{};
+
+  static Future<Mp3Index> _indexOf(String url, int total, Directory cacheDir) {
+    // Only the surah being heard is held in memory.
+    _whole.removeWhere((k, _) => k != url);
+    return _once(_whole, url, () async {
+      if (total > wholeMax) throw const ClipAudioError('هذه السورة طويلة على تقطيع تلاوة هذا القارئ، اختر قارئًا آخر لها');
+      final f = File('${cacheDir.path}/${Uri.parse(url).pathSegments.join('_')}.surah');
+      if (!f.existsSync() || f.lengthSync() != total) {
+        final r = await http.get(Uri.parse(url)).timeout(const Duration(minutes: 4));
+        if (r.statusCode != 200 || r.bodyBytes.length < 4096) throw HttpException('${r.statusCode}');
+        for (final old in cacheDir.listSync().whereType<File>().where((x) => x.path.endsWith('.surah'))) {
+          old.deleteSync();
+        }
+        await f.writeAsBytes(r.bodyBytes, flush: true);
+      }
+      return Mp3Index(await f.readAsBytes());
+    });
   }
 
   static String surahUrl(String server, int s) => '$server${s.toString().padLeft(3, '0')}.mp3';
@@ -135,7 +220,7 @@ class AyahCutter {
       same = f.kbps == first.kbps;
       q += f.size;
     }
-    if (!same) throw const ClipAudioError('تلاوة هذا القارئ لا يمكن تقطيعها آيةً آية، اختر قارئًا آخر');
+    if (!same) throw VariableBitrate(total);
     return Mp3Info(base + at + (tag.contains('Info') ? first.size : 0), first.kbps, total);
   });
 
@@ -186,16 +271,24 @@ class AyahCutter {
     final unusable = ClipAudioError('لا يتوفر توقيت دقيق لآيات $surah بصوت هذا القارئ، اختر قارئًا آخر');
     if (numbered.length != ayahs || numbered.last.ayah != ayahs) throw unusable;
     final url = surahUrl(server, s);
-    final h = await head(url);
+    Mp3Info? h;
+    Mp3Index? whole;
+    try {
+      h = await head(url);
+    } on VariableBitrate catch (e) {
+      whole = await _indexOf(url, e.total, cacheDir);
+    }
+    final ms = h?.ms ?? whole!.ms.round();
+    Future<Uint8List> part(int from, int to) async => h != null ? await cut(url, h, from, to) : whole!.cut(from, to);
     // A file much shorter or longer than its timings is a different recording from the one they were made for.
     final last = numbered.last.to;
-    if (h.ms < last - 1500 || h.ms > last + math.max(60000, last * 0.15)) throw unusable;
+    if (ms < last - 1500 || ms > last + math.max(60000, last * 0.15)) throw unusable;
     if (a == 0) {
       final span = basmalaSpan(t);
-      return span == null ? null : cut(url, h, span.$1, span.$2);
+      return span == null ? null : part(span.$1, span.$2);
     }
     final x = numbered.firstWhere((x) => x.ayah == a, orElse: () => throw unusable);
     if (x.to - x.from < 300) throw unusable;
-    return cut(url, h, x.from, x.to);
+    return part(x.from, x.to);
   }
 }

@@ -350,7 +350,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _choice<String>('صوت تنبيه الصلاة', v.prayerSound, [('adhan', '🕌 الأذان'), ..._sounds], (x) => _update((s) => s.prayerSound = x)),
             if (onIOS && v.prayerSound == 'adhan') Text('على آيفون يُسمَع أول نصف دقيقة من الأذان مع التنبيه، وهذا أقصى ما يسمح به النظام.', style: mutedStyle),
             gap,
-            _choice<int>('تنبيه قبل الأذان', v.preReminder, const [(0, 'بدون'), (5, '٥ د'), (10, '١٠ د'), (15, '١٥ د'), (30, '٣٠ د')], (x) => _update((s) => s.preReminder = x)),
+            _choice<int>('تنبيه قبل الأذان', v.preReminder, const [(0, 'بدون'), (5, '٥ د'), (10, '١٠ د'), (15, '١٥ د'), (20, '٢٠ د'), (30, '٣٠ د')], (x) => _update((s) => s.preReminder = x)),
             gap,
             _choice<int>('الإقامة بعد الأذان', v.iqama, const [(5, '٥ د'), (10, '١٠ د'), (15, '١٥ د'), (20, '٢٠ د'), (25, '٢٥ د'), (30, '٣٠ د')], (x) => _update((s) => s.iqama = x)),
             SwitchRow(label: 'تنبيه قبل الإقامة', sub: 'قبل الإقامة بدقيقتين، والعدّاد يظهر في الرئيسية', value: v.iqamaAlert, onChanged: (x) => _update((s) => s.iqamaAlert = x)),

@@ -97,6 +97,22 @@ void main() {
     await expectLater(make(surah112, fakeMp3(8000), 10), throwsA(isA<ClipAudioError>()));
   });
 
+  test('a variable bitrate is cut from the whole file by the frames\' own times', () async {
+    AyahCutter.forget();
+    // Frames of 128 and 64 kbps in turn: each plays 24 ms, whatever its size.
+    final b = BytesBuilder();
+    for (var i = 0; i < 490; i++) {
+      final big = i.isEven;
+      b.add((Uint8List(big ? 384 : 192)..fillRange(4, big ? 384 : 192, i % 256))..setAll(0, [0xff, 0xfb, big ? 0x94 : 0x54, 0x00]));
+    }
+    final got = await http.runWithClient(
+      () async => [for (final a in [1, 2]) await AyahCutter.ayah(read: 11, server: 'https://cdn.example/r11/', s: 112, a: a, ayahs: 4, surah: 'سورة الإخلاص', cacheDir: dir)],
+      () => server(b.toBytes(), surah112),
+    );
+    expect([for (final x in got) x![4]], [100, 200]);
+    expect([for (final x in got) x!.length], [100 * 288, 50 * 288]);
+  });
+
   test('a recording with no part before the first ayah has no basmala', () {
     expect(AyahCutter.basmalaSpan(const [TimedAyah(0, 0, 110), TimedAyah(1, 110, 2000)]), isNull);
     expect(AyahCutter.basmalaSpan(const [TimedAyah(1, 7580, 26220)]), (0, 7580));

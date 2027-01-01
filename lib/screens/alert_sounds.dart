@@ -324,9 +324,24 @@ class _AlertSoundsScreenState extends State<AlertSoundsScreen> {
           Text('قبل الأذان بـ', style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: S.xs),
           ChipBar<int>(items: const [(0, 'بدون'), (5, '٥ د'), (10, '١٠ د'), (15, '١٥ د'), (20, '٢٠ د'), (30, '٣٠ د')], value: s.preReminder, onChanged: (x) => _setN((n) => n.preReminder = x), fill: C.bg),
-          if (s.preReminder > 0 && s.alarms) Padding(padding: const EdgeInsets.only(top: 4), child: Text('لا يرن للصلاة التي لها منبه (المنبه يكفي)', style: mutedStyle.copyWith(fontSize: 12))),
+          if (s.prayers && s.preReminder > 0 && prayerKeys.any((k) => s.alarmMinutes(k) == s.preReminder))
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(v.preIsOwn ? 'يرن بدلًا من منبه الصلاة إذا كان موعدهما واحدًا' : 'منبه الصلاة في الموعد نفسه فيرن هو. اختر تلاوة ليرن القرآن بدلًا منه', style: mutedStyle.copyWith(fontSize: 12)),
+            ),
           gap,
           SoundTile(label: 'صوته', sound: v.preSound, volume: v.preVolume, a: v, muezzins: muezzins, onChanged: (x) => _set((a) => a.preSound = x)),
+          const SizedBox(height: S.sm),
+          AppButton('اختر شيخًا وسورة', outline: true, icon: Icons.menu_book_rounded, onPressed: () async {
+            await Adhan.stopPreview();
+            if (!context.mounted) return;
+            final r = await pickRecitation(context);
+            if (r == null || !mounted) return;
+            _set((a) {
+              a.names[r['ref']!] = r['name']!;
+              a.preSound = r['ref']!;
+            });
+          }),
           gap,
           VolumeControl(value: v.preVolume, onChanged: (x) => _set((a) => a.preVolume = x)),
           SwitchRow(label: 'يتكرر حتى أوقفه', sub: 'وإلا يرن مرة واحدة ويبقى نصه في الإشعارات', value: v.preRepeat, onChanged: (x) => _set((a) => a.preRepeat = x)),

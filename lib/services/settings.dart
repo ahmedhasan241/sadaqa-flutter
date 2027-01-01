@@ -5,7 +5,7 @@ class NotifySettings {
   bool prayers = true;
   bool prayerSticky = true; // the adhan alert stays until «صلّيت» / «إغلاق»
   int prayerNag = 15; // minutes after the adhan to ask «هل صلّيت؟» (twice); 0 = off
-  int preReminder = 0;
+  int preReminder = 15; // «اقترب موعد الصلاة», minutes before the adhan; 0 = off (the default until v1.66.1)
   String prayerSound = 'adhan'; // adhan | chime | default | silent
   String reminderSound = 'chime'; // chime | default | silent
   bool morningAzkar = true;
@@ -200,8 +200,16 @@ class NotifySettings {
       await s.save();
       await Store.set('notifyV163', true);
     }
+    // v1.66.1: the alert before the adhan is on, 15 minutes ahead, also for people who installed before
+    // (it was off by default); not for those who turned the alarms off or moved them, who chose their own.
+    if (!await Store.get<bool>('notifyV1661', false)) {
+      if (s.preReminder == 0 && s.alarms && s.alarmBefore == 15) s.preReminder = 15;
+      await s.save();
+      await Store.set('notifyV1661', true);
+    }
     return s;
   }
+
   /// Minutes the alarm for [prayer] rings ahead of its adhan (0 = no alarm).
   int alarmMinutes(String prayer) => !alarms || !alarmFor.contains(prayer) ? 0 : (prayer == 'Fajr' ? alarmFajrBefore : alarmBefore);
 

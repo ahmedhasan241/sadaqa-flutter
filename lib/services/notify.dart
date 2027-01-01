@@ -554,16 +554,16 @@ class Notify {
         if (i < voiced.length) varied.add({...voiced[i] as Map, 'route': '/tasbih'});
         if (i < pool.length) varied.add(pool[i]);
       }
-      var plan = await _dated(s, days);
-      if (plan.length > _datedMax) plan = plan.sublist(0, _datedMax);
-      // The anniversary reminders come whatever the settings: they have no switch in the app.
-      plan = [...plan, ...await anniversaryPlan(days), ...await undatedPlan(days)]..sort((a, b) => a.at.compareTo(b.at));
       final exact = await canExact();
-      final mode = exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
       // The app sounds the adhan, the alarms, the alerts before the prayer and the iqama, and the person's
       // own alerts itself ([Adhan]), each with its own sound and volume, to the end. Without exact alarms
       // (Android 12 with the permission taken back) they stay notification sounds, as before.
       final native = exact && await Adhan.available();
+      var plan = await _dated(s, days, sounds: native ? await AlertSounds.load() : null);
+      if (plan.length > _datedMax) plan = plan.sublist(0, _datedMax);
+      // The anniversary reminders come whatever the settings: they have no switch in the app.
+      plan = [...plan, ...await anniversaryPlan(days), ...await undatedPlan(days)]..sort((a, b) => a.at.compareTo(b.at));
+      final mode = exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
       // One timeline: the adhan gets a quiet window, every alert its own minute, and salawat/adhkar
       // fill the free minutes for as many hours as the alarm budget allows (re-planned on every open).
       // What the app plays itself keeps its exact minute: it never cuts another sound off.
@@ -710,7 +710,7 @@ class Notify {
   }
 
   /// The dated plan for [days]: the prayers and the alerts around them, the adhkar and the reminders.
-  static Future<List<Planned>> _dated(NotifySettings s, List<PrayerDay> days) async {
+  static Future<List<Planned>> _dated(NotifySettings s, List<PrayerDay> days, {AlertSounds? sounds, bool alarmsRing = true}) async {
     final act = await Tracker.activity();
     final chList = await Repo.challenges();
     final chStore = await Challenges.store();
@@ -721,7 +721,7 @@ class Notify {
       return !p.finished && p.todayCounts && !p.todayDone;
     }).map((c) => c['title'] as String).toList();
     return buildSchedule(s, days, DateTime.now(), Ctx(prayedToday: await Tracker.prayedOn(dateKey()), streak: s.streak ? act.$1 : 0, activeToday: act.$2, challengesActive: active.length, challengesPendingToday: pending),
-        reminders: await Repo.reminders(), nasiha: await Repo.nasiha());
+        reminders: await Repo.reminders(), nasiha: await Repo.nasiha(), sounds: sounds, alarmsRing: alarmsRing);
   }
 
   /// iPhone keeps at most 64 waiting notifications and plays at most 30 seconds of a notification's sound.
@@ -763,7 +763,7 @@ class Notify {
         ...(await anniversaryPlan(days)).where(ahead).take(_iosAnniv),
         ...(await undatedPlan(days)).where(ahead).take(_iosUndated),
       ];
-      final plan = [...(await _dated(s, days)).where((p) => p.channel != Ch.alarm && ahead(p)), ...anniv]..sort((a, b) => a.at.compareTo(b.at));
+      final plan = [...(await _dated(s, days, alarmsRing: false)).where((p) => p.channel != Ch.alarm && ahead(p)), ...anniv]..sort((a, b) => a.at.compareTo(b.at));
       bool isAdhan(Planned p) => p.prayerKey != null && p.channel == Ch.prayer;
       final free = _iosMax - (sal > 0 ? 1 : 0) - anniv.length;
       final adhans = plan.where(isAdhan).take(free < _iosAdhan ? free : _iosAdhan).toSet();
@@ -855,8 +855,19 @@ class Notify {
   static String _iosTone(String ref) => switch (ref) {
         'none' => 'silent',
         'tone:notification' || 'tone:ringtone' || 'tone:alarm' => 'default',
+        _ when ref.startsWith('file:') && _hasSound(AlertSounds.recitationCaf(ref)) => AlertSounds.recitationCaf(ref),
         _ => 'chime',
       };
+
+  static bool _hasSound(String file) => Muezzins.soundsDir != null && File('${Muezzins.soundsDir}/$file').existsSync();
+
+  /// iPhone: makes the recitation [ref] an alert sound (its first half-minute, all iPhone plays).
+  static Future<bool> makeRecitation(String ref) async {
+    await Muezzins.init();
+    final dir = Muezzins.soundsDir, caf = AlertSounds.recitationCaf(ref);
+    if (dir == null) return false;
+    return _hasSound(caf) || await Adhan.makeSound(ref.substring(5), '$dir/$caf');
+  }
 
   /// adhan | chime | salawat play a file bundled in the app (`ios/Runner/*.caf`, 30 s at most), and
   /// NAME.caf one in Library/Sounds (a muezzin's, [Muezzins.alertSound]); silent plays nothing; anything
